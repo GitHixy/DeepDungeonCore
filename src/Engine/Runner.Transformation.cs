@@ -9,7 +9,7 @@ namespace AutoPalace.Engine;
 /// dreadnaught: a couple of hits for anything but a boss) there's nothing to walk round, it just kills them: no
 /// detours round sleeping monsters, no sneaking past sound aggro, and VBM may pull as many as it meets.
 /// </summary>
-public sealed partial class Runner
+public sealed unsafe partial class Runner
 {
     private const int KillFormPull = 10;
     private bool killFormPullApplied;
@@ -29,6 +29,18 @@ public sealed partial class Runner
                 if (pomanderLastUsed.TryGetValue(p, out var at) && at > when) { when = at; last = p; }
             return last;
         }
+    }
+
+    private DateTime lastTransformOff = DateTime.MinValue;
+
+    /// <summary>Any floor: transformed (VBM uses them too) and under 40% HP, back to normal form to heal.</summary>
+    private void LeaveTransformationWhenLow(DateTime now)
+    {
+        if (!GameActions.HasStatus(Ids.Transfigured) || GameActions.HpRatio >= 0.4f || GameActions.IsDead
+            || now - lastTransformOff < TimeSpan.FromSeconds(1)) return;
+        lastTransformOff = now;
+        if (FFXIVClientStructs.FFXIV.Client.Game.StatusManager.ExecuteStatusOff(Ids.Transfigured))
+            Note($"Floor {floor}: HP {GameActions.HpRatio:P0} while transformed, back to normal form to heal.");
     }
 
     private void TransformForKills()

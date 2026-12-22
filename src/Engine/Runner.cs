@@ -325,7 +325,7 @@ public sealed partial class Runner : IDisposable
 
         if (!Deps.RequiredOk)
         {
-            Say($"Missing: {Deps.MissingSummary}. Open /apal to install {(Deps.Missing.Count() > 1 ? "them" : "it")}.", error: true);
+            Say($"Missing: {Deps.MissingSummary}. Open {Dungeon.Current.ShortCommand} to install {(Deps.Missing.Count() > 1 ? "them" : "it")}.", error: true);
             DependenciesNeedAttention = true;
         }
         else if (announcedOnce)

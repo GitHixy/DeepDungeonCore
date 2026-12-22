@@ -27,7 +27,7 @@ public sealed partial class MainWindow : Window
     private Configuration Config => plugin.Configuration;
     private Runner Runner => plugin.Runner;
 
-    public MainWindow(Plugin plugin) : base("AutoPalace###AutoPalaceMain")
+    public MainWindow(Plugin plugin) : base($"{Dungeon.Current.PluginName}###{Dungeon.Current.PluginName}Main")
     {
         this.plugin = plugin;
         Size = new Vector2(640, 620);
@@ -102,8 +102,8 @@ public sealed partial class MainWindow : Window
 
         if (confirmSlots && !Config.SlotsConfirmed)
         {
-            Theme.Callout(FontAwesomeIcon.ExclamationTriangle, $"Save slot {Config.TitleSlot + 1} is AutoPalace's",
-                $"Slot {Config.TitleSlot + 1} holds the title run. AutoPalace resets it when a new attempt starts, so anything "
+            Theme.Callout(FontAwesomeIcon.ExclamationTriangle, $"Save slot {Config.TitleSlot + 1} is {Dungeon.Current.PluginName}'s",
+                $"Slot {Config.TitleSlot + 1} holds the title run. {Dungeon.Current.PluginName} resets it when a new attempt starts, so anything "
                 + "saved there now will be lost. You can pick the other slot in Settings.", Theme.Warn);
             if (Theme.PrimaryButton("I understand, start"))
             {
@@ -143,7 +143,7 @@ public sealed partial class MainWindow : Window
         if (!deps.RequiredOk)
         {
             Theme.Callout(FontAwesomeIcon.PuzzlePiece, "Missing plugins",
-                $"AutoPalace can't start without: {deps.MissingSummary}. Install or enable them below, then come back.", Theme.Bad);
+                $"{Dungeon.Current.PluginName} can't start without: {deps.MissingSummary}. Install or enable them below, then come back.", Theme.Bad);
             ImGui.Spacing();
         }
 
@@ -363,7 +363,7 @@ public sealed partial class MainWindow : Window
     private void DrawBrain()
     {
         var brain = Runner.Brain;
-        ImGui.TextWrapped("AutoPalace learns from every floor it plays. It keeps to what has proven safe, and tries a faster "
+        ImGui.TextWrapped($"{Dungeon.Current.PluginName} learns from every floor it plays. It keeps to what has proven safe, and tries a faster "
                           + "style only after a clean floor at full health, never on a boss floor. Anonymous figures (floors, deaths, "
                           + "hits) are shared with every player unless you turn it off in Settings.");
         ImGui.Spacing();
@@ -404,7 +404,7 @@ public sealed partial class MainWindow : Window
         Theme.SectionHeader("Monsters to respect", FontAwesomeIcon.Skull);
         var mobs = brain.Data.Mobs.Values.Where(m => m.Encounters > 0).OrderByDescending(m => m.Danger).Take(20).ToList();
         if (mobs.Count == 0)
-            ImGui.TextColored(Theme.TextFaint, "Nothing yet. It fills up as AutoPalace plays.");
+            ImGui.TextColored(Theme.TextFaint, $"Nothing yet. It fills up as {Dungeon.Current.PluginName} plays.");
         foreach (var m in mobs)
         {
             ImGui.TextColored(m.IsDangerous ? Theme.Bad : Theme.Text, m.Name);
@@ -430,8 +430,8 @@ public sealed partial class MainWindow : Window
         var ks = Runner.Knightshopper;
         var spend = Config.SpendTomestones;
         if (Theme.ToggleRow("Spend tomestones with Knightshopper", ref spend,
-                $"Between runs, once out of {Dungeon.Current.Inside}, Knightshopper buys your saved tomestone list when Poetics, Mathematics or Mnemonics reach the line below, then AutoPalace goes back. "
-                + "In Knightshopper: turn both IPC switches on and add AutoPalace to the allowed plugins. Its \"Keep at least\" and IPC minimums still apply."))
+                $"Between runs, once out of {Dungeon.Current.Inside}, Knightshopper buys your saved tomestone list when Poetics, Mathematics or Mnemonics reach the line below, then {Dungeon.Current.PluginName} goes back. "
+                + $"In Knightshopper: turn both IPC switches on and add {Dungeon.Current.PluginName} to the allowed plugins. Its \"Keep at least\" and IPC minimums still apply."))
         { Config.SpendTomestones = spend; Changed(); }
         if (!ks.Available)
         {
@@ -759,7 +759,7 @@ public sealed partial class MainWindow : Window
     private string BuildReport()
     {
         var sb = new StringBuilder();
-        sb.AppendLine($"AutoPalace {Changelog.CurrentVersion}");
+        sb.AppendLine($"{Dungeon.Current.PluginName} {Changelog.CurrentVersion}");
         sb.AppendLine($"Job {GameActions.JobAbbreviation} ({GameActions.Role}) · territory {GameActions.Territory}");
         sb.AppendLine($"Running {Runner.Running} · {Runner.Phase} · {Runner.Step}");
         sb.AppendLine($"Floor {Runner.Snap.Floor} · passage {Runner.Snap.PassageProgress} · aetherpool +{Config.AetherpoolArm}/+{Config.AetherpoolArmor}");

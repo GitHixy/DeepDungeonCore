@@ -152,7 +152,7 @@ public sealed unsafe partial class Runner
     {
         if (!focusForced) return;
         focusForced = false;
-        if (!addFocusHeld) SetFocus(false);
+        if (!DungeonHoldsFocus()) SetFocus(false);
     }
 
     // ------------------------------------------------------------------ Ice Spikes

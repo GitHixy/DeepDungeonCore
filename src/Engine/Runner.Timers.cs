@@ -19,9 +19,6 @@ public sealed partial class Runner
 
     public IReadOnlyList<SkillTimer> SkillTimers { get; private set; } = [];
 
-    /// <summary>Seconds from a boss hornet's spawn to its Final Sting cast (measured on floor 120 at 25-29).</summary>
-    private const double BossStingAt = 26;
-
     private void UpdateSkillTimers(DateTime now)
     {
         if (now - lastTimersAt < TimeSpan.FromSeconds(0.25)) return;
@@ -36,15 +33,10 @@ public sealed partial class Runner
         foreach (var n in TrackFightTimes(now, player))
         {
             var witchedNow = n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId));
-            // Hornets' Final Sting comes every 22 s, not once (Runner.Hornet), and the bestiary times it only for some of
-            // them (none for Kirtimukha's): every hornet gets the repeating countdown, from when it joined the fight.
-            if (IsRepeatingStinger(n))
+            // The dungeon's own clocks first (the Palace's hornets): they replace the bestiary's for that monster.
+            if (DungeonSkillTimer(n, SecondsInFight(n, now), witchedNow) is { } own)
             {
-                var since = SecondsInFight(n, now);
-                // A boss's hornets (Spurge, Kirtimukha) keep another clock: a pair comes every 58 s and Final Sting
-                // starts 25-29 s after the pair spawns, once (it dies of it).
-                var left = Snap.IsBossFloor ? BossStingAt - since : StingEvery - since % StingEvery;
-                if (left > -2) list.Add(new SkillTimer(n.En(), "Final Sting", left, witchedNow, Snap.IsBossFloor ? BossStingAt : StingEvery));
+                if (own.Left > -2) list.Add(own);
                 continue;
             }
             var beast = Bestiary.Get(n.NameId, floor);

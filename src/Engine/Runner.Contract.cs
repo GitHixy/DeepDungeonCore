@@ -26,8 +26,17 @@ public sealed unsafe partial class Runner
     /// <summary>A monster whose sting repeats on a timer and must die first (the Palace's hornets).</summary>
     private static partial bool IsRepeatingStinger(IBattleNpc n);
 
-    /// <summary>Each floor frame: out of a transformation when HP is low and it won't save us.</summary>
-    private partial void LeaveTransformationWhenLow(DateTime now);
+    /// <summary>A countdown the dungeon keeps for a monster in its own way, in place of the bestiary's; null for none.</summary>
+    private partial SkillTimer? DungeonSkillTimer(IBattleNpc n, double secondsInFight, bool witched);
+
+    /// <summary>What the dungeon's own code is placing the character for (VBM fights but mustn't move), or null.</summary>
+    private partial string? DungeonMovementHold();
+
+    /// <summary>The dungeon's own code holds VBM's Focus preset (on an add).</summary>
+    private partial bool DungeonHoldsFocus();
+
+    /// <summary>A new floor: forget what the dungeon's own code tracked on the last one.</summary>
+    private partial void ResetDungeonFloor();
 
     /// <summary>The dungeon's item rules: which pomander to use now, and why.</summary>
     private partial (Pomander Pomander, string Why)? DecidePomander(PomanderContext c);

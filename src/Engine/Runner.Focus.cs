@@ -21,6 +21,32 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed partial class Runner
 {
+    /// <summary>A monster in combat (with us or anyone).</summary>
+    private static bool InFight(IBattleNpc n)
+        => (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) != 0;
+
+    private static readonly System.Collections.Generic.Dictionary<uint, bool> berserkIds = [];
+
+    /// <summary>A monster's berserk (hits half again as hard): Berserk or Physical Damage Up, by name.</summary>
+    private static bool IsBerserkStatus(uint statusId)
+    {
+        if (berserkIds.TryGetValue(statusId, out var yes)) return yes;
+        var name = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English).GetRowOrDefault(statusId)?.Name.ExtractText() ?? string.Empty;
+        yes = name.Contains("Berserk", StringComparison.OrdinalIgnoreCase) || name.Contains("Physical Damage Up", StringComparison.OrdinalIgnoreCase);
+        berserkIds[statusId] = yes;
+        return yes;
+    }
+
+    /// <summary>Until when a boss-fight move of ours is running (UpdateBoss leaves it alone).</summary>
+    private DateTime ownBossMoveUntil = DateTime.MinValue;
+
+    /// <summary>A move during a boss fight that UpdateBoss mustn't cancel.</summary>
+    private void BossMoveTo(Vector3 goal, float seconds = 4f)
+    {
+        ownBossMoveUntil = DateTime.UtcNow + TimeSpan.FromSeconds(seconds);
+        Navmesh.MoveTo(goal);
+    }
+
     private bool focusPreset;
     private DateTime focusFewSince = DateTime.MinValue;
     private DateTime lastFocusTick = DateTime.MinValue;
@@ -34,7 +60,7 @@ public sealed partial class Runner
         if (now - lastFocusTick < TimeSpan.FromSeconds(0.25)) return;
         lastFocusTick = now;
         // Pulling one out of a group, or a blow-up to kill: those hold the Focus preset themselves.
-        if (lureHeld || focusForced || addFocusHeld) return;
+        if (lureHeld || focusForced || DungeonHoldsFocus()) return;
         var player = GameActions.Player;
         var on = player != null && !GameActions.IsDead && GameActions.InCombat && !Snap.IsBossFloor
                  && !GameActions.HasStatus(Ids.Transfigured) && Vbm.HasFocusPreset;

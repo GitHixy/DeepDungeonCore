@@ -46,7 +46,7 @@ public sealed partial class Runner
             }
         }
         // Single target for a job with little AoE: on witched monsters, and on a boss's adds one at a time.
-        SingleTarget(witchedFight || (addFocusHeld && Snap.IsBossFloor && GameActions.InCombat));
+        SingleTarget(witchedFight || (DungeonHoldsFocus() && Snap.IsBossFloor && GameActions.InCombat));
     }
 
     private void SingleTarget(bool want)

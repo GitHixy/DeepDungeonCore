@@ -246,8 +246,7 @@ public sealed unsafe partial class Runner
         engagedIds.Clear();
         openedWithPotion.Clear();
         witchedIds.Clear();
-        hornetSince.Clear();
-        berserkAnnounced.Clear();
+        ResetDungeonFloor();
         floorStartDone = bossBuffsDone = dangerBuffsDone = false;
         bossBuffSince = DateTime.MinValue;
         bossEngaged = bossDefeated = false;

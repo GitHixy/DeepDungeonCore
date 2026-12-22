@@ -113,7 +113,7 @@ public sealed class StatusOverlay
         ImGui.SetNextWindowBgAlpha(0.9f);
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(6, 3));
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(12, 10));
-        if (ImGui.Begin("AutoPalace status###AutoPalaceOverlayV4", flags))
+        if (ImGui.Begin($"{Dungeon.Current.PluginName} status###{Dungeon.Current.PluginName}OverlayV4", flags))
         {
             // Top to bottom: the fixed badges, the set clock, the Cairn, the job and aetherpool, potions-hoard-floor
             // time, the pomanders, NOW and the badges that come and go, the buffs, the dangerous moves, LEARNING.
@@ -312,29 +312,29 @@ public sealed class StatusOverlay
             var count = runner.WallEscapesThisFloor + runner.StuckThisFloor;
             list.Add(($"AntiStuck{value}y", stepping ? Theme.Warn : near, stepping,
                 "The nearest wall around the character, from the game's collision (16 directions, up to 10 y). Pressed against a wall "
-                + "for 1.5 s, AutoPalace steps a few yards to the most open side (the badge fills while it does)."
+                + $"for 1.5 s, {Dungeon.Current.PluginName} steps a few yards to the most open side (the badge fills while it does)."
                 + (count > 0 ? $" This floor: {count} time{(count == 1 ? "" : "s")} out of a wall or a stuck spot." : string.Empty)));
         }
         var halts = runner.HaltReasons;
         if (halts.Count > 0)
         {
-            list.Add(("VBM paused", Theme.Warn, false, "AutoPalace has switched VBM's AI off for a moment."));
-            list.Add(($"AutoPalace: {string.Join(", ", halts)}", Theme.Gold, true, "What AutoPalace is doing itself while VBM is paused."));
+            list.Add(("VBM paused", Theme.Warn, false, $"{Dungeon.Current.PluginName} has switched VBM's AI off for a moment."));
+            list.Add(($"{Dungeon.Current.PluginName}: {string.Join(", ", halts)}", Theme.Gold, true, $"What {Dungeon.Current.PluginName} is doing itself while VBM is paused."));
         }
         else if (runner.VbmAiOn)
         {
             list.Add(("VBM in control", Theme.Good, false, "VBM fights, dodges and explores the floor."));
             if (runner.MovementHold is { } hold)
-                list.Add(($"AutoPalace: {hold}", Theme.Gold, true, "VBM still fights, but AutoPalace decides where the character stands."));
+                list.Add(($"{Dungeon.Current.PluginName}: {hold}", Theme.Gold, true, $"VBM still fights, but {Dungeon.Current.PluginName} decides where the character stands."));
         }
         else
         {
             list.Add(("VBM off", Theme.Bad, false, "VBM's AI isn't running."));
         }
         if (runner.Navmesh.Busy)
-            list.Add(("vnavmesh walking", Theme.Crystal, false, "vnavmesh is walking a route AutoPalace planned (around traps and sleeping monsters)."));
+            list.Add(("vnavmesh walking", Theme.Crystal, false, $"vnavmesh is walking a route {Dungeon.Current.PluginName} planned (around traps and sleeping monsters)."));
         if (runner.HeldTarget is { } held)
-            list.Add(($"Target: {held}", Theme.Crystal, true, "Two or more on us: AutoPalace picked who dies first and every action goes on it."));
+            list.Add(($"Target: {held}", Theme.Crystal, true, $"Two or more on us: {Dungeon.Current.PluginName} picked who dies first and every action goes on it."));
         if (runner.DangerName is { } danger)
             list.Add(($"Danger: {danger}", Theme.Bad, true, "A monster the brain, the bestiary or the community flags as a killer is close."));
         if (GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked)

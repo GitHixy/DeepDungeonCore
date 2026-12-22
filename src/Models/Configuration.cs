@@ -115,16 +115,16 @@ public sealed class Configuration
     public int PlanRunsDone { get; set; }
 
     /// <summary>Warn when fewer Sustaining Potions than this are in the bags.</summary>
-    public int MinSustainingPotions { get; set; } = 20;
+    public int MinSustainingPotions { get; set; } = Dungeon.Current.PotionDefaults.WarnBelow;
 
     /// <summary>Refuse to start a title set with fewer Sustaining Potions than this.</summary>
-    public int RequiredSustainingPotions { get; set; } = 5;
+    public int RequiredSustainingPotions { get; set; } = Dungeon.Current.PotionDefaults.Required;
 
     /// <summary>Trade Gelmorran Potsherds for Sustaining Potions in Quarrymill when they run low.</summary>
     public bool AutoBuyPotions { get; set; } = true;
 
     /// <summary>Buy up to this many potions (as far as the potsherds go).</summary>
-    public int PotionTarget { get; set; } = 60;
+    public int PotionTarget { get; set; } = Dungeon.Current.PotionDefaults.BuyUpTo;
 
     /// <summary>Seconds without moving (out of combat) before the watchdog steps in.</summary>
     public int StuckSeconds { get; set; } = 20;

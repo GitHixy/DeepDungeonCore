@@ -31,10 +31,9 @@ public sealed partial class Runner
     /// <summary>VBM fights but may not move, because AutoPalace is placing the character: what for, or null.</summary>
     public string? MovementHold =>
         dodgeHeld ? "dodging"
-        : hornetHeld ? "Final Sting"
+        : DungeonMovementHold() is { } held ? held
         : lookingAway ? "gaze"
         : dragHeld ? "pulling away"
-        : chaseHeld ? "on the add"
         : null;
 
     public bool RaisingReady => raisingArmed;

@@ -11,6 +11,9 @@ public interface IDungeonProfile
     /// <summary>The plugin's name: chat prefix, windows, the custom repo's InternalName.</summary>
     string PluginName { get; }
 
+    /// <summary>The short chat command ("/apal"); the long one is the plugin's name ("/autopalace").</summary>
+    string ShortCommand { get; }
+
     /// <summary>One line under the plugin's name.</summary>
     string Tagline { get; }
 
@@ -101,6 +104,9 @@ public interface IDungeonProfile
     /// <summary>The dungeon's own healing potion, and its name ("Sustaining Potion").</summary>
     uint PotionItem { get; }
     string PotionName { get; }
+
+    /// <summary>A new install's potion settings: warn below, don't start a title set below, buy up to.</summary>
+    (int WarnBelow, int Required, int BuyUpTo) PotionDefaults { get; }
 
     /// <summary>The vendor's menu line for the potion exchange when the shop has no name in the game data.</summary>
     string PotionMenuEntry { get; }

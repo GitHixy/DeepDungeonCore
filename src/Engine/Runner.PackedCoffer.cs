@@ -324,7 +324,7 @@ public sealed partial class Runner
         Halt("lure", false);
         if (!lureHeld) return;
         lureHeld = false;
-        if (!Halted && !chaseHeld && !dragHeld && !dodgeHeld && !hornetHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
+        if (!Halted && DungeonMovementHold() == null && !dragHeld && !dodgeHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
         if (!GameActions.InCombat) SetFocus(false);
     }
 }

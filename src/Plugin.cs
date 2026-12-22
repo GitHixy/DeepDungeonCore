@@ -17,8 +17,8 @@ public sealed class Plugin : IDalamudPlugin
 {
     public string Name => Dungeon.Current.PluginName;
 
-    private const string CommandName = "/autopalace";
-    private const string ShortCommandName = "/apal";
+    private static string CommandName => "/" + Dungeon.Current.PluginName.ToLowerInvariant();
+    private static string ShortCommandName => Dungeon.Current.ShortCommand;
 
     public static string RepoUrl => Dungeon.Current.RepoUrl;
     public const string PatreonUrl = "https://www.patreon.com/GitHixy";
@@ -58,7 +58,7 @@ public sealed class Plugin : IDalamudPlugin
     {
         try
         {
-            Log.Info("AutoPalace plugin initializing...");
+            Log.Info($"{Dungeon.Current.PluginName} plugin initializing...");
 
             ConfigService = new ConfigurationService();
             Runner = new Runner(this);
@@ -71,10 +71,10 @@ public sealed class Plugin : IDalamudPlugin
 
             CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
             {
-                HelpMessage = "Open AutoPalace\n"
-                              + "→ /autopalace start | stop - Start or stop\n"
-                              + "→ /autopalace finish - Stop once the current set is over\n"
-                              + "→ /autopalace status - Print what it's doing",
+                HelpMessage = $"Open {Dungeon.Current.PluginName}\n"
+                              + $"→ {CommandName} start | stop - Start or stop\n"
+                              + $"→ {CommandName} finish - Stop once the current set is over\n"
+                              + $"→ {CommandName} status - Print what it's doing",
             });
             CommandManager.AddHandler(ShortCommandName, new CommandInfo(OnCommand) { ShowInHelp = false });
 
@@ -84,11 +84,11 @@ public sealed class Plugin : IDalamudPlugin
             PluginInterface.UiBuilder.OpenMainUi += OpenMainUi;
 
             ShowChangelogIfUpdated();
-            Log.Info("AutoPalace plugin initialized successfully!");
+            Log.Info($"{Dungeon.Current.PluginName} plugin initialized successfully!");
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Failed to initialize AutoPalace plugin");
+            Log.Error(ex, $"Failed to initialize {Dungeon.Current.PluginName} plugin");
             throw;
         }
     }
@@ -115,7 +115,7 @@ public sealed class Plugin : IDalamudPlugin
         }
         catch (Exception ex)
         {
-            Log.Error(ex, "Error disposing AutoPalace plugin");
+            Log.Error(ex, $"Error disposing {Dungeon.Current.PluginName} plugin");
         }
     }
 
@@ -178,7 +178,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             FrameErrors++;
             if (loggedFrameErrors++ < 10)
-                Log.Error(ex, "Error during AutoPalace update");
+                Log.Error(ex, $"Error during {Dungeon.Current.PluginName} update");
         }
     }
 
@@ -196,7 +196,7 @@ public sealed class Plugin : IDalamudPlugin
         {
             FrameErrors++;
             if (loggedFrameErrors++ < 10)
-                Log.Error(ex, "Error during AutoPalace frame");
+                Log.Error(ex, $"Error during {Dungeon.Current.PluginName} frame");
         }
     }
 }
