@@ -115,7 +115,7 @@ public sealed partial class Runner
             var label = level switch { 2 => $"Known x{same}", 1 => $"Seen x{same}", _ => "New floor" };
             var tip = $"Community atlas: floors {(int)((Snap.Floor - 1) / 10) * 10 + 1}-{(int)((Snap.Floor - 1) / 10) * 10 + 10} recorded {t.Maps} times, "
                       + $"this floor's layout ({dd->ActiveLayoutIndex}-{dd->LayoutInitializationType}, one of three for these floors) {same} times. "
-                      + $"{t.Spots.Count} spots where monsters stand, {t.Cairns.Count} Cairn spots. "
+                      + $"{t.Spots.Count} spots where monsters stand, {t.Cairns.Count} {Dungeon.Current.PassageName} spots. "
                       + $"Downloaded {t.Fetched.ToLocalTime():HH:mm}; every floor played adds to it, refreshed every two hours.";
             return atlasBadge = (label, level, tip);
         }
@@ -165,7 +165,7 @@ public sealed partial class Runner
                 .FirstOrDefault();
             if (pick == null) return false;
             lookGoal = pick.Pos;
-            Note($"Floor {floor}: nothing in sight and the Cairn still closed, off to where monsters usually stand ({pick.Floors} floors had one there, {Vector2.Distance(pick.Pos, me):F0} y).");
+            Note($"Floor {floor}: nothing in sight and the {Dungeon.Current.PassageName} still closed, off to where monsters usually stand ({pick.Floors} floors had one there, {Vector2.Distance(pick.Pos, me):F0} y).");
         }
         SetStep(Phase.Exploring, $"Floor {floor}: looking where monsters usually stand");
         Halt("atlas", true);
@@ -241,8 +241,8 @@ public sealed partial class Runner
         var first = cairnGuess == null;
         cairnGuess = new Vector3(at.X, me.Y, at.Y);
         if (first)
-            Note($"Floor {floor}: the Cairn is in room {passage}, {CairnGrid.Describe(passage, mine)} of us: "
-                 + (snapped ? $"most likely at {at.X:F0},{at.Y:F0} (a Cairn spot from the atlas)." : $"about {at.X:F0},{at.Y:F0}."));
+            Note($"Floor {floor}: the {Dungeon.Current.PassageName} is in room {passage}, {CairnGrid.Describe(passage, mine)} of us: "
+                 + (snapped ? $"most likely at {at.X:F0},{at.Y:F0} (a {Dungeon.Current.PassageName} spot from the atlas)." : $"about {at.X:F0},{at.Y:F0}."));
         return cairnGuess;
     }
 }

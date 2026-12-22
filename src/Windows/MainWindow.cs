@@ -14,7 +14,7 @@ using Dalamud.Interface;
 namespace AutoPalace.Windows;
 
 /// <summary>Everything in one window: the run, what the brain knows, settings and diagnostics.</summary>
-public sealed class MainWindow : Window
+public sealed partial class MainWindow : Window
 {
     private readonly Plugin plugin;
     private int tab;
@@ -205,11 +205,11 @@ public sealed class MainWindow : Window
             $"Goal: floor {Config.GoalFloor} · best {t.BestFloor} · attempts {t.Attempts}");
         ImGui.SameLine(0, 8);
         Theme.StatCard(FontAwesomeIcon.Shield, "Aetherpool", $"+{Config.AetherpoolArm}/+{Config.AetherpoolArmor}", Theme.Crystal, w,
-            "Arm / armour, read inside the Palace");
+            $"Arm / armour, read in {Dungeon.Current.Inside}");
         ImGui.SameLine(0, 8);
         var pots = GameActions.ItemCount(Dungeon.Current.PotionItem);
         var sherds = PotionShop.Offer is { } po ? $"{PotionShop.Currency(po)} {po.CostItemName}" : "no exchange found";
-        Theme.StatCard(FontAwesomeIcon.Flask, "Sustaining Potions", pots.ToString(), pots < Config.MinSustainingPotions ? Theme.Warn : Theme.Good, w,
+        Theme.StatCard(FontAwesomeIcon.Flask, $"{Dungeon.Current.PotionName}s", pots.ToString(), pots < Config.MinSustainingPotions ? Theme.Warn : Theme.Good, w,
             $"{sherds} to trade · {(Config.AutoBuyPotions ? $"auto-buys up to {Config.PotionTarget}" : "auto-buy off")}");
         ImGui.SameLine(0, 8);
         Theme.StatCard(FontAwesomeIcon.Brain, "Floors learned", Runner.Brain.Data.Floors.ToString(), Theme.GoldBright, w,
@@ -430,7 +430,7 @@ public sealed class MainWindow : Window
         var ks = Runner.Knightshopper;
         var spend = Config.SpendTomestones;
         if (Theme.ToggleRow("Spend tomestones with Knightshopper", ref spend,
-                "Between runs, once out of the Palace, Knightshopper buys your saved tomestone list when Poetics, Mathematics or Mnemonics reach the line below, then AutoPalace goes back. "
+                $"Between runs, once out of {Dungeon.Current.Inside}, Knightshopper buys your saved tomestone list when Poetics, Mathematics or Mnemonics reach the line below, then AutoPalace goes back. "
                 + "In Knightshopper: turn both IPC switches on and add AutoPalace to the allowed plugins. Its \"Keep at least\" and IPC minimums still apply."))
         { Config.SpendTomestones = spend; Changed(); }
         if (!ks.Available)
@@ -473,7 +473,7 @@ public sealed class MainWindow : Window
         var goal = (int)Config.Goal;
         ImGui.TextColored(Theme.TextMuted, "Goal");
         ImGui.SameLine();
-        if (Theme.SegmentedControl("goal", ref goal, "Floor 100 · Lonely Explorer", "Floor 200 · The Necromancer"))
+        if (Theme.SegmentedControl("goal", ref goal, Dungeon.Current.Goals.Select(g => $"Floor {g.Floor} · {g.Title}").ToArray()))
         {
             Config.Goal = (CampaignGoal)goal;
             Changed();
@@ -491,12 +491,9 @@ public sealed class MainWindow : Window
 
         var dig = Config.DigHoard;
         if (Theme.ToggleRow("Dig up the Accursed Hoard", ref dig,
-                "When a Pomander of Intuition shows the hoard, walk there (around the traps) and dig it up before the Cairn. Skipped with fewer than 3 free inventory slots, on boss floors, and after 45s."))
+                $"When a {Palace.Name(Pomander.Intuition)} shows the hoard, walk there (around the traps) and dig it up before the {Dungeon.Current.PassageName}. Skipped with fewer than 3 free inventory slots, on boss floors, and after 45s."))
         { Config.DigHoard = dig; Changed(); }
-        var sacks = Config.OpenSacks;
-        if (Theme.ToggleRow("Have the hoard sacks appraised", ref sacks,
-                "Between runs, at Quarrymill, the Expedition Bishop next to the captain appraises the Bronze/Iron/Silver/Gold-trimmed Sacks from the Accursed Hoard (they can't be opened any other way). Needs at least 2 free inventory slots."))
-        { Config.OpenSacks = sacks; Changed(); }
+        DrawDungeonSettings();
 
         DrawTomestones();
 
@@ -506,8 +503,8 @@ public sealed class MainWindow : Window
         if (Theme.SliderInt("Warn below this many potions", ref minPots, 0, 99)) { Config.MinSustainingPotions = minPots; Changed(); }
         var reqPots = Config.RequiredSustainingPotions;
         if (Theme.SliderInt("Don't start a title set below", ref reqPots, 0, 99)) { Config.RequiredSustainingPotions = reqPots; Changed(); }
-        Toggle("Buy Sustaining Potions automatically", () => Config.AutoBuyPotions, v => Config.AutoBuyPotions = v,
-            "Trades Gelmorran Potsherds for potions at the vendor next to the captain whenever they run low.");
+        Toggle($"Buy {Dungeon.Current.PotionName}s automatically", () => Config.AutoBuyPotions, v => Config.AutoBuyPotions = v,
+            $"Trades {PotionShop.Offer?.CostItemName ?? "the vendor's currency"} for potions at the vendor next to {Dungeon.Current.EntryNpcName} whenever they run low.");
         var target = Config.PotionTarget;
         if (Theme.SliderInt("Buy up to this many potions", ref target, 20, 300)) { Config.PotionTarget = target; Changed(); }
         var stuck = Config.StuckSeconds;
@@ -591,6 +588,9 @@ public sealed class MainWindow : Window
         if (Theme.GhostButton("What's new")) plugin.ChangelogWindow.ShowAll();
     }
 
+    /// <summary>The settings only this dungeon has, under the campaign's (the plugin's own MainWindow part).</summary>
+    partial void DrawDungeonSettings();
+
     private void Toggle(string label, Func<bool> get, Action<bool> set, string? help = null)
     {
         var v = get();
@@ -607,7 +607,7 @@ public sealed class MainWindow : Window
     [
         "Try again with the same job",
         "Try again with another job",
-        "Stop and wait outside the Palace",
+        $"Stop and wait outside {Dungeon.Current.Inside}",
         "Close the game",
         "Close the game and shut down the PC",
         "Follow my run plan",
@@ -722,11 +722,11 @@ public sealed class MainWindow : Window
         {
             AfterDeathAction.RetrySameJob => "A new attempt starts from floor 1 right away.",
             AfterDeathAction.RetryOtherJob => "Back outside, changes gear set, then starts a new attempt from floor 1.",
-            AfterDeathAction.StayOutside => "Leaves the Palace and stops. Press Start for the next attempt.",
-            AfterDeathAction.CloseGame => "Leaves the Palace, then closes the game after 30 seconds (cancel button in this window).",
+            AfterDeathAction.StayOutside => $"Leaves {Dungeon.Current.Inside} and stops. Press Start for the next attempt.",
+            AfterDeathAction.CloseGame => $"Leaves {Dungeon.Current.Inside}, then closes the game after 30 seconds (cancel button in this window).",
             AfterDeathAction.FollowPlan => "The run in progress is the plan's current one. Each lost run counts one; when a line is done "
                 + "it changes to the next job's gear set and starts again from floor 1. After the last run, the step under 'Then'.",
-            _ => "Leaves the Palace, closes the game after 30 seconds and shuts Windows down after 90 (cancel button in this window, or 'shutdown /a').",
+            _ => $"Leaves {Dungeon.Current.Inside}, closes the game after 30 seconds and shuts Windows down after 90 (cancel button in this window, or 'shutdown /a').",
         };
         ImGui.TextColored(Theme.TextFaint, help);
     }

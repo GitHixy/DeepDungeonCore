@@ -99,7 +99,7 @@ public sealed partial class Runner
     private bool MustDie(IBattleNpc n)
     {
         if (n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))) return false;
-        if (IsHornet(n) || Brain.IsDangerous(n.BaseId)) return true;
+        if (IsRepeatingStinger(n) || Brain.IsDangerous(n.BaseId)) return true;
         var beast = Bestiary.Get(n.NameId, floor);
         return beast != null && (beast.Dangerous || beast.Abilities.Any(a => a.AfterPullSeconds > 0
             || a.Note.Contains("heals another", StringComparison.OrdinalIgnoreCase)));
@@ -111,7 +111,7 @@ public sealed partial class Runner
         var s = 0f;
         if (n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))) s -= 100;   // witched: next to no damage
         if (HasIceSpikes(n) && PhysicalAttacker(player)) s -= 80;
-        if (IsHornet(n)) s += 90;                                                      // Final Sting
+        if (IsRepeatingStinger(n)) s += 90;                                                      // Final Sting
 
         var beast = Bestiary.Get(n.NameId, floor);
         if (beast != null)

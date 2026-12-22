@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -88,7 +89,7 @@ public sealed unsafe partial class Runner
         }
         // Kirtimukha's hornets: a Low Blow stops the cast but the sting lands anyway a few seconds later with no cast
         // seen, 70% of max HP each wave. Their clock says when: brace 4 s ahead.
-        if (floor > 100 && Snap.IsBossFloor && biggest < 0.7
+        if (floor >= Dungeon.Current.DeepFloor && Snap.IsBossFloor && biggest < 0.7
             && SkillTimers.Any(t => t.Skill == "Final Sting" && !t.Witched && t.Left is > -1 and <= 4))
         {
             biggest = 0.7;

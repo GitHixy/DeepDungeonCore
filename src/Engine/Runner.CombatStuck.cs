@@ -127,7 +127,7 @@ public sealed unsafe partial class Runner
         if (cairn != null)
         {
             goal = cairn.Position;
-            what = "the Cairn";
+            what = $"the {Dungeon.Current.PassageName}";
         }
         else
         {
@@ -323,7 +323,7 @@ public sealed unsafe partial class Runner
             combatWalks++;
             combatWatchSince = now;
             combatWatchPos = player.Position;
-            Note($"Floor {floor}: {target.En()} is past the possible-trap circles, using a Pomander of Sight so VBM can see the real ones.");
+            Note($"Floor {floor}: {target.En()} is past the possible-trap circles, using a {Palace.Name(Pomander.Sight)} so VBM can see the real ones.");
             return true;
         }
 

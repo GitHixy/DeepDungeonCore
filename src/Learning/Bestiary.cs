@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -120,7 +121,7 @@ public static class Bestiary
     {
         try
         {
-            using var s = typeof(Bestiary).Assembly.GetManifestResourceStream("AutoPalace.necrolens-mobs.json");
+            using var s = typeof(Bestiary).Assembly.GetManifestResourceStream($"{Dungeon.Current.PluginName}.necrolens-mobs.json");
             if (s == null) return;
             using var r = new StreamReader(s);
             var map = new Dictionary<uint, (int, bool, int)>();
@@ -144,7 +145,7 @@ public static class Bestiary
             if (File.Exists(enemiesPath))
             {
                 var root = JObject.Parse(File.ReadAllText(enemiesPath));
-                if (root["PalaceOfTheDead"] is JObject potd)
+                if (root[Dungeon.Current.DataKey] is JObject potd)
                 {
                     foreach (var (set, list) in potd)
                     {
@@ -159,8 +160,8 @@ public static class Bestiary
                                 var aid = (uint?)a["Id"] ?? 0;
                                 if (aid == 0) continue;
                                 var potency = (string?)a["Potency"] ?? string.Empty;
-                                var note = notes.GetValueOrDefault($"AbilityNote_PalaceOfTheDead_{set}_{id}_{aid}", string.Empty);
-                                var warning = notes.GetValueOrDefault($"AbilityWarning_PalaceOfTheDead_{set}_{id}_{aid}", string.Empty);
+                                var note = notes.GetValueOrDefault($"AbilityNote_{Dungeon.Current.DataKey}_{set}_{id}_{aid}", string.Empty);
+                                var warning = notes.GetValueOrDefault($"AbilityWarning_{Dungeon.Current.DataKey}_{set}_{id}_{aid}", string.Empty);
                                 var ability = new BeastAbility
                                 {
                                     ActionId = aid,
@@ -176,7 +177,7 @@ public static class Bestiary
                                 if (!byAction.TryGetValue(aid, out var had) || ability.MaxHpShare > had.MaxHpShare || (ability.Interruptible && !had.Interruptible) || (ability.Warning.Length > 0 && had.Warning.Length == 0))
                                     byAction[aid] = ability;
                             }
-                            var enemyNote = notes.GetValueOrDefault($"EnemyNote_PalaceOfTheDead_{set}_{id}", string.Empty);
+                            var enemyNote = notes.GetValueOrDefault($"EnemyNote_{Dungeon.Current.DataKey}_{set}_{id}", string.Empty);
                             var beast = new Beast
                             {
                                 NameId = id,
@@ -233,7 +234,7 @@ public static class Bestiary
     private static Dictionary<string, string> ReadNotes(string resx)
     {
         var map = new Dictionary<string, string>();
-        foreach (Match m in Regex.Matches(resx, "<data name=\"([^\"]+_PalaceOfTheDead_[^\"]+)\"[^>]*>\\s*<value>(.*?)</value>", RegexOptions.Singleline))
+        foreach (Match m in Regex.Matches(resx, $"<data name=\"([^\"]+_{Dungeon.Current.DataKey}_[^\"]+)\"[^>]*>\\s*<value>(.*?)</value>", RegexOptions.Singleline))
             map[m.Groups[1].Value] = WebUtility.HtmlDecode(m.Groups[2].Value).Trim();
         return map;
     }

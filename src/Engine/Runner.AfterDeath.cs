@@ -77,7 +77,7 @@ public sealed partial class Runner
                 BeginClosing(Config.PlanEnd == AfterDeathAction.ShutDownPc);
             else
             {
-                Say("Run plan done: staying outside the Palace.");
+                Say($"Run plan done: staying outside {Dungeon.Current.Inside}.");
                 Stop("run plan done, waiting outside", quiet: true);
             }
             return true;
@@ -98,7 +98,7 @@ public sealed partial class Runner
         {
             case AfterDeathAction.StayOutside:
                 titleLostPending = false;
-                Say("Title run lost: staying outside the Palace, as set.");
+                Say($"Title run lost: staying outside {Dungeon.Current.Inside}, as set.");
                 Stop("title run lost, waiting outside", quiet: true);
                 return true;
 

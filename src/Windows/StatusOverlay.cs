@@ -22,9 +22,10 @@ public sealed class StatusOverlay
 {
     private const float Width = 380f;
 
-    private static readonly (Pomander P, string Name, FontAwesomeIcon Icon, Func<Vector4> Color, string What)[] Pomanders =
+    private static readonly (Pomander P, string Name, FontAwesomeIcon Icon, Func<Vector4> Color, string What)[] AllPomanders =
     [
         // Two rows of eight, by theme: what keeps us alive, what hits harder, the floor, the loot and the next floor.
+        // Each dungeon has sixteen of these (its profile's items).
         (Pomander.Steel, "Steel", FontAwesomeIcon.ShieldAlt, () => Theme.Crystal, "less damage taken"),
         (Pomander.Raising, "Raising", FontAwesomeIcon.Ankh, () => Theme.Good, "back up after a KO"),
         (Pomander.Witching, "Witching", FontAwesomeIcon.HatWizard, () => Theme.Crystal, "turns monsters into frogs and imps"),
@@ -33,6 +34,9 @@ public sealed class StatusOverlay
         (Pomander.Rage, "Rage", FontAwesomeIcon.Dragon, () => Theme.Bad, "manticore form"),
         (Pomander.Lust, "Lust", FontAwesomeIcon.Heart, () => Theme.Bad, "succubus form"),
         (Pomander.Resolution, "Resolution", FontAwesomeIcon.Crown, () => Theme.Bad, "kuribu form"),
+        (Pomander.Dread, "Dread", FontAwesomeIcon.Robot, () => Theme.Bad, "dreadnaught form"),
+        (Pomander.Storms, "Storms", FontAwesomeIcon.Bolt, () => Theme.Gold, "every monster on the floor down to a few HP"),
+        (Pomander.Lethargy, "Lethargy", FontAwesomeIcon.HourglassHalf, () => Theme.Crystal, "slows every monster on the floor"),
         (Pomander.Safety, "Safety", FontAwesomeIcon.Broom, () => Theme.Good, "disarms the floor's traps"),
         (Pomander.Sight, "Sight", FontAwesomeIcon.Eye, () => Theme.Good, "shows the traps and the map"),
         (Pomander.Serenity, "Serenity", FontAwesomeIcon.Dove, () => Theme.Good, "removes enchantments"),
@@ -42,6 +46,10 @@ public sealed class StatusOverlay
         (Pomander.Flight, "Flight", FontAwesomeIcon.Feather, () => Theme.CrystalBright, "fewer monsters next floor"),
         (Pomander.Alteration, "Alteration", FontAwesomeIcon.ExchangeAlt, () => Theme.CrystalBright, "turns monsters into mimics or worse"),
     ];
+
+    /// <summary>The cards this dungeon shows: its own items, in the order above.</summary>
+    private static readonly (Pomander P, string Name, FontAwesomeIcon Icon, Func<Vector4> Color, string What)[] Pomanders =
+        AllPomanders.Where(p => Array.IndexOf(Dungeon.Current.Items, p.P) >= 0).ToArray();
 
     private static readonly System.Collections.Generic.Dictionary<Pomander, (int Count, DateTime At, bool Gained)> pomSeen = [];
     private const double PomFlashSeconds = 2.5;
@@ -68,6 +76,7 @@ public sealed class StatusOverlay
         [Pomander.Raising] = "Raise", [Pomander.Witching] = "Witch", [Pomander.Strength] = "Str",
         [Pomander.Resolution] = "Resol", [Pomander.Serenity] = "Seren", [Pomander.Intuition] = "Intuit",
         [Pomander.Affluence] = "Afflu", [Pomander.Fortune] = "Fortn", [Pomander.Alteration] = "Alter",
+        [Pomander.Lethargy] = "Leth",
     };
 
     private readonly Plugin plugin;
@@ -225,7 +234,7 @@ public sealed class StatusOverlay
         // Drains as the hour goes; a notch per floor; breathes once under ten minutes.
         Theme.Gauge(FontAwesomeIcon.Hourglass, $"Set · floor {done + 1}/10", $"{left:mm\\:ss} left",
             Math.Clamp((float)(left.TotalMinutes / 60.0), 0f, 1f), W, color, notches: 10, pulse: left.TotalMinutes < 10);
-        if (ImGui.IsItemHovered()) Theme.Tooltip("The hour the Palace gives each set of ten floors.");
+        if (ImGui.IsItemHovered()) Theme.Tooltip($"The hour {Dungeon.Current.Inside} gives each set of ten floors.");
     }
 
     /// <summary>How close the Cairn is to opening.</summary>
@@ -238,7 +247,7 @@ public sealed class StatusOverlay
         var quota = Math.Max(runner.CairnQuota, runner.CairnKills + 1);
         var kills = runner.CairnKills;
         ImGui.Dummy(new Vector2(0, 1));
-        Theme.Gauge(FontAwesomeIcon.Dungeon, "Cairn", open ? "open" : $"{kills} kill{(kills == 1 ? "" : "s")}",
+        Theme.Gauge(FontAwesomeIcon.Dungeon, $"{Dungeon.Current.PassageName}", open ? "open" : $"{kills} kill{(kills == 1 ? "" : "s")}",
             open ? 1f : Math.Min(kills / (float)quota, 0.97f), W, open ? Theme.Good : Theme.Crystal, notches: quota, pulse: open,
             zoneFrom: open ? -1f : (Runner.CairnQuotaMin - 1) / (float)quota);
     }
@@ -251,8 +260,8 @@ public sealed class StatusOverlay
         var lvl = AutoPalace.Game.GameActions.Player?.Level ?? 0;
         TileRow(
             w => Theme.Tile(FontAwesomeIcon.UserShield, AutoPalace.Game.GameActions.JobAbbreviation, $"level {lvl}",
-                lvl >= 60 ? Theme.Good : Theme.Crystal, w, valueColor: Theme.GoldBright,
-                tip: "The job, and the level the Palace has taken it to (60 is the cap down here)."),
+                lvl >= Dungeon.Current.LevelCap ? Theme.Good : Theme.Crystal, w, valueColor: Theme.GoldBright,
+                tip: $"The job, and the level {Dungeon.Current.Inside} has taken it to ({Dungeon.Current.LevelCap} is the cap down here)."),
             w => Theme.Tile(FontAwesomeIcon.Khanda, $"+{arm}", "arm", arm >= 99 ? Theme.Good : Theme.Crystal, w, meter: arm / 99f,
                 tip: "Aetherpool arm: the weapon's strength down here (99 is the cap)."),
             w => Theme.Tile(FontAwesomeIcon.ShieldAlt, $"+{armor}", "armor", armor >= 99 ? Theme.Good : Theme.Crystal, w, meter: armor / 99f,
@@ -266,7 +275,7 @@ public sealed class StatusOverlay
         TileRow(
             w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"+{t.PotionsFound} / -{t.PotionsUsed} ({(net >= 0 ? "+" : "")}{net})" : "potions",
                 !t.Active || net >= 0 ? Theme.Good : Theme.Warn, w,
-                tip: "Sustaining Potions this attempt: found in coffers, drunk, and what's in the bag."),
+                tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag."),
             w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
                 valueColor: t.HoardFound > 0 ? Theme.GoldBright : Theme.Text, tip: "Pieces of the Accursed Hoard dug up this attempt."),
             w => Theme.Tile(FontAwesomeIcon.Stopwatch, $"{runner.FloorTime:m\\:ss}",
@@ -379,7 +388,7 @@ public sealed class StatusOverlay
             var n = runner.Snap.Count(pom);
             var key = pom is Pomander.Raising or Pomander.Steel or Pomander.Strength;
             var (flash, gained) = PomFlash(pom, n, runner.Snap.InPalace);
-            Theme.PomCard(icon, Short.TryGetValue(pom, out var sh) ? sh : name, n, 3, color(), cw, key, $"Pomander of {name}: {n} of 3.\n{char.ToUpper(what[0]) + what[1..]}.",
+            Theme.PomCard(icon, Short.TryGetValue(pom, out var sh) ? sh : name, n, 3, color(), cw, key, $"{Palace.Name(pom)}: {n} of 3.\n{char.ToUpper(what[0]) + what[1..]}.",
                 flash, gained ? Theme.Good : color());
         }
     }
@@ -440,19 +449,19 @@ public sealed class StatusOverlay
         var hoardOn = hoardKey is "Hoard dug" or "Hoard here";
         var cells = new (FontAwesomeIcon Icon, string Label, Vector4 Color, bool On, string? Value, float F, string Tip)[]
         {
-            (FontAwesomeIcon.ShieldAlt, "Steel", Theme.Crystal, steel.On, steel.Value, steel.Fraction, "Pomander of Steel: less damage taken."),
-            (FontAwesomeIcon.FistRaised, "Strength", Theme.Gold, strength.On, strength.Value, strength.Fraction, "Pomander of Strength: more damage dealt."),
+            (FontAwesomeIcon.ShieldAlt, "Steel", Theme.Crystal, steel.On, steel.Value, steel.Fraction, $"{Palace.Name(Pomander.Steel)}: less damage taken."),
+            (FontAwesomeIcon.FistRaised, "Strength", Theme.Gold, strength.On, strength.Value, strength.Fraction, $"{Palace.Name(Pomander.Strength)}: more damage dealt."),
             (FontAwesomeIcon.Ankh, "Raising", Theme.Good, runner.RaisingReady, runner.RaisingReady ? "ready" : null, 1f,
-                "A Pomander of Raising armed: one KO gets us back up."),
-            (form switch { Pomander.Rage => FontAwesomeIcon.Dragon, Pomander.Lust => FontAwesomeIcon.Heart, Pomander.Resolution => FontAwesomeIcon.Crown, _ => FontAwesomeIcon.Magic },
-                form switch { Pomander.Rage => "Rage", Pomander.Lust => "Lust", Pomander.Resolution => "Resol", _ => "Form" }, Theme.Bad, formT.On, formT.Value, formT.Fraction,
-                "A transformation (Rage, Lust or Resolution): no healing or potions until it ends."),
-            (FontAwesomeIcon.Broom, "No traps", Theme.Good, fx.Contains("Safety"), "floor", 1f, "Pomander of Safety: this floor's traps are gone."),
-            (FontAwesomeIcon.Eye, "Traps seen", Theme.Good, fx.Contains("Sight"), "floor", 1f, "Pomander of Sight: this floor's traps are shown."),
-            (FontAwesomeIcon.Coins, "Affluence", Theme.Gold, fx.Contains("Affluence"), "floor", 1f, "Pomander of Affluence (last floor): more coffers here."),
-            (FontAwesomeIcon.Feather, "Flight", Theme.Crystal, fx.Contains("Flight"), "floor", 1f, "Pomander of Flight (last floor): fewer monsters here."),
-            (FontAwesomeIcon.Gift, "Fortune", Theme.Gold, fx.Contains("Fortune"), "floor", 1f, "Pomander of Fortune: kills drop coffers."),
-            (FontAwesomeIcon.Dove, "Serenity", Theme.Good, fx.Contains("Serenity"), "floor", 1f, "Pomander of Serenity: the floor's enchantments are off."),
+                $"A {Palace.Name(Pomander.Raising)} armed: one KO gets us back up."),
+            (form switch { Pomander.Rage => FontAwesomeIcon.Dragon, Pomander.Lust => FontAwesomeIcon.Heart, Pomander.Resolution => FontAwesomeIcon.Crown, Pomander.Dread => FontAwesomeIcon.Robot, _ => FontAwesomeIcon.Magic },
+                form switch { Pomander.Rage => "Rage", Pomander.Lust => "Lust", Pomander.Resolution => "Resol", Pomander.Dread => "Dread", _ => "Form" }, Theme.Bad, formT.On, formT.Value, formT.Fraction,
+                $"A transformation ({string.Join(", ", Dungeon.Current.Transformations.Select(Palace.Name))}): no healing or potions until it ends."),
+            (FontAwesomeIcon.Broom, "No traps", Theme.Good, fx.Contains("Safety"), "floor", 1f, $"{Palace.Name(Pomander.Safety)}: this floor's traps are gone."),
+            (FontAwesomeIcon.Eye, "Traps seen", Theme.Good, fx.Contains("Sight"), "floor", 1f, $"{Palace.Name(Pomander.Sight)}: this floor's traps are shown."),
+            (FontAwesomeIcon.Coins, "Affluence", Theme.Gold, fx.Contains("Affluence"), "floor", 1f, $"{Palace.Name(Pomander.Affluence)} (last floor): more coffers here."),
+            (FontAwesomeIcon.Feather, "Flight", Theme.Crystal, fx.Contains("Flight"), "floor", 1f, $"{Palace.Name(Pomander.Flight)} (last floor): fewer monsters here."),
+            (FontAwesomeIcon.Gift, "Fortune", Theme.Gold, fx.Contains("Fortune"), "floor", 1f, $"{Palace.Name(Pomander.Fortune)}: kills drop coffers."),
+            (FontAwesomeIcon.Dove, "Serenity", Theme.Good, fx.Contains("Serenity"), "floor", 1f, $"{Palace.Name(Pomander.Serenity)}: the floor's enchantments are off."),
             (FontAwesomeIcon.Gem, hoardKey, Theme.GoldBright, hoardOn, hoardOn ? "floor" : null, 1f,
                 hoardKey == "No hoard" ? "Intuition looked and found no Accursed Hoard on this floor." : "An Accursed Hoard on this floor (Intuition)."),
             (FontAwesomeIcon.Map, "Map", Theme.Crystal, fx.Contains("Map"), "floor", 1f, "The whole map is known (Sight, or every room seen)."),
@@ -572,10 +581,11 @@ public sealed class StatusOverlay
                 w => Theme.Tile(FontAwesomeIcon.Heartbeat, $"{emergency:P0}", "emergency HP", Theme.Warn, w, meter: (float)emergency,
                     tip: "Emergency pomanders go up below this HP: learned per set on your runs, blended with what other players learned."),
             };
+            var (goalFloor, goalTitle) = runner.Goal;
             if (runner.Run?.Kind == RunKind.Title && t.Active)
-                tiles.Add(w => Theme.Tile(FontAwesomeIcon.Trophy, $"{runner.Floor}/200", $"attempt {t.Attempts} · best {t.BestFloor}",
-                    runner.Floor >= t.BestFloor ? Theme.GoldBright : Theme.Gold, w, meter: runner.Floor / 200f,
-                    tip: $"The Necromancer title: floor {runner.Floor} of 200, attempt {t.Attempts}, best floor so far {t.BestFloor}."));
+                tiles.Add(w => Theme.Tile(FontAwesomeIcon.Trophy, $"{runner.Floor}/{goalFloor}", $"attempt {t.Attempts} · best {t.BestFloor}",
+                    runner.Floor >= t.BestFloor ? Theme.GoldBright : Theme.Gold, w, meter: runner.Floor / (float)goalFloor,
+                    tip: $"{goalTitle}: floor {runner.Floor} of {goalFloor}, attempt {t.Attempts}, best floor so far {t.BestFloor}."));
             TileRow([.. tiles]);
         }
 

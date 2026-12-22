@@ -56,6 +56,9 @@ public sealed partial class Runner : IDisposable
 
     private Configuration Config => plugin.Configuration;
 
+    /// <summary>The campaign's goal: last floor and title.</summary>
+    public (int Floor, string Title) Goal => Configuration.GoalOf(Config.Goal);
+
     /// <summary>The title attempt's state, for the overlay.</summary>
     public TitleRunState TitleState => Config.TitleRun;
     public CommunityReporter Community { get; }
@@ -124,7 +127,7 @@ public sealed partial class Runner : IDisposable
         else if (!GameActions.IsCombatJob)
             issues.Add("Switch to a combat job.");
         else if (GameActions.Player.ClassJob.Value.IsLimitedJob)
-            issues.Add($"{GameActions.JobAbbreviation} is a limited job and can't enter the Palace of the Dead: switch to another job.");
+            issues.Add($"{GameActions.JobAbbreviation} is a limited job and can't enter {Dungeon.Current.Name}: switch to another job.");
         return issues;
     }
 
@@ -220,7 +223,7 @@ public sealed partial class Runner : IDisposable
 
         var potions = GameActions.ItemCount(Dungeon.Current.PotionItem);
         if (potions < Config.MinSustainingPotions)
-            Note($"Only {potions} Sustaining Potions in your bags: buy more from the vendor in Quarrymill.");
+            Note($"Only {potions} {Dungeon.Current.PotionName}s in your bags: buy more from the vendor in {Dungeon.Current.EntryPlace}.");
 
         ResetOutsideState();
         Say("Started. Sit back.");

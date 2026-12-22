@@ -95,7 +95,7 @@ public sealed unsafe partial class Runner
             if (now - tomesSince > TomesTimeout)
             {
                 Knightshopper.Cancel(tomesOperation);
-                Note($"Knightshopper still shopping after {TomesTimeout.TotalMinutes:0} minutes: stopping it and going back to the Palace.");
+                Note($"Knightshopper still shopping after {TomesTimeout.TotalMinutes:0} minutes: stopping it and going back to {Dungeon.Current.Inside}.");
                 tomesDone = true;
                 return false;
             }
@@ -105,8 +105,8 @@ public sealed unsafe partial class Runner
 
         tomesDone = true;
         Note(state == Knightshopper.PurchaseState.Succeeded
-            ? "Knightshopper bought the tomestone list; back to the Palace."
-            : $"Knightshopper's tomestone shopping ended: {state}{(string.IsNullOrWhiteSpace(message) ? "" : $" ({message})")}. Back to the Palace.");
+            ? $"Knightshopper bought the tomestone list; back to {Dungeon.Current.Inside}."
+            : $"Knightshopper's tomestone shopping ended: {state}{(string.IsNullOrWhiteSpace(message) ? "" : $" ({message})")}. Back to {Dungeon.Current.Inside}.");
         return false;
     }
 }

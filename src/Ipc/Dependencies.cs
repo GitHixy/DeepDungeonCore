@@ -74,7 +74,7 @@ public sealed class Dependencies
         new("BossModReborn", ["BossModReborn"], "Not supported any more: its December 13 update removed its rotations, so nothing attacks, and it takes over VBM's IPC. Disable or uninstall it and use VBM (BossMod, veyn's repository).", ConflictLevel.Block),
         new("Wrath Combo", ["WrathCombo", "XIVSlothCombo"], $"Its combos are fine. Its Auto-Rotation would press buttons on top of VBM's: keep Auto-Rotation off while {Dungeon.Current.PluginName} runs.", ConflictLevel.Warn),
         new("Pandora's Box", ["PandorasBox"], "Usually fine. If coffers or doors start acting strange, turn off its auto-open coffer and auto-interact features.", ConflictLevel.Info),
-        new("YesAlready", ["YesAlready"], $"Usually fine: it may answer the captain's prompts first, which {Dungeon.Current.PluginName} copes with.", ConflictLevel.Info),
+        new("YesAlready", ["YesAlready"], $"Usually fine: it may answer {Dungeon.Current.EntryNpcName}'s prompts first, which {Dungeon.Current.PluginName} copes with.", ConflictLevel.Info),
     ];
 
     /// <summary>AutoDuty answers whether it's stopped; when it can't be asked, it's taken as idle.</summary>
@@ -100,7 +100,7 @@ public sealed class Dependencies
         All =
         [
             new("BossMod (VBM)", ["BossMod"], true, "Fights, dodges, explores each floor and opens coffers. VBM from veyn's repository (BossModReborn isn't supported).", VeynRepo, () => vbm.Available && vbm.Backend == BossModBackend.Vbm),
-            new("vnavmesh", ["vnavmesh"], true, "Walks to the captain and the vendor in Quarrymill, and around boss arenas.", VeynRepo, () => navmesh.Available),
+            new("vnavmesh", ["vnavmesh"], true, $"Walks to {Dungeon.Current.EntryNpcName} and the vendor in {Dungeon.Current.EntryPlace}, and around boss arenas.", VeynRepo, () => navmesh.Available),
             new("Palantir", ["Palantir", "PalacePal"], true, "Known trap locations: VBM, the walks round and the stuck helpers all steer around them. Without it only revealed traps are avoided, and that has cost runs.", null),
             new("Knightshopper", ["Knightshopper"], false, "Spends tomestones between runs, before they reach the cap (Settings, Tomestones).", "https://puni.sh/api/repository/knightmore", () => knightshopper.Available),
         ];

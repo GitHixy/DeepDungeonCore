@@ -38,7 +38,7 @@ public sealed partial class Runner
             var witchedNow = n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId));
             // Hornets' Final Sting comes every 22 s, not once (Runner.Hornet), and the bestiary times it only for some of
             // them (none for Kirtimukha's): every hornet gets the repeating countdown, from when it joined the fight.
-            if (IsHornet(n))
+            if (IsRepeatingStinger(n))
             {
                 var since = SecondsInFight(n, now);
                 // A boss's hornets (Spurge, Kirtimukha) keep another clock: a pair comes every 58 s and Final Sting

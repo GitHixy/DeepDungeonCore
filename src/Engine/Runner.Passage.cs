@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using System;
 using System.Collections.Generic;
@@ -86,7 +87,7 @@ public sealed partial class Runner
         get
         {
             if (!Snap.InPalace || Snap.IsBossFloor || floor == 0) return null;
-            return Snap.PassageActive ? "Cairn open" : $"Cairn {passageKills} kills";
+            return Snap.PassageActive ? $"{Dungeon.Current.PassageName} open" : $"{Dungeon.Current.PassageName} {passageKills} kills";
         }
     }
 }

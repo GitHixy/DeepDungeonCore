@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -131,8 +132,8 @@ public sealed class Brain
     [
         // Short name before the colon (the overlay's pill), what it does after. The ids stay:
         // the brain and the community data are keyed by them.
-        new("careful", "Direct: only what opens the Cairn", ClearMode.Passage, 0, 0),
-        new("steady", "Level: level up, then the Cairn", ClearMode.Leveling, 0, 1),
+        new("careful", $"Direct: only what opens the {Dungeon.Current.PassageName}", ClearMode.Passage, 0, 0),
+        new("steady", $"Level: level up, then the {Dungeon.Current.PassageName}", ClearMode.Leveling, 0, 1),
         new("hunter", "Clear: everything nearby", ClearMode.All, 0, 2),
         new("pull2", "Pull 2: two at a time", ClearMode.All, 2, 3),
         new("pull3", "Pull 3: three at a time", ClearMode.All, 3, 4),
@@ -412,7 +413,7 @@ public sealed class Brain
     /// </summary>
     public int TankPackPull(int floor)
     {
-        if (floor <= 0 || floor > 199 || floor % 10 == 0) return 0;
+        if (floor <= 0 || floor >= Dungeon.Current.LastFloor || Dungeon.Current.IsBossFloor(floor)) return 0;
         var bracket = (floor - 1) / 10;
         var here = Data.TankPacks.GetValueOrDefault(bracket);
         // Our packs here and the other installations' blended: theirs count like ten floors, at their death rate and

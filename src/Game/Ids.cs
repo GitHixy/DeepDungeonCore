@@ -22,6 +22,14 @@ public enum Pomander : uint
     Intuition = 14,
     Raising = 15,
     Resolution = 16,
+    // Eureka Orthos's own protomanders.
+    Lethargy = 17,
+    Storms = 18,
+    Dread = 19,
+    // Pilgrim's Traverse's own pomanders.
+    Haste = 20,
+    Purification = 21,
+    Devotion = 22,
 }
 
 /// <summary>Deep dungeon statuses and log messages AutoPalace relies on.</summary>

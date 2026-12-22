@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Linq;
 using AutoPalace.Game;
@@ -28,7 +29,7 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player == null) return;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && InFight(n));
-        var late = behindSchedule || (floor > 100 && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2));
+        var late = behindSchedule || (floor >= Dungeon.Current.DeepFloor && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2));
         string why;
         if (Snap.IsBossFloor && bossEngaged)
         {

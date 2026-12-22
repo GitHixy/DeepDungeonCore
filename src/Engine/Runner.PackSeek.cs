@@ -143,7 +143,7 @@ public sealed partial class Runner
         }
         if (best == null || bestScore > closestScore - 10f) return null;
         var dist = WalkDistance(best, player.Position);
-        var toCairn = cairn is { } cq ? $", {Vector3.Distance(best.Position, cq):F0} y from the Cairn" : "";
+        var toCairn = cairn is { } cq ? $", {Vector3.Distance(best.Position, cq):F0} y from the {Dungeon.Current.PassageName}" : "";
         why = bestSize >= 2
             ? $"a group of {bestSize} asleep {dist:F0} y away{toCairn} (the closest monster is {nearest:F0} y away)"
             : $"{best.En()} {dist:F0} y away{toCairn}, on the way (the closest monster, {nearest:F0} y, is off it)";

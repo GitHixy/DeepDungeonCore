@@ -36,7 +36,7 @@ public sealed unsafe partial class Runner
         captainSince = DateTime.MinValue;
         queuedSince = DateTime.MinValue;
         ResetShopState();
-        ResetSackState();
+        ResetOutsideErrands();
         ResetTomestones();
     }
 
@@ -85,17 +85,17 @@ public sealed unsafe partial class Runner
                 queuedSince = now;
                 Note($"Entering: {(Run.Kind == RunKind.Title ? "title run" : "practice")}, slot {Run.Slot + 1}.");
             }
-            SetStep(Phase.Queued, "Entering the Palace");
+            SetStep(Phase.Queued, $"Entering {Dungeon.Current.Inside}");
             return;
         }
 
         if (queuedSince != DateTime.MinValue)
         {
-            SetStep(Phase.Queued, "Waiting for the Palace to load");
+            SetStep(Phase.Queued, $"Waiting for {Dungeon.Current.Inside} to load");
             if (now - queuedSince < TimeSpan.FromSeconds(45) || GameActions.BetweenAreas)
                 return;
             queuedSince = DateTime.MinValue;
-            Note("The Palace didn't load; talking to the captain again.");
+            Note($"{Dungeon.Current.Name} didn't load; talking to {Dungeon.Current.EntryNpcName} again.");
         }
 
         if (GameActions.BetweenAreas || GameActions.Player == null)
@@ -114,20 +114,20 @@ public sealed unsafe partial class Runner
 
         if (GameActions.Territory != Dungeon.Current.EntryTerritory)
         {
-            SetStep(Phase.Travelling, "Teleporting to Quarrymill");
+            SetStep(Phase.Travelling, $"Teleporting to {Dungeon.Current.EntryPlace}");
             if (Plugin.Condition[Dalamud.Game.ClientState.Conditions.ConditionFlag.Casting]) return;
             if (GameActions.InCombat) { Step = "Waiting for combat to end before teleporting"; return; }
             if (now - lastTeleport > TimeSpan.FromSeconds(12) && GameActions.CanTeleport())
             {
                 lastTeleport = now;
                 if (!GameActions.Teleport(Dungeon.Current.EntryAetheryte))
-                    Note("Teleport to Quarrymill refused; retrying.");
+                    Note($"Teleport to {Dungeon.Current.EntryPlace} refused; retrying.");
             }
             return;
         }
 
         // The Accursed Hoard's sacks: the Expedition Bishop appraises them, while there's room for what comes out.
-        if (queuedSince == DateTime.MinValue && saveMode == SaveMenuMode.None && UpdateSacks(now))
+        if (queuedSince == DateTime.MinValue && saveMode == SaveMenuMode.None && UpdateOutsideErrands(now))
             return;
 
         // Potions first, while we're standing next to the vendor anyway.
@@ -141,7 +141,7 @@ public sealed unsafe partial class Runner
             var potions = GameActions.ItemCount(Dungeon.Current.PotionItem);
             if (potions < Config.RequiredSustainingPotions)
             {
-                Stop($"only {potions} Sustaining Potions, {Config.RequiredSustainingPotions} needed to start a title set");
+                Stop($"only {potions} {Dungeon.Current.PotionName}s, {Config.RequiredSustainingPotions} needed to start a title set");
                 return;
             }
         }
@@ -194,8 +194,10 @@ public sealed unsafe partial class Runner
                 // The start-floor menu lists floor 1 first and the shortcut floor second. Any other menu
                 // on the way in (new save, solo) wants its first option.
                 var options = Addons.Strings(select);
+                // The menu writes the floor in words ("Floor fifty-one."), other clients may use the number.
                 var shortcut = Dungeon.Current.ShortcutFloor.ToString();
-                var isFloorChoice = Addons.FindOption(options, o => o.Contains(shortcut)) >= 0;
+                var isFloorChoice = Addons.FindOption(options, o => o.Contains(shortcut)
+                    || o.Contains(Dungeon.Current.ShortcutWords, StringComparison.OrdinalIgnoreCase)) >= 0;
                 var pick = 0;
                 if (isFloorChoice)
                 {
@@ -211,7 +213,7 @@ public sealed unsafe partial class Runner
 
         if (Addons.TryGetReady(Addons.Talk, out var talk))
         {
-            SetStep(Phase.Captain, "Listening to the captain");
+            SetStep(Phase.Captain, $"Listening to {Dungeon.Current.EntryNpcName}");
             if (ActionReady(0.4))
                 Addons.AdvanceTalk(talk);
             return;
@@ -272,7 +274,7 @@ public sealed unsafe partial class Runner
 
         if (dist > 4.5f || captain == null)
         {
-            SetStep(Phase.Travelling, $"Walking to the captain ({dist:F0} y)");
+            SetStep(Phase.Travelling, $"Walking to {Dungeon.Current.EntryNpcName} ({dist:F0} y)");
             if (!Navmesh.IsReady)
             {
                 Step = $"Waiting for vnavmesh ({Math.Max(0, Navmesh.BuildProgress):P0})";
@@ -287,7 +289,7 @@ public sealed unsafe partial class Runner
         }
 
         if (Navmesh.Busy) Navmesh.Stop();
-        SetStep(Phase.Captain, "Talking to the captain");
+        SetStep(Phase.Captain, $"Talking to {Dungeon.Current.EntryNpcName}");
         if (GameActions.Occupied || !GameActions.Ready || GameActions.InCombat) return;
         if (ActionReady(2.5))
             GameActions.Interact(captain);

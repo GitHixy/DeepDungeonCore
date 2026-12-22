@@ -24,11 +24,14 @@ public sealed class PalaceSnapshot
     public int RoomsTotal;
     public bool LayoutIsBossArena;
 
+    /// <summary>One more than the highest <see cref="Pomander"/> id.</summary>
+    public const int ItemKinds = (int)Pomander.Devotion + 1;
+
     /// <summary>Count held of each pomander, by <see cref="Pomander"/> id.</summary>
-    public readonly int[] Pomanders = new int[17];
+    public readonly int[] Pomanders = new int[ItemKinds];
 
     /// <summary>Slot in the director's item list of each pomander, or -1.</summary>
-    public readonly int[] PomanderSlots = new int[17];
+    public readonly int[] PomanderSlots = new int[ItemKinds];
 
     public bool PassageActive => PassageProgress >= 11;
     public bool ReturnActive => ReturnProgress >= 11;

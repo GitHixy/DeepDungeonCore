@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using AutoPalace.Game;
 using Dalamud.Game.Chat;
@@ -26,8 +27,11 @@ public sealed partial class Runner
         if (message.LogMessageId != PomanderOvercapLog) return;
         try
         {
-            if (!message.TryGetIntParameter(0, out var id) || id <= 0 || id > (int)Pomander.Resolution) return;
-            overcap = (Pomander)id;
+            if (!message.TryGetIntParameter(0, out var id) || id <= 0) return;
+            // The message names the item by its DeepDungeonItem row.
+            var item = Dungeon.Current.ItemOfRow((uint)id);
+            if (item == Pomander.None) return;
+            overcap = item;
             overcapAt = DateTime.UtcNow;
             Plugin.Log.Info("Floor {Floor}: the coffer holds a {Pomander} and we have 3: using one to take it", floor, overcap);
         }
@@ -49,10 +53,10 @@ public sealed partial class Runner
             return;
         }
         if (GameActions.InCombat || GameActions.IsDead || GameActions.HasStatus(Ids.Transfigured)) return;
-        // Nothing to gain: a transformation or Witching out of combat would just be burnt,
-        // and a second Raising is refused while one is armed. The coffer stays for later.
+        // Nothing to gain: a transformation, Witching or Storms out of combat would just be burnt (Storms' HP loss
+        // comes back out of combat), and a second Raising is refused while one is armed. The coffer stays for later.
         // Alteration never: a mimic or a mandragora on the next floor is nothing we want.
-        if (p is Pomander.Rage or Pomander.Lust or Pomander.Resolution or Pomander.Witching or Pomander.Alteration
+        if (Array.IndexOf(Dungeon.Current.Transformations, p) >= 0 || p is Pomander.Witching or Pomander.Alteration or Pomander.Storms
             || (p == Pomander.Raising && (raisingArmed || GameActions.HasStatusNamed("Raising"))))
         {
             Plugin.Log.Debug("Floor {Floor}: {Pomander} at 3, nothing gained by using one: coffer left", floor, p);
@@ -62,7 +66,7 @@ public sealed partial class Runner
         }
         if (UsePomanderTracked(p, now))
         {
-            Note($"Floor {floor}: Pomander of {p} used to take the coffer's one (we had 3).");
+            Note($"Floor {floor}: {Palace.Name(p)} used to take the coffer's one (we had 3).");
             overcap = Pomander.None;
         }
     }

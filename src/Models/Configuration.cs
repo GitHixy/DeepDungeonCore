@@ -4,13 +4,13 @@ using System;
 
 namespace AutoPalace.Models;
 
-/// <summary>What the campaign is ultimately after.</summary>
+/// <summary>
+/// What the campaign is ultimately after: which of the profile's goals (IDungeonProfile.Goals), shortest first. Saved
+/// as its number, so the names only matter to the Palace (Lonely Explorer at 100, The Necromancer at 200).
+/// </summary>
 public enum CampaignGoal
 {
-    /// <summary>Solo floors 1-100: "Lonely Explorer".</summary>
     Floor100,
-
-    /// <summary>Solo floors 1-200: "The Necromancer".</summary>
     Floor200,
 }
 
@@ -84,7 +84,7 @@ public sealed class Configuration
     /// <summary>The user has agreed, once, that both save slots belong to AutoPalace and get reset.</summary>
     public bool SlotsConfirmed { get; set; }
 
-    /// <summary>Whether floor 51 can be picked as a start floor. Null until the captain's menu tells us.</summary>
+    /// <summary>Whether the shortcut floor (51 in the Palace) can be picked as a start floor. Null until the entry NPC's menu tells us.</summary>
     public bool? Floor51Unlocked { get; set; }
 
     /// <summary>Last aetherpool levels read in the Palace (they're per character, not per save).</summary>
@@ -210,11 +210,18 @@ public sealed class Configuration
         RequiredSustainingPotions = Math.Clamp(RequiredSustainingPotions, 0, MinSustainingPotions);
         PotionTarget = Math.Clamp(PotionTarget, MinSustainingPotions, 999);
         StuckSeconds = Math.Clamp(StuckSeconds, 8, 120);
-        TitleRun.NextFloor = Math.Clamp(TitleRun.NextFloor, 1, 201);
+        TitleRun.NextFloor = Math.Clamp(TitleRun.NextFloor, 1, Dungeon.Current.LastFloor + 1);
         if (string.IsNullOrWhiteSpace(VbmPreset))
             VbmPreset = Dungeon.Current.PluginName;
     }
 
     /// <summary>Last floor of the campaign.</summary>
-    public int GoalFloor => Goal == CampaignGoal.Floor100 ? 100 : 200;
+    public int GoalFloor => GoalOf(Goal).Floor;
+
+    /// <summary>The profile's goal a setting stands for; past the last one, the last one.</summary>
+    public static (int Floor, string Title) GoalOf(CampaignGoal goal)
+    {
+        var goals = Dungeon.Current.Goals;
+        return goals[Math.Clamp((int)goal, 0, goals.Length - 1)];
+    }
 }

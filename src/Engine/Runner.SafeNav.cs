@@ -432,7 +432,7 @@ public sealed unsafe partial class Runner
     /// How many possible-trap spots a path may pass when there's no other way: up to three to floor 100 with 80%+ HP
     /// (carefully through, rather than not at all), one past it (a landmine is half our HP there).
     /// </summary>
-    private int BearableTraps => floor <= 100 && GameActions.HpRatio >= 0.8f ? 3 : 1;
+    private int BearableTraps => floor < Dungeon.Current.DeepFloor && GameActions.HpRatio >= 0.8f ? 3 : 1;
 
     private void SafeNavFallback(DateTime now)
     {
@@ -447,7 +447,7 @@ public sealed unsafe partial class Runner
             {
                 safeWaitFor = Pomander.Safety;
                 if (Navmesh.Busy) Navmesh.Stop();
-                Note($"Floor {floor}: no trap-free way to {safeWhat}, using a Pomander of Safety (walking once it lands).");
+                Note($"Floor {floor}: no trap-free way to {safeWhat}, using a {Palace.Name(Pomander.Safety)} (walking once it lands).");
                 return;
             }
             safeFallbackLevel = 2;
@@ -460,7 +460,7 @@ public sealed unsafe partial class Runner
                 && UsePomanderTracked(Pomander.Sight, now))
             {
                 selfWalkBlockedUntil = now + TimeSpan.FromSeconds(30);
-                Note($"Floor {floor}: no trap-free way to {safeWhat}, using a Pomander of Sight and letting VBM walk around what it shows.");
+                Note($"Floor {floor}: no trap-free way to {safeWhat}, using a {Palace.Name(Pomander.Sight)} and letting VBM walk around what it shows.");
                 return;
             }
             safeFallbackLevel = 3;

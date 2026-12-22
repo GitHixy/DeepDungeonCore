@@ -84,11 +84,11 @@ public sealed partial class Runner
             cairnCoffer = coffer.GameObjectId;
             cairnCofferSince = now;
             Halt("coffer", true);
-            Note($"Floor {floor}: a {(coffer.BaseId == Dungeon.Current.GoldCoffer ? "gold" : "silver")} coffer {GameActions.FlatDistance(coffer.Position, cairn.Position):F0} y from the Cairn, opening it on the way.");
+            Note($"Floor {floor}: a {(coffer.BaseId == Dungeon.Current.GoldCoffer ? "gold" : "silver")} coffer {GameActions.FlatDistance(coffer.Position, cairn.Position):F0} y from the {Dungeon.Current.PassageName}, opening it on the way.");
         }
 
         var d = GameActions.FlatDistance(coffer!.Position, player.Position);
-        SetStep(Phase.Exploring, $"Floor {floor}: coffer by the Cairn ({d:F0} y)");
+        SetStep(Phase.Exploring, $"Floor {floor}: coffer by the {Dungeon.Current.PassageName} ({d:F0} y)");
         if (d > CofferReach)
         {
             // No trap-free way there: not worth a pomander or a trap.
@@ -100,7 +100,7 @@ public sealed partial class Runner
                 return false;
             }
             if (!Navmesh.Busy && !SafeNavBusy && ActionReady(2))
-                SafeMoveTo(coffer.Position, "a coffer by the Cairn", now, optional: true);
+                SafeMoveTo(coffer.Position, $"a coffer by the {Dungeon.Current.PassageName}", now, optional: true);
             return true;
         }
 

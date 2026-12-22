@@ -26,7 +26,7 @@ public sealed partial class Runner
     {
         var zones = new List<AggroZone>();
         // Under Rage nothing is worth going round: it dies in a couple of hits.
-        if (Raging) return zones;
+        if (InKillForm) return zones;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsTargetable || n.CurrentHp == 0) continue;

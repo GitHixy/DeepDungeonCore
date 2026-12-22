@@ -23,6 +23,9 @@ public interface IDungeonProfile
     /// <summary>The dungeon's name, as the game writes it.</summary>
     string Name { get; }
 
+    /// <summary>The dungeon in a sentence: "outside the Palace", "back to the Palace".</summary>
+    string Inside { get; }
+
     /// <summary>Row of the DeepDungeon sheet.</summary>
     uint DeepDungeonId { get; }
 
@@ -32,6 +35,24 @@ public interface IDungeonProfile
     /// <summary>The second floor the entry NPC can start from once unlocked (the first is always 1).</summary>
     int ShortcutFloor { get; }
 
+    /// <summary>The shortcut floor as the start-floor menu writes it ("fifty-one").</summary>
+    string ShortcutWords { get; }
+
+    /// <summary>The solo titles the campaign can aim for, shortest first: last floor and title.</summary>
+    (int Floor, string Title)[] Goals { get; }
+
+    /// <summary>The dungeon's key in the OfDungeonsDeep data ("PalaceOfTheDead").</summary>
+    string DataKey { get; }
+
+    /// <summary>The first floor of the deep half, where monsters hit hard enough to play it with more care (101 in the Palace).</summary>
+    int DeepFloor { get; }
+
+    /// <summary>The level the dungeon syncs to at most.</summary>
+    int LevelCap { get; }
+
+    /// <summary>The level worth having on a floor before going on: a few levels above the monsters, up to the cap.</summary>
+    int WantedLevel(int floor);
+
     /// <summary>Boss floors end a set and hold its boss.</summary>
     bool IsBossFloor(int floor);
 
@@ -39,17 +60,27 @@ public interface IDungeonProfile
     int Bracket(int floor);
 
     // ------------------------------------------------------------ outside
+    /// <summary>Where the entry NPC stands, as players call it ("Quarrymill").</summary>
+    string EntryPlace { get; }
+
     /// <summary>The zone the entry NPC stands in, and its aetheryte.</summary>
     ushort EntryTerritory { get; }
     uint EntryAetheryte { get; }
 
-    /// <summary>The NPC that takes us in, and where it stands.</summary>
+    /// <summary>The NPC that takes us in, how a sentence names it ("the captain"), and where it stands.</summary>
     uint EntryNpc { get; }
+    string EntryNpcName { get; }
     Vector3 EntryNpcPosition { get; }
 
     // ------------------------------------------------------------ objects
     /// <summary>The object that opens with kills and takes us to the next floor.</summary>
     uint PassageObject { get; }
+
+    /// <summary>What players call it: "Cairn" (of Passage).</summary>
+    string PassageName { get; }
+
+    /// <summary>Distance between the centres of neighbouring rooms on the floor's 5x5 grid, east-west and north-south.</summary>
+    System.Numerics.Vector2 RoomPitch { get; }
 
     /// <summary>The exit that appears once a boss is down.</summary>
     uint BossExitObject { get; }
@@ -67,11 +98,19 @@ public interface IDungeonProfile
     uint[] TrapObjects { get; }
 
     // ------------------------------------------------------------ items
-    /// <summary>The dungeon's own healing potion.</summary>
+    /// <summary>The dungeon's own healing potion, and its name ("Sustaining Potion").</summary>
     uint PotionItem { get; }
+    string PotionName { get; }
+
+    /// <summary>The vendor's menu line for the potion exchange when the shop has no name in the game data.</summary>
+    string PotionMenuEntry { get; }
 
     /// <summary>The items this dungeon has, in the order they're listed.</summary>
     AutoPalace.Game.Pomander[] Items { get; }
+
+    /// <summary>The items that transform you (Rage, Lust, Resolution; Dread), and the one made for kills, if any.</summary>
+    AutoPalace.Game.Pomander[] Transformations { get; }
+    AutoPalace.Game.Pomander? KillTransformation { get; }
 
     /// <summary>Which item a DeepDungeonItem sheet row is, or None.</summary>
     AutoPalace.Game.Pomander ItemOfRow(uint row);

@@ -107,11 +107,11 @@ public sealed unsafe partial class Runner
         // Stopping the cast first: an interrupt or stun spares the invulnerability.
         ControlCasts(now);
         DodgeDirectional(now);
-        KeepFromHornets(now);
+        DungeonMobsFirst(now);
         KillBlowUpsInTime(now);
         FocusOneTarget(now);
         WatchWitchedFight(now);
-        RageFreely();
+        TransformForKills();
         UpdateSkillTimers(now);
         TrackPassage();
         CloseNativeStatus(now);
@@ -122,7 +122,7 @@ public sealed unsafe partial class Runner
         UseLandmine(now);
         KnockbackGuard(now);
         HoldOffIceSpikes(now);
-        BraceForBerserk(now);
+        DungeonMobsLate(now);
         TankMitigation(now);
         DragFromPack(now);
         LimitPullsInCrowds(now);
@@ -143,7 +143,7 @@ public sealed unsafe partial class Runner
         // Floors 100 and 200 end the duty with the result screen once the boss is down: that's the set
         // cleared, not the clock running out. After a reload the kill isn't remembered, so no enemy left
         // standing counts as a clear too: the clock running out leaves the boss alive.
-        if (!GameActions.IsDead && floor % 10 == 0 && (bossDefeated || NearestEnemy() == null) && !deathRecorded
+        if (!GameActions.IsDead && Dungeon.Current.IsBossFloor(floor) && (bossDefeated || NearestEnemy() == null) && !deathRecorded
             && Addons.TryGetReady(Addons.DeepDungeonResult, out var done))
         {
             if (!setCleared) OnSetCleared(floor);
@@ -159,7 +159,7 @@ public sealed unsafe partial class Runner
         }
         if (deadSince != DateTime.MinValue)
         {
-            Note("Back on our feet (Pomander of Raising).");
+            Note($"Back on our feet ({Palace.Name(Pomander.Raising)}).");
             ArmRaising(false);
             raisedAt = now;
             deadSince = DateTime.MinValue;
@@ -178,7 +178,7 @@ public sealed unsafe partial class Runner
         var t = Config.TitleRun;
         var isTitle = t.Active && Snap.Floor >= t.NextFloor - 1 && Snap.Floor <= t.NextFloor + 9;
         var slot = isTitle ? Config.TitleSlot : Config.FarmSlot;
-        Note($"Already in the Palace on floor {Snap.Floor}: treating it as {(isTitle ? "the title run" : "practice")}.");
+        Note($"Already in {Dungeon.Current.Inside} on floor {Snap.Floor}: treating it as {(isTitle ? "the title run" : "practice")}.");
         return new PlannedRun(isTitle ? RunKind.Title : RunKind.Practice, slot, Snap.Floor, false, "Picked up inside");
     }
 
@@ -192,7 +192,7 @@ public sealed unsafe partial class Runner
             FinishFloor(died: false);
 
         // Coming off a boss floor alive means the set before it is banked.
-        if (previous > 0 && previous % 10 == 0 && newFloor == previous + 1)
+        if (previous > 0 && Dungeon.Current.IsBossFloor(previous) && newFloor == previous + 1)
             OnSetCleared(previous);
 
         floor = newFloor;
@@ -254,7 +254,7 @@ public sealed unsafe partial class Runner
         Halt("manual boss", false); // never carry the player's fight into the next floor
         manualBossHanded = false;
         bossActorId = 0;
-        HoldAddFocus(false);
+        EndBossTactics();
         bossBaseId = 0;
         noBossSince = DateTime.MinValue;
         caution = behindSchedule = floorOverdue = false;
@@ -342,7 +342,7 @@ public sealed unsafe partial class Runner
         var clear = arm.Clear;
         var pull = arm.MaxPull;
         var level = GameActions.Player?.Level ?? 0;
-        var atCap = level >= 60;
+        var atCap = level >= Dungeon.Current.LevelCap;
 
         // "Level up, then the exit": already at the level this floor wants, there's nothing to level.
         // Kill only what opens the Cairn.
@@ -378,7 +378,7 @@ public sealed unsafe partial class Runner
         {
             clear = ClearMode.Passage;
             pull = 0;
-            Tag(ref why, "101+: Cairn only");
+            Tag(ref why, $"101+: {Dungeon.Current.PassageName} only");
         }
 
         // Tanks up to floor 50 take whole packs of 2-3 and AoE them (one at a time is too slow for a tank, and they
@@ -429,11 +429,11 @@ public sealed unsafe partial class Runner
         Plugin.Log.Info("Floor {Floor}: tank packs {State}", floor, now ? "on" : GameActions.HasStatus(Ids.Amnesia) ? "off (Amnesia: no abilities)" : "off");
     }
 
-    /// <summary>The level worth having on a floor: a few levels above it, up to the Palace cap.</summary>
-    private static int WantedLevel(int floorNumber) => Math.Min(60, floorNumber + 5);
+    /// <summary>The level worth having on a floor (the profile's).</summary>
+    private static int WantedLevel(int floorNumber) => Dungeon.Current.WantedLevel(floorNumber);
 
     /// <summary>A title-run floor past 100: straight for the Cairn once it's open, no detours.</summary>
-    private bool DeepTitleFloor => Run?.Kind == RunKind.Title && floor > 100 && !Snap.IsBossFloor;
+    private bool DeepTitleFloor => Run?.Kind == RunKind.Title && floor >= Dungeon.Current.DeepFloor && !Snap.IsBossFloor;
 
     /// <summary>The last floor knocked us out or left us under half HP: no experiments on the next one.</summary>
     private bool lastFloorRough;
@@ -565,7 +565,7 @@ public sealed unsafe partial class Runner
     /// </summary>
     private float RecoverBelowHp()
     {
-        var deep = floor > 100 || Plan is { Caution: true };
+        var deep = floor >= Dungeon.Current.DeepFloor || Plan is { Caution: true };
         var sturdy = GameActions.Role is "Tank" or "Healer";
         return deep ? (sturdy ? 0.75f : 0.85f) : (sturdy ? 0.6f : 0.7f);
     }
@@ -603,7 +603,7 @@ public sealed unsafe partial class Runner
     {
         // Boss fights hit harder and in bursts: from 45% there, not 30%. Past floor 100 one or two hits take
         // 20-40% each: from 50% there.
-        var below = floor > 100 ? 0.5f : Snap.IsBossFloor ? 0.45f : 0.3f;
+        var below = floor >= Dungeon.Current.DeepFloor ? 0.5f : Snap.IsBossFloor ? 0.45f : 0.3f;
         if (!GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= below) return;
         TryPotion(now, Snap.IsBossFloor ? "boss fight" : "last ditch, in a fight");
     }
@@ -630,7 +630,7 @@ public sealed unsafe partial class Runner
             else if (now - potionBusySince > TimeSpan.FromSeconds(2) && now - lastPotionBusyLog > TimeSpan.FromSeconds(5))
             {
                 lastPotionBusyLog = now;
-                Plugin.Log.Debug("Floor {Floor}: no Sustaining Potion at HP {Hp:P0} ({Why}) for {S:0.0}s: casting {C}, incapacitated {I}",
+                Plugin.Log.Debug("Floor {Floor}: no potion at HP {Hp:P0} ({Why}) for {S:0.0}s: casting {C}, incapacitated {I}",
                     floor, GameActions.HpRatio, why, (now - potionBusySince).TotalSeconds, GameActions.Player?.IsCasting, GameActions.Incapacitated);
             }
             return false;
@@ -645,12 +645,12 @@ public sealed unsafe partial class Runner
             {
                 lastPotionRefusal = now;
                 lastPotionRefusalReason = reason;
-                Plugin.Log.Info("Floor {Floor}: no Sustaining Potion at HP {Hp:P0} ({Why}): {Reason}", floor, GameActions.HpRatio, why, refused);
+                Plugin.Log.Info("Floor {Floor}: no potion at HP {Hp:P0} ({Why}): {Reason}", floor, GameActions.HpRatio, why, refused);
             }
             return false;
         }
         lastPotion = now;
-        Note($"Floor {floor}: Sustaining Potion at HP {GameActions.HpRatio:P0} ({why}).");
+        Note($"Floor {floor}: {Dungeon.Current.PotionName} at HP {GameActions.HpRatio:P0} ({why}).");
         return true;
     }
 
@@ -839,13 +839,13 @@ public sealed unsafe partial class Runner
         if (aroundUs >= 3 && !usedThisFloor.Contains(Pomander.Safety) && Snap.Count(Pomander.Safety) > 0 && UsePomanderTracked(Pomander.Safety, now))
         {
             // The trap circles go away once the game confirms it (TrapsCleared), not before.
-            Note($"Floor {floor}: boxed in by possible-trap spots, using a Pomander of Safety.");
+            Note($"Floor {floor}: boxed in by possible-trap spots, using a {Palace.Name(Pomander.Safety)}.");
         }
         // No Safety: a Sight shows the real traps and the circles are off for the rest of the floor (otherwise
         // short windows of stepping back, boxed in again each time).
         else if (!usedThisFloor.Contains(Pomander.Sight) && Snap.Count(Pomander.Sight) > 0 && UsePomanderTracked(Pomander.Sight, now))
         {
-            Note($"Floor {floor}: boxed in by possible-trap spots, using a Pomander of Sight (the circles go once it lands).");
+            Note($"Floor {floor}: boxed in by possible-trap spots, using a {Palace.Name(Pomander.Sight)} (the circles go once it lands).");
         }
         else
         {
@@ -1157,7 +1157,7 @@ public sealed unsafe partial class Runner
         {
             var index = (floor - 1) % 10;
             // Past 100 the boss takes far longer and needs time left for it: a tighter pace on the floors.
-            var budget = TimeSpan.FromMinutes((index + 1) * (floor > 100 ? 4.6 : 5.4));
+            var budget = TimeSpan.FromMinutes((index + 1) * (floor >= Dungeon.Current.DeepFloor ? 4.6 : 5.4));
             // The other installations' pace for this set: if the floors left plus the boss, at their usual
             // speed, don't fit in what's left of the hour (2 minutes spare), we're behind whatever the budget says.
             var projectedLate = CommunityKnowledge.SetPace((floor - 1) / 10) is { } pace
@@ -1177,8 +1177,8 @@ public sealed unsafe partial class Runner
             Plan = MakePlan(Plan!.Arm, caution, Plan.Why);
             ApplyPlan();
             Note(Snap.PassageActive
-                ? $"Floor {floor}: {FloorLimit:m\\:ss} on this floor and the Cairn is open: straight there."
-                : $"Floor {floor}: {FloorLimit:m\\:ss} on this floor, the Cairn still closed: only what opens it, then straight there.");
+                ? $"Floor {floor}: {FloorLimit:m\\:ss} on this floor and the {Dungeon.Current.PassageName} is open: straight there."
+                : $"Floor {floor}: {FloorLimit:m\\:ss} on this floor, the {Dungeon.Current.PassageName} still closed: only what opens it, then straight there.");
         }
 
         if (!GameActions.InCombat)
@@ -1269,7 +1269,7 @@ public sealed unsafe partial class Runner
         if (GameActions.Player is { } guesser && Snap.InPalace && !Snap.IsBossFloor) PredictedCairn(guesser.Position);
         SetStep(Phase.Exploring, inCombat
             ? $"Floor {floor}: fighting"
-            : Snap.PassageActive ? $"Floor {floor}: to the Cairn of Passage" : $"Floor {floor}: exploring ({Snap.RoomsRevealed}/{Snap.RoomsTotal} rooms)");
+            : Snap.PassageActive ? $"Floor {floor}: to the {Dungeon.Current.PassageName} of Passage" : $"Floor {floor}: exploring ({Snap.RoomsRevealed}/{Snap.RoomsTotal} rooms)");
 
         if (inCombat)
         {
@@ -1338,7 +1338,7 @@ public sealed unsafe partial class Runner
                     {
                         Navmesh.Stop();
                     }
-                    SetStep(Phase.Exploring, $"Floor {floor}: on the Cairn, waiting for transference");
+                    SetStep(Phase.Exploring, $"Floor {floor}: on the {Dungeon.Current.PassageName}, waiting for transference");
                     watchSince = DateTime.MinValue;
                     return;
                 }
@@ -1373,12 +1373,12 @@ public sealed unsafe partial class Runner
                         cairnWalks = 0;
                         cairnWalkBest = float.MaxValue;
                         selfWalkBlockedUntil = now + TimeSpan.FromSeconds(60);
-                        Note($"Floor {floor}: walking to the Cairn myself isn't getting closer ({cairnDist:F0} y), leaving it to VBM for a minute.");
+                        Note($"Floor {floor}: walking to the {Dungeon.Current.PassageName} myself isn't getting closer ({cairnDist:F0} y), leaving it to VBM for a minute.");
                     }
-                    else if (SafeMoveTo(cairn.Position, "the Cairn", now))
+                    else if (SafeMoveTo(cairn.Position, $"the {Dungeon.Current.PassageName}", now))
                     {
                         cairnWalks++;
-                        Note($"Floor {floor}: VBM isn't getting to the Cairn, walking there myself (around the traps).");
+                        Note($"Floor {floor}: VBM isn't getting to the {Dungeon.Current.PassageName}, walking there myself (around the traps).");
                     }
                 }
             }
@@ -1481,13 +1481,10 @@ public sealed unsafe partial class Runner
             // frame cut each of those to a few centimetres (the "micro-steps" on floor 90).
             if (Navmesh.Busy && DateTime.UtcNow > ownBossMoveUntil) Navmesh.Stop();
             SetStep(Phase.Boss, $"Floor {floor}: boss fight");
-            FocusPriorityAdds();
-            BossTactics(now);
+            FightBoss(now);
             return;
         }
-        EndBombPush(); // never leave VBM held once the fight is over
-        EndAddChase();
-        HoldAddFocus(false);
+        EndBossTactics(); // never leave VBM held once the fight is over
 
         // Out of combat isn't enough: right after a Pomander of Raising we're out of combat too, with
         // the boss very much alive. The boss itself must be dead or gone.
@@ -1544,7 +1541,7 @@ public sealed unsafe partial class Runner
             && now - bossBuffSince < TimeSpan.FromSeconds(31))
         {
             if (!usedThisFloor.Contains(Pomander.Raising) && UsePomanderTracked(Pomander.Raising, now))
-                Note($"Floor {floor}: Pomander of Raising before the pull.");
+                Note($"Floor {floor}: {Palace.Name(Pomander.Raising)} before the pull.");
             SetStep(Phase.Boss, $"Floor {floor}: waiting for Raising");
             return;
         }
@@ -1608,8 +1605,7 @@ public sealed unsafe partial class Runner
     {
         manualBossHanded = true;
         if (Navmesh.Busy) Navmesh.Stop();
-        EndBombPush();
-        EndAddChase();
+        EndBossTactics();
         Halt("manual boss", true);
         var who = string.IsNullOrEmpty(name) ? "The boss" : name;
         var text = $"Floor {floor}: {who} is here. Your turn: {Dungeon.Current.PluginName} takes over again once it's down.";
@@ -1743,7 +1739,7 @@ public sealed unsafe partial class Runner
             FreshAggro = freshAggro,
             SinceWitching = pomanderLastUsed.TryGetValue(Pomander.Witching, out var wAt) ? now - wAt : TimeSpan.MaxValue,
             UsedThisFloor = usedThisFloor,
-            SetLate = behindSchedule || (floor > 100 && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2)),
+            SetLate = behindSchedule || (floor >= Dungeon.Current.DeepFloor && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2)),
             // 25 minutes left in the set (Rage for the kills), on any floor, with two or more floors still before the boss.
             RageForTime = behindSchedule || (SetTime >= TimeSpan.FromMinutes(35) && 9 - (floor - 1) % 10 >= 2),
             // Sensed on entering, not as the answer to our own Intuition, and not dug up yet.
@@ -1760,7 +1756,7 @@ public sealed unsafe partial class Runner
             StrengthLeft = GameActions.BuffLeft(Ids.Strength, "Strength"),
         };
 
-        var choice = PomanderPolicy.Decide(ctx);
+        var choice = DecidePomander(ctx);
         if (choice == null)
         {
             // Nothing left to do for this stage: close it so the next one can start.
@@ -1834,7 +1830,7 @@ public sealed unsafe partial class Runner
         if (record != null)
         {
             // Left a boss floor whose boss we beat: the set is banked even without a floor change.
-            if (floor % 10 == 0 && bossDefeated && !setCleared)
+            if (Dungeon.Current.IsBossFloor(floor) && bossDefeated && !setCleared)
                 OnSetCleared(floor);
             FinishFloor(died: deathRecorded);
         }
@@ -1863,7 +1859,7 @@ public sealed unsafe partial class Runner
         if (exit != null)
         {
             var d = GameActions.DistanceTo(exit.Position);
-            SetStep(Phase.Exiting, $"Leaving the Palace ({d:F0} y)");
+            SetStep(Phase.Exiting, $"Leaving {Dungeon.Current.Inside} ({d:F0} y)");
             if (d > 3)
             {
                 if (!Navmesh.Busy && ActionReady(2)) Navmesh.MoveTo(exit.Position);
