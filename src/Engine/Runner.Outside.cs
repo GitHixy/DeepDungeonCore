@@ -38,6 +38,7 @@ public sealed unsafe partial class Runner
         ResetShopState();
         ResetOutsideErrands();
         ResetTomestones();
+        ResetTravel();
     }
 
     private void UpdateOutside(DateTime now)
@@ -274,21 +275,13 @@ public sealed unsafe partial class Runner
 
         if (dist > 4.5f || captain == null)
         {
-            SetStep(Phase.Travelling, $"Walking to {Dungeon.Current.EntryNpcName} ({dist:F0} y)");
-            if (!Navmesh.IsReady)
-            {
-                Step = $"Waiting for vnavmesh ({Math.Max(0, Navmesh.BuildProgress):P0})";
-                return;
-            }
-            if (!Navmesh.Busy && now - lastMove > TimeSpan.FromSeconds(3))
-            {
-                lastMove = now;
-                Navmesh.MoveTo(target);
-            }
+            SetStep(Phase.Travelling, $"{(GameActions.Mounted ? "Riding" : "Walking")} to {Dungeon.Current.EntryNpcName} ({dist:F0} y)");
+            TravelTo(target, dist, now);
             return;
         }
 
         if (Navmesh.Busy) Navmesh.Stop();
+        if (!OnFoot(now)) return;
         SetStep(Phase.Captain, $"Talking to {Dungeon.Current.EntryNpcName}");
         if (GameActions.Occupied || !GameActions.Ready || GameActions.InCombat) return;
         if (ActionReady(2.5))

@@ -322,6 +322,26 @@ public static unsafe class GameActions
         return am->UseAction(ActionType.Action, id, target.GameObjectId);
     }
 
+    public static bool Mounted => Plugin.Condition[ConditionFlag.Mounted];
+
+    public static bool Flying => Plugin.Condition[ConditionFlag.InFlight] || Plugin.Condition[ConditionFlag.Diving];
+
+    /// <summary>Mount Roulette (general action 9), when the game would take it now (mounts allowed here, out of combat, one owned).</summary>
+    public static bool MountRoulette()
+    {
+        var am = ActionManager.Instance();
+        if (am == null || InCombat || Mounted || am->GetActionStatus(ActionType.GeneralAction, 9) != 0) return false;
+        return am->UseAction(ActionType.GeneralAction, 9);
+    }
+
+    /// <summary>Dismount (general action 23). In the air the first press lands, the next one gets off.</summary>
+    public static bool Dismount()
+    {
+        var am = ActionManager.Instance();
+        if (am == null || !Mounted) return false;
+        return am->UseAction(ActionType.GeneralAction, 23);
+    }
+
     /// <summary>Sprint (action 3), out of combat, when it's off cooldown and not already running.</summary>
     public static bool Sprint()
     {

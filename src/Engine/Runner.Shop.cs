@@ -163,16 +163,13 @@ public sealed unsafe partial class Runner
         }
         if (dist > 4f)
         {
-            SetStep(Phase.Travelling, $"Walking to the potion vendor ({dist:F0} y)");
-            if (Navmesh.IsReady && !Navmesh.Busy && now - lastMove > TimeSpan.FromSeconds(3))
-            {
-                lastMove = now;
-                Navmesh.MoveTo(target);
-            }
+            SetStep(Phase.Travelling, $"{(GameActions.Mounted ? "Riding" : "Walking")} to the potion vendor ({dist:F0} y)");
+            TravelTo(target, dist, now);
             return true;
         }
 
         if (Navmesh.Busy) Navmesh.Stop();
+        if (!OnFoot(now)) return true;
         SetStep(Phase.Travelling, $"Talking to {vendor!.En()}");
         if (!GameActions.Occupied && GameActions.Ready && !GameActions.InCombat && ActionReady(2.5))
             GameActions.Interact(vendor);

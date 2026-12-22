@@ -45,10 +45,11 @@ public sealed class Navmesh
     /// <summary>True while a path is being computed or followed.</summary>
     public bool Busy => Try(() => pathfindInProgress.InvokeFunc() || pathIsRunning.InvokeFunc(), false);
 
-    public bool MoveTo(Vector3 destination)
+    /// <summary>Walks (or, with <paramref name="fly"/>, flies: mounted, where the zone allows it) to a spot.</summary>
+    public bool MoveTo(Vector3 destination, bool fly = false)
     {
-        Plugin.Log.Debug("vnavmesh: move to {X:F1}, {Y:F1}, {Z:F1}", destination.X, destination.Y, destination.Z);
-        return Try(() => pathfindAndMoveTo.InvokeFunc(destination, false), false);
+        Plugin.Log.Debug("vnavmesh: {How} to {X:F1}, {Y:F1}, {Z:F1}", fly ? "fly" : "move", destination.X, destination.Y, destination.Z);
+        return Try(() => pathfindAndMoveTo.InvokeFunc(destination, fly), false);
     }
 
     /// <summary>Computes a path without walking it (optionally around one circle). Null if vnavmesh refused.</summary>
