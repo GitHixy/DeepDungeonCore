@@ -1,0 +1,138 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Learns how hard each enemy cast hits: when a cast near us ends, our HP right then is compared with
+/// our HP a moment later, and the drop (share of max HP) goes to the brain. Next time that cast starts,
+/// a potion goes in first if it would leave us too low, and a tank's invulnerability if it would kill.
+/// Nothing is hand-written: every cast in the Palace gets measured, bosses and monsters alike.
+/// </summary>
+public sealed unsafe partial class Runner
+{
+    private readonly Dictionary<ulong, (uint Action, string Name)> castsSeen = [];
+    private readonly List<(string Name, float HpBefore, DateTime At)> pendingHits = [];
+    private DateTime lastHitScan = DateTime.MinValue;
+    private float lastScanHp = -1f;
+
+    private void MeasureHits(DateTime now)
+    {
+        if (now - lastHitScan < TimeSpan.FromSeconds(0.1)) return;
+        lastHitScan = now;
+        var player = GameActions.Player;
+        if (player == null || player.MaxHp == 0) return;
+        var hp = GameActions.HpRatio;
+        NoteSuddenDrop(hp);
+
+        // Hits waiting to be measured: the damage lands within about a second of the cast ending.
+        for (var i = pendingHits.Count - 1; i >= 0; i--)
+        {
+            var (name, before, at) = pendingHits[i];
+            if (now - at < TimeSpan.FromSeconds(1.2)) continue;
+            pendingHits.RemoveAt(i);
+            var drop = GameActions.IsDead ? before : before - hp;
+            // Dodged or harmless counts too (0): otherwise only the hits that landed would be remembered.
+            Brain.LearnHit(name, Math.Max(0f, drop));
+            // Shared with the other installations (the site sums up everyone's worst).
+            if (record != null)
+            {
+                var note = record.Hits.Find(h => h.Name == name);
+                if (note == null && record.Hits.Count < 20) record.Hits.Add(note = new Learning.HitNote { Name = name });
+                if (note != null) note.Share = Math.Max(note.Share, Math.Clamp(drop, 0f, 1f));
+            }
+        }
+
+        if (!GameActions.InCombat && castsSeen.Count == 0) return;
+
+        var stillCasting = new HashSet<ulong>();
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
+            if (Vector3.Distance(n.Position, player.Position) > 40f) continue;
+            stillCasting.Add(n.GameObjectId);
+            if (!castsSeen.TryGetValue(n.GameObjectId, out var c) || c.Action != n.CastActionId)
+                castsSeen[n.GameObjectId] = (n.CastActionId, ActionName(n.CastActionId));
+        }
+
+        // Casts that just ended: measure what they do to us.
+        foreach (var id in castsSeen.Keys.Where(k => !stillCasting.Contains(k)).ToList())
+        {
+            pendingHits.Add((castsSeen[id].Name, hp, now));
+            castsSeen.Remove(id);
+        }
+    }
+
+    /// <summary>
+    /// Half our HP or more gone between two scans (0.1 s) with no cast to blame: an instant move such as
+    /// Final Sting. Logged with who was around, so the next fix knows what to look for.
+    /// </summary>
+    private void NoteSuddenDrop(float hp)
+    {
+        var before = lastScanHp;
+        lastScanHp = GameActions.IsDead ? 0f : hp;
+        if (before < 0 || before - lastScanHp < 0.5f || !GameActions.InCombat) return;
+        var player = GameActions.Player!;
+        var near = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && Vector3.Distance(n.Position, player.Position) < 30f)
+            .Select(n => $"{n.En()}{(n.IsDead ? " (dead)" : string.Empty)} {n.CurrentHp * 100 / Math.Max(1u, n.MaxHp)}%")
+            .ToList();
+        Note($"Floor {floor}: lost {(before - lastScanHp) * 100:F0}% HP in one go with no cast seen (near: {(near.Count > 0 ? string.Join(", ", near) : "nobody")}).");
+    }
+
+    /// <summary>Learned hits from any enemy: top up before one that would leave us under 20%.</summary>
+    private void BraceForLearnedHits(DateTime now)
+    {
+        var player = GameActions.Player;
+        if (player == null || GameActions.IsDead) return;
+        var hp = GameActions.HpRatio;
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
+            if (Vector3.Distance(n.Position, player.Position) > 40f) continue;
+            var name = ActionName(n.CastActionId);
+            // What we measured, or the bestiary's "N% of max HP" the first time we meet it.
+            var expect = Math.Max(Brain.ExpectedHit(name), Learning.Bestiary.ExpectedShare(n.CastActionId));
+            if (expect < 0.15) continue;
+            if (hp - expect < 0.2f)
+                TryPotion(now, $"{name} hits for about {expect:P0}");
+        }
+    }
+
+    /// <summary>A cast we know would take at least what we have left.</summary>
+    private bool LearnedLethal(string castName)
+        => Brain.ExpectedHit(castName) is var e && e >= 0.5 && e >= GameActions.HpRatio - 0.02;
+
+    /// <summary>
+    /// Ixtab (40) and Ah Puch (140): an add still up when the boss's Scream lands uses Tornado, 72-100% of max HP
+    /// (community: 5 tank deaths in 23 Ah Puch fights, every one with Tornado; Maygi on Ixtab: "the adds will use
+    /// Tornado, which will most likely one shot you"). Scream also brings Fear: no actions once it lands, so whatever
+    /// goes up for the Tornado goes up during the Scream cast. The add's name, or null.
+    /// </summary>
+    private string? ScreamWithAddUp(out float castLeft)
+    {
+        castLeft = 99f;
+        if (!Snap.IsBossFloor) return null;
+        var player = GameActions.Player;
+        if (player == null) return null;
+        IBattleNpc? screamer = null;
+        string? add = null;
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (!GameActions.IsEnemy(n) || n.IsDead || n.CurrentHp == 0) continue;
+            if (Vector3.Distance(n.Position, player.Position) > 45f) continue;
+            if (n.IsCasting && n.CastActionId != 0 && ActionName(n.CastActionId).Equals("Scream", StringComparison.OrdinalIgnoreCase)
+                && (n.GameObjectId == bossActorId || n.En().Contains("Ixtab", StringComparison.OrdinalIgnoreCase)
+                    || n.En().Contains("Ah Puch", StringComparison.OrdinalIgnoreCase)))
+                screamer = n;
+            else if (n.GameObjectId != bossActorId) add = n.En();
+        }
+        if (screamer == null || add == null) return null;
+        castLeft = screamer.TotalCastTime - screamer.CurrentCastTime;
+        return add;
+    }
+}

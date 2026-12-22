@@ -1,0 +1,330 @@
+using AutoPalace.Dungeons;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Enums;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Pulling one monster out of a group instead of walking in:
+/// - A coffer with three or more monsters asleep around it: VBM walks straight in for it and wakes the lot.
+///   Ranged jobs and healers pull them out one at a time; tanks and melee shoot their ranged attack
+///   (Monk, with none, leaves that coffer) and back off along the way they came.
+/// - Any monster VBM is about to pull with others asleep next to it: pulled from out of the others' reach
+///   instead of walking up to it.
+/// The pull: walk toward the monster along the real path (round walls and traps) until it's in reach and we're
+/// clear of the others, then VBM opens on it with its feet held; the fight comes to us.
+/// </summary>
+public sealed partial class Runner
+{
+    private const int PackSize = 3;
+    /// <summary>Monsters asleep around a coffer for it to count as guarded.</summary>
+    private const int CofferGuards = 2;
+    private const float GuardRadius = 14f;
+    private const float LureDistance = 20f;
+
+    private readonly HashSet<ulong> packedCoffersLeft = [];
+    /// <summary>Monsters a pull from range didn't work on: VBM goes for them its own way.</summary>
+    private readonly HashSet<ulong> lureFailed = [];
+    private bool chestsBlocked;
+    private bool silverSkipNoted;
+    private ulong lureTarget;
+    private DateTime lureSince = DateTime.MinValue;
+    private DateTime lureAtSpotSince = DateTime.MinValue;
+    private DateTime lureTick = DateTime.MinValue;
+    private DateTime lureProgressAt = DateTime.MinValue;
+    private DateTime lureWalkAt = DateTime.MinValue;
+    private float lureBest = float.MaxValue;
+    private bool lureHeld;
+    /// <summary>Tank and melee: shots of the job's ranged attack at the monster being pulled.</summary>
+    private int lureShots;
+    /// <summary>Yards taken off the pull distance after the game turned the shot down (no line of sight).</summary>
+    private float lureCloser;
+    private DateTime lureShotAt = DateTime.MinValue;
+    /// <summary>The monster a tank or melee just shot at from range: Runner.Dodge backs off so it comes to us.</summary>
+    private ulong pulledOut;
+    private DateTime pulledOutAt = DateTime.MinValue;
+    private int lureFloor;
+
+    private enum LureState { Busy, Failed }
+
+    private static bool IsCoffer(IGameObject o)
+        => o.IsTargetable && (o.ObjectKind == ObjectKind.Treasure
+                              || o.ObjectKind == ObjectKind.EventObj && (o.BaseId == Dungeon.Current.SilverCoffer || o.BaseId == Dungeon.Current.GoldCoffer));
+
+    private static bool CanPullFromRange(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+        => player.ClassJob.Value.Role is 3 or 4;
+
+    /// <summary>Out of combat on an ordinary floor: true while pulling a monster out of a group.</summary>
+    private bool PackedCoffer(DateTime now)
+    {
+        var player = GameActions.Player;
+        if (lureFloor != floor)
+        {
+            lureFloor = floor;
+            packedCoffersLeft.Clear();
+            lureFailed.Clear();
+            silverSkipNoted = false;
+            EndLure();
+            BlockChests(false);
+        }
+        // Transformed, coffers can't be opened: VBM is told to leave them.
+        if (GameActions.HasStatus(Ids.Transfigured))
+        {
+            EndLure();
+            BlockChests(true);
+            return false;
+        }
+        // The Cairn's coffer walk has its own way there (and skips guarded coffers): not both at once.
+        if (player == null || Snap.IsBossFloor || GameActions.HasStatus(Ids.Transfigured) || GameActions.InCombat || cairnCoffer != 0)
+        {
+            EndLure();
+            EndSeek();
+            return false;
+        }
+        // Tanks and melee too: pull with the ranged attack and back off.
+        var canLure = (CanPullFromRange(player) || GameActions.HasRangedPull) && Vbm.HasFocusPreset;
+        // A tank on 1-50 takes the pack as it is (TankPacks): nothing to pull out, no coffer left for its guards.
+        // It walks to the next group instead (Runner.PackSeek).
+        if (TankPacks) { EndLure(); BlockChests(false); return SeekPack(now, player); }
+        // Already walking to the monster we chose (Runner.PackSeek): carry on.
+        if (seekTarget != 0) return SeekPack(now, player);
+
+        // ------------------------------------------------ a coffer guarded by a pack
+        var coffer = (Plan?.OpenChests ?? false) && !behindSchedule
+            ? Plugin.ObjectTable
+                .Where(o => IsCoffer(o) && Vector3.Distance(o.Position, player.Position) < 40f)
+                .OrderBy(o => Vector3.Distance(o.Position, player.Position))
+                .FirstOrDefault()
+            : null;
+        // Aetherpool at 99/99: a silver coffer has nothing left for us, and could be a mimic.
+        if (coffer != null && SilverUseless(coffer))
+        {
+            if (!silverSkipNoted)
+            {
+                silverSkipNoted = true;
+                Note($"Floor {floor}: aetherpool at 99, leaving the silver coffers.");
+            }
+            BlockChests(true);
+        }
+        else if (coffer != null)
+        {
+            var guards = SleepersAround(coffer.Position, GuardRadius);
+            if (guards.Count >= CofferGuards)
+            {
+                // Cairn open: no pull for a coffer, the floor is done.
+                if (!canLure || packedCoffersLeft.Contains(coffer.GameObjectId) || Snap.PassageActive)
+                {
+                    if (packedCoffersLeft.Add(coffer.GameObjectId))
+                        Note($"Floor {floor}: a coffer with {guards.Count} monsters asleep around it{(Snap.PassageActive ? " and the Cairn open" : "")}, leaving it.");
+                    BlockChests(true);
+                }
+                else
+                {
+                    // Keep VBM away from the coffer while we pull: it would walk straight in.
+                    BlockChests(true);
+                    var guard = guards.FirstOrDefault(n => n.GameObjectId == lureTarget)
+                                ?? guards.OrderBy(n => Vector3.Distance(n.Position, player.Position)).First();
+                    if (Lure(now, player, guard, $"{guards.Count} monsters asleep around a coffer") == LureState.Busy) return true;
+                    packedCoffersLeft.Add(coffer.GameObjectId);
+                    Note($"Floor {floor}: leaving that coffer.");
+                    return false;
+                }
+            }
+            else BlockChests(packedCoffersLeft.Contains(coffer.GameObjectId));
+        }
+        else BlockChests(false);
+
+        // ------------------------------------------------ the monster VBM is about to pull, with company
+        // Only while VBM is out pulling (once the Cairn is open it heads there and pulls nothing).
+        if (canLure && !Snap.PassageActive && Plugin.TargetManager.Target is IBattleNpc next && GameActions.IsEnemy(next) && !next.IsDead
+            && next.IsTargetable && !InFight(next) && !lureFailed.Contains(next.GameObjectId)
+            && Vector3.Distance(next.Position, player.Position) < 45f)
+        {
+            var companyList = SleepersAround(next.Position, next.HitboxRadius + AggroReach + 4f)
+                .Where(n => n.GameObjectId != next.GameObjectId).ToList();
+            var company = companyList.Count;
+            if (company > 0 && WorthLuring(next, companyList))
+            {
+                if (Lure(now, player, next, $"{company} more asleep next to it") == LureState.Busy) return true;
+                lureFailed.Add(next.GameObjectId);
+                return false;
+            }
+        }
+
+        EndLure();
+        // Nothing to lure: the next monster on the way to the Cairn rather than just the closest (Runner.PackSeek).
+        return SeekPack(now, player);
+    }
+
+    /// <summary>
+    /// The pull from range slows the run where it isn't needed (a run of 155 pulls lost 12 minutes, 44% of them given
+    /// up): only with three or more together.
+    /// </summary>
+    private static bool WorthLuring(IBattleNpc next, List<IBattleNpc> company) => company.Count >= 2;
+
+    /// <summary>One monster out of its group: walk until it's in reach and the others aren't, then pull it.</summary>
+    private LureState Lure(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IBattleNpc guard, string why)
+    {
+        // Time spent recovering HP in between doesn't count against the pull.
+        if (lureTick != DateTime.MinValue && now - lureTick > TimeSpan.FromSeconds(2))
+        {
+            lureSince += now - lureTick;
+            lureProgressAt = now;
+        }
+        lureTick = now;
+        if (lureTarget != guard.GameObjectId)
+        {
+            lureTarget = guard.GameObjectId;
+            lureSince = now;
+            lureAtSpotSince = DateTime.MinValue;
+            lureBest = float.MaxValue;
+            lureProgressAt = now;
+            lureShots = 0;
+            lureShotAt = DateTime.MinValue;
+            lureCloser = 0f;
+            Note($"Floor {floor}: {guard.En()} ({why}): pulling it out on its own from range.");
+        }
+
+        SetStep(Phase.Exploring, $"Floor {floor}: pulling {guard.En()} out of the group");
+        watchSince = DateTime.MinValue;
+        areaSince = DateTime.MinValue;
+
+        // Close enough to hit it, and clear of the others' reach: pull from right here (a spot worked out in a
+        // straight line can sit behind a wall).
+        var shooter = !CanPullFromRange(player);
+        var pullReach = shooter ? GameActions.RangedPullReach - 1f - lureCloser : LureDistance + 2f;
+        var reachToGuard = Vector3.Distance(player.Position, guard.Position) - guard.HitboxRadius;
+        var clearHere = !SleepersAround(player.Position, AggroReach + 3f).Any(n => n.GameObjectId != guard.GameObjectId);
+        if (lureAtSpotSince == DateTime.MinValue && (reachToGuard > pullReach || !clearHere))
+        {
+            if (!clearHere && reachToGuard <= pullReach)
+                return Fail($"no spot to pull {guard.En()} from without waking the others");
+            // Walk toward it along the real path (round walls and traps) until it's in reach.
+            if (reachToGuard < lureBest - 1f) { lureBest = reachToGuard; lureProgressAt = now; }
+            // Give up soon, the pull is only worth it when it's quick: 3.5s without getting closer, 20s in all.
+            if (now - lureProgressAt > TimeSpan.FromSeconds(3.5) || now - lureSince > TimeSpan.FromSeconds(20))
+                return Fail($"no way to get {guard.En()} in reach");
+            Halt("lure", true);
+            // Every path to the monster may cross a possible trap, and giving up re-planned over and over standing
+            // still. We only need to get closer: the path up to the trap.
+            if (safeOptionalFailed && bestPath is { Count: > 0 } && !Navmesh.Busy)
+            {
+                safeOptionalFailed = false;
+                var part = PathUpToTraps(player.Position, bestPath);
+                bestPath = null;
+                if (part.Count > 0 && Vector3.Distance(part[^1], player.Position) > 2f)
+                {
+                    Plugin.Log.Debug("Floor {Floor}: lure walk up to the first possible trap ({Count} waypoints)", floor, part.Count);
+                    Navmesh.Follow(part);
+                    lureWalkAt = now;
+                    return LureState.Busy;
+                }
+            }
+            if (!Navmesh.Busy && safeTask == null && safeWaitFor == null && now - lureWalkAt > TimeSpan.FromSeconds(1))
+            {
+                lureWalkAt = now;
+                SafeMoveTo(guard.Position, "the monster to pull", now, optional: true);
+            }
+            return LureState.Busy;
+        }
+
+        // In reach: stop, VBM back on with its feet held and a target that sticks; its rotation opens on the monster.
+        if (lureAtSpotSince == DateTime.MinValue)
+        {
+            lureAtSpotSince = now;
+            Navmesh.Stop();
+            safeTask = null;
+            bestPath = null;
+        }
+        if (Plugin.TargetManager.Target?.GameObjectId != guard.GameObjectId)
+            Plugin.TargetManager.Target = guard;
+        if (shooter)
+        {
+            // Tank or melee: VBM stays quiet (its action hook keeps ours out, floors 63-68) and we shoot the job's
+            // ranged attack ourselves. Once it lands the monster is in the fight and Runner.Dodge backs us off.
+            Halt("lure", true);
+            if (now - lureAtSpotSince > TimeSpan.FromSeconds(0.5) && now - lureShotAt > TimeSpan.FromSeconds(1.5))
+            {
+                if (lureShots >= 4)
+                    return Fail($"the ranged attack wouldn't land on {guard.En()}");
+                lureShotAt = now;
+                lureShots++;
+                var shot = GameActions.RangedPull(guard, out var status);
+                Plugin.Log.Debug("Floor {Floor}: ranged pull on {Name} at {Dist:F0} y: {Result}, status {Status} ({Job})",
+                    floor, guard.En(), reachToGuard, shot ? "sent" : "refused", status, GameActions.JobAbbreviation);
+                // Ready (status 0) and still turned down: no line of sight from here (floors 32, 36, 39: three refusals
+                // each, then VBM walked in). A few yards closer, along the path, and again.
+                if (!shot && status == 0 && GameActions.RangedPullReach - 1f - lureCloser > 10f)
+                {
+                    lureCloser += 5f;
+                    lureAtSpotSince = DateTime.MinValue;
+                    lureBest = float.MaxValue;
+                    lureProgressAt = now;
+                }
+            }
+            return LureState.Busy;
+        }
+        Halt("lure", false);
+        if (!lureHeld)
+        {
+            lureHeld = true;
+            SetFocus(true);
+            Vbm.Set("AIConfig", "ForbidMovement", "true");
+        }
+        if (Plugin.TargetManager.Target?.GameObjectId != guard.GameObjectId)
+            Plugin.TargetManager.Target = guard;
+        // Nothing landed in 8s (no line of sight from here).
+        if (now - lureAtSpotSince > TimeSpan.FromSeconds(5))
+            return Fail($"{guard.En()} couldn't be hit from out here");
+        return LureState.Busy;
+
+        LureState Fail(string what)
+        {
+            Note($"Floor {floor}: {what}.");
+            EndLure();
+            return LureState.Failed;
+        }
+    }
+
+    private bool SilverUseless(IGameObject o)
+        => o.BaseId == Dungeon.Current.SilverCoffer && Snap.WeaponLevel >= 99 && Snap.ArmorLevel >= 99;
+
+    private List<IBattleNpc> SleepersAround(Vector3 at, float radius)
+        => Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !InFight(n)
+                        && Vector3.Distance(n.Position, at) < radius + n.HitboxRadius)
+            .ToList();
+
+    private void BlockChests(bool on)
+    {
+        // Sent every time (Vbm.Set skips repeats): a new plan mid-floor puts the coffers back on.
+        Vbm.SetChests(!on && (Plan?.OpenChests ?? false));
+        if (chestsBlocked == on) return;
+        chestsBlocked = on;
+        Plugin.Log.Debug("Floor {Floor}: coffers {State}", floor, on ? "off (a pack guards the nearest)" : "back on");
+    }
+
+    private void EndLure()
+    {
+        // The shot landed (we're in the fight now): back off and let it come.
+        if (lureTarget != 0 && lureShots > 0 && GameActions.InCombat)
+        {
+            pulledOut = lureTarget;
+            pulledOutAt = DateTime.Now;
+        }
+        lureShots = 0;
+        lureTarget = 0;
+        lureTick = DateTime.MinValue;
+        lureAtSpotSince = DateTime.MinValue;
+        Halt("lure", false);
+        if (!lureHeld) return;
+        lureHeld = false;
+        if (!Halted && !chaseHeld && !dragHeld && !dodgeHeld && !hornetHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
+        if (!GameActions.InCombat) SetFocus(false);
+    }
+}

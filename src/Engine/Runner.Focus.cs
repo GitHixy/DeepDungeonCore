@@ -1,0 +1,146 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using AutoPalace.Learning;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Two or more monsters on us: who dies first is ours to decide, not VBM's. Its targeting picks the closest enemy
+/// every frame (its own source), which made ranged jobs flip and zigzag, and left a Slime alive until it blew up.
+/// Here the Focus preset (VBM only picks a target when there's none) goes on and the target
+/// is chosen by what the handbook and the bestiary say makes a monster dangerous:
+/// - a timed killer close to its mark (the blow-ups are KillBlowUpsInTime's; enrages, draw-ins, Charybdis);
+/// - a healer of other monsters (Wamoura, 181-190: "kill the Wamoura first");
+/// - what hurt us before, or what NecroLens and the community flag;
+/// - the closest to dying (one fewer attacker soonest).
+/// Witched monsters (frogs hit for next to nothing) and an Imp under Ice Spikes come last. A new pick needs a clear
+/// lead over the current one, so the target doesn't flip.
+/// </summary>
+public sealed partial class Runner
+{
+    private bool focusPreset;
+    private DateTime focusFewSince = DateTime.MinValue;
+    private DateTime lastFocusTick = DateTime.MinValue;
+    private ulong focusPick;
+
+    /// <summary>The preset VBM should be running now.</summary>
+    private string WantedPreset => focusPreset && Vbm.HasFocusPreset ? Ipc.Vbm.FocusName(Config.VbmPreset) : Config.VbmPreset;
+
+    private void FocusOneTarget(DateTime now)
+    {
+        if (now - lastFocusTick < TimeSpan.FromSeconds(0.25)) return;
+        lastFocusTick = now;
+        // Pulling one out of a group, or a blow-up to kill: those hold the Focus preset themselves.
+        if (lureHeld || focusForced || addFocusHeld) return;
+        var player = GameActions.Player;
+        var on = player != null && !GameActions.IsDead && GameActions.InCombat && !Snap.IsBossFloor
+                 && !GameActions.HasStatus(Ids.Transfigured) && Vbm.HasFocusPreset;
+        var fight = on
+            ? Plugin.ObjectTable.OfType<IBattleNpc>()
+                .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable && InFight(n)
+                            && n.TargetObjectId == player!.GameObjectId && Vector3.Distance(n.Position, player.Position) < 35f)
+                .ToList()
+            : [];
+
+        if (!focusPreset)
+        {
+            if (fight.Count < 2) return;
+            SetFocus(true);
+            focusFewSince = DateTime.MinValue;
+        }
+        else if (fight.Count < 2)
+        {
+            // Down to one (or none): back to VBM's own targeting after a moment, so a third one pulled
+            // on the way doesn't flip us straight back.
+            if (focusFewSince == DateTime.MinValue) focusFewSince = now;
+            if (fight.Count == 0 || now - focusFewSince > TimeSpan.FromSeconds(2)) { SetFocus(false); return; }
+        }
+        else focusFewSince = DateTime.MinValue;
+
+        if (fight.Count == 0) return;
+        var scored = fight.Select(n => (Npc: n, Score: TargetScore(n, player!, now))).OrderByDescending(x => x.Score).ToList();
+        var best = scored[0];
+        // Our pick, not whatever the target is now: something in VBM kept moving the target between two monsters
+        // (floors 22 and 33, MCH: every other shot on the other one). The pick holds and is put back.
+        var held = scored.FirstOrDefault(x => x.Npc.GameObjectId == focusPick);
+        if (held.Npc != null && held.Npc.GameObjectId != best.Npc.GameObjectId)
+        {
+            // One that blows up or can KO us stays the target until it's dead; anything else needs a clear lead.
+            var keep = MustDie(held.Npc) ? !MustDie(best.Npc) || best.Score < held.Score + 15 : best.Score < held.Score + 15;
+            if (keep) best = held;
+        }
+        if (Plugin.TargetManager.Target?.GameObjectId != best.Npc.GameObjectId)
+        {
+            if (focusPick == best.Npc.GameObjectId && now - lastRetargetNote > TimeSpan.FromSeconds(5))
+            {
+                lastRetargetNote = now;
+                var other = Plugin.TargetManager.Target;
+                Plugin.Log.Debug("Floor {Floor}: target moved to {Other} {OtherId:X} ({Dist:F1} y) by someone else, back on {Name} {Id:X} ({BestDist:F1} y); VBM preset {Preset}",
+                    floor, other?.En() ?? "nothing", other?.GameObjectId ?? 0,
+                    other == null ? 0 : Vector3.Distance(other.Position, player!.Position), best.Npc.En(), best.Npc.GameObjectId,
+                    Vector3.Distance(best.Npc.Position, player!.Position), Vbm.ActivePreset ?? "?");
+            }
+            Plugin.TargetManager.Target = best.Npc;
+        }
+        if (focusPick != best.Npc.GameObjectId)
+        {
+            focusPick = best.Npc.GameObjectId;
+            Plugin.Log.Debug("Floor {Floor}: {Count} on us, target {Name} ({Score:F0}; {Others})", floor, fight.Count, best.Npc.En(),
+                best.Score, string.Join(", ", scored.Where(x => x.Npc.GameObjectId != best.Npc.GameObjectId).Select(x => $"{x.Npc.En()} {x.Score:F0}")));
+        }
+    }
+
+    private DateTime lastRetargetNote = DateTime.MinValue;
+
+    /// <summary>A monster that must die before anything else: it blows up, heals the others, or can knock us out.</summary>
+    private bool MustDie(IBattleNpc n)
+    {
+        if (n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))) return false;
+        if (IsHornet(n) || Brain.IsDangerous(n.BaseId)) return true;
+        var beast = Bestiary.Get(n.NameId, floor);
+        return beast != null && (beast.Dangerous || beast.Abilities.Any(a => a.AfterPullSeconds > 0
+            || a.Note.Contains("heals another", StringComparison.OrdinalIgnoreCase)));
+    }
+
+    /// <summary>How urgently this monster should die.</summary>
+    private float TargetScore(IBattleNpc n, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, DateTime now)
+    {
+        var s = 0f;
+        if (n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))) s -= 100;   // witched: next to no damage
+        if (HasIceSpikes(n) && PhysicalAttacker(player)) s -= 80;
+        if (IsHornet(n)) s += 90;                                                      // Final Sting
+
+        var beast = Bestiary.Get(n.NameId, floor);
+        if (beast != null)
+        {
+            if (beast.Abilities.Any(a => a.Note.Contains("heals another", StringComparison.OrdinalIgnoreCase))) s += 70;
+            // On a timer: the closer to the mark, the sooner it must die.
+            var timed = beast.Abilities.Where(a => a.AfterPullSeconds > 0).Select(a => a.AfterPullSeconds - SecondsInFight(n, now))
+                .Where(l => l > -5).DefaultIfEmpty(double.MaxValue).Min();
+            if (timed < 25) s += 60 - (float)Math.Max(0, timed);
+            if (beast.Abilities.Any(DeadlyInterruptible)) s += 15;
+            s += beast.Danger * 12;
+            if (beast.Dangerous) s += 10;
+        }
+        if (Brain.IsDangerous(n.BaseId)) s += 25;
+        if (MustDie(n)) s += 40;   // blow-ups, healers, KO hitters first
+
+        var hp = n.MaxHp > 0 ? (float)n.CurrentHp / n.MaxHp : 1f;
+        s += 30 * (1 - hp);
+        // A little for the one already in reach.
+        s -= 0.4f * Math.Max(0, Vector3.Distance(n.Position, player.Position) - n.HitboxRadius - 5f);
+        return s;
+    }
+
+    private void SetFocus(bool want)
+    {
+        if (focusPreset == want) return;
+        focusPreset = want;
+        if (!want) focusPick = 0;
+        if (!Halted) Vbm.ActivatePreset(WantedPreset);
+        Plugin.Log.Debug("Floor {Floor}: VBM targeting {Mode}", floor, want ? "held on one target" : "back to its own");
+    }
+}

@@ -1,0 +1,278 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Types;
+using FFXIVClientStructs.FFXIV.Client.Game;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Tank mitigation that doesn't wait for VBM. Its tank AI puts the short cooldown (Raw Intuition, Sheltron,
+/// Dark Mind, Camouflage) up only once HP is already under 80%, at the lowest priority, late in the GCD:
+/// players saw their Warrior "never" use Raw Intuition, and on the deep floors one hit takes 40% before it would.
+///
+/// - The short one: before a big hit (25%+ of max HP, measured here or by other installations), on two or more, or
+///   under 80%.
+/// - Rampart, then the job's big one (never both at once): a 30%+ hit, any pack (two or more on us), one under 60%.
+/// - Reprisal with two or more in its 5y, or a big hit from something in reach; Thrill of Battle under 50%.
+/// The game says whether an action is learned and ready (level, job, cooldown, gauge), so base classes and
+/// low levels simply skip what they don't have.
+/// </summary>
+public sealed unsafe partial class Runner
+{
+    private DateTime lastTankMitTry = DateTime.MinValue;
+
+    private const uint Rampart = 7531;
+    private const uint RampartStatus = 1191;
+    private const uint Reprisal = 7535;
+    private const uint ThrillOfBattle = 40;
+
+    /// <summary>Short cooldown, then the job's big one, with the big one's status, by job or base class.</summary>
+    private static (uint Short, uint Big, uint BigStatus) TankKit(uint job) => job switch
+    {
+        3 or 21 => (3551, 44, 89),          // Marauder/Warrior: Raw Intuition, Vengeance
+        1 or 19 => (3542, 17, 74),          // Gladiator/Paladin: Sheltron, Sentinel
+        32 => (3634, 3636, 747),            // Dark Knight: Dark Mind, Shadow Wall
+        37 => (16140, 16148, 1834),         // Gunbreaker: Camouflage, Nebula
+        _ => (0, 0, 0),
+    };
+
+    /// <summary>Seconds until one of our actions is ready again (0 when it is).</summary>
+    private static unsafe float RecastLeft(uint actionId)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return 999f;
+        var total = am->GetRecastTime(ActionType.Action, actionId);
+        var done = am->GetRecastTimeElapsed(ActionType.Action, actionId);
+        return total <= 0 ? 0f : Math.Max(0f, total - done);
+    }
+
+    /// <summary>A defensive (Rampart or the job's big one) ready within this many seconds.</summary>
+    private static bool TankMitReadyWithin(float seconds)
+    {
+        var player = GameActions.Player;
+        if (player == null) return false;
+        var (_, bigMit, _) = TankKit(player.ClassJob.RowId);
+        return RecastLeft(Rampart) <= seconds || (bigMit != 0 && RecastLeft(bigMit) <= seconds);
+    }
+
+    private void TankMitigation(DateTime now)
+    {
+        if (!GameActions.InCombat || GameActions.IsDead || now - lastTankMitTry < TimeSpan.FromSeconds(0.5)) return;
+        var player = GameActions.Player;
+        if (player == null || player.ClassJob.Value.Role != 1 || GameActions.HasStatus(Ids.Transfigured)) return;
+        var (shortMit, bigMit, bigStatus) = TankKit(player.ClassJob.RowId);
+        if (shortMit == 0) return;
+        lastTankMitTry = now;
+
+        var hp = GameActions.HpRatio;
+        var onUs = 0;
+        var close = 0;   // within Reprisal's 5y (plus their size)
+        var biggest = 0.0;
+        var biggestClose = false;
+        string? biggestName = null;
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (!GameActions.IsEnemy(n) || n.IsDead || n.CurrentHp == 0) continue;
+            var dist = Vector3.Distance(n.Position, player.Position);
+            if (n.TargetObjectId == player.GameObjectId && dist < 8f + n.HitboxRadius) onUs++;
+            if (InFight(n) && dist < 5f + n.HitboxRadius) close++;
+            if (!n.IsCasting || n.CastActionId == 0 || dist > 40f) continue;
+            var name = ActionName(n.CastActionId);
+            var expect = Math.Max(Brain.ExpectedHit(name), Learning.Bestiary.ExpectedShare(n.CastActionId));
+            // A hornet's Final Sting past 100 (Kirtimukha, 120) hits for 70% of max HP, against the 22% the low floors
+            // measured: mitigated as the big hit it is.
+            if (floor > 100 && name.Equals("Final Sting", StringComparison.OrdinalIgnoreCase)) expect = Math.Max(expect, 0.7);
+            if (expect > biggest) { biggest = expect; biggestName = name; biggestClose = dist < 5f + n.HitboxRadius; }
+        }
+        // Kirtimukha's hornets: a Low Blow stops the cast but the sting lands anyway a few seconds later with no cast
+        // seen, 70% of max HP each wave. Their clock says when: brace 4 s ahead.
+        if (floor > 100 && Snap.IsBossFloor && biggest < 0.7
+            && SkillTimers.Any(t => t.Skill == "Final Sting" && !t.Witched && t.Left is > -1 and <= 4))
+        {
+            biggest = 0.7;
+            biggestName = "Final Sting (on its clock)";
+        }
+        // Scream with an add up: Tornado next, and Fear in between (nothing can go up after the Scream).
+        if (biggest < 0.9 && ScreamWithAddUp(out _) is { } tornadoAdd)
+        {
+            biggest = 0.9;
+            biggestName = $"Tornado after Scream ({tornadoAdd} still up)";
+        }
+        if (onUs == 0 && biggest < 0.25) return;
+
+        var am = ActionManager.Instance();
+        if (am == null) return;
+        var bigUp = GameActions.HasStatus(RampartStatus) || GameActions.HasStatus(bigStatus);
+        var big = biggest >= 0.25 ? $"{biggestName} hits for about {biggest:P0}" : null;
+
+        // The short one (Raw Intuition, Sheltron...: from level 56 and on): any big hit, a pack, or HP going.
+        if ((big != null || onUs >= 2 || hp < 0.8f) && TryTankAction(am, shortMit, player.GameObjectId))
+            Plugin.Log.Debug("Floor {Floor}: {Action} ({Why})", floor, ActionName(shortMit), big ?? $"{onUs} on us, HP {hp:P0}");
+
+        // Rampart and the job's big one, never both at once, used freely (they come back): a big hit, a pack of three, two on us with HP under 85%, one with HP under 60%. Rampart first,
+        // the big one when Rampart is down or on cooldown and it's getting worse.
+        if (!bigUp)
+        {
+            // Any pack: two or more on us is enough, whatever the HP.
+            string? why = big != null && biggest >= 0.3 ? big
+                : onUs >= 2 ? $"{onUs} enemies on us"
+                : onUs >= 1 && hp < 0.6f ? $"HP {hp:P0}"
+                : null;
+            if (why != null)
+            {
+                if (TryTankAction(am, Rampart, player.GameObjectId))
+                    Note($"Floor {floor}: Rampart ({why}).");
+                else if ((biggest >= 0.4 || onUs >= 3 || (onUs >= 2 && hp < 0.75f) || hp < 0.5f) && TryTankAction(am, bigMit, player.GameObjectId))
+                    Note($"Floor {floor}: {ActionName(bigMit)} ({why}).");
+            }
+        }
+
+        // A hit of half our HP or more with only one of the two up: the other one too.
+        else if (biggest >= 0.5 && !(GameActions.HasStatus(RampartStatus) && GameActions.HasStatus(bigStatus)))
+        {
+            var second = GameActions.HasStatus(RampartStatus) ? bigMit : Rampart;
+            if (TryTankAction(am, second, player.GameObjectId))
+                Note($"Floor {floor}: {ActionName(second)} as well ({big}).");
+        }
+
+        // Reprisal: 10% off what everything within 5y deals, 60s cooldown, used freely: two or more in reach, or a big
+        // hit from something in reach.
+        if ((close >= 2 || (big != null && biggestClose)) && TryTankAction(am, Reprisal, player.GameObjectId))
+            Note($"Floor {floor}: Reprisal ({(close >= 2 ? $"{close} in reach" : big)}).");
+
+        // The job's self-heal under half (Thrill of Battle, the Warrior's).
+        if (hp < 0.5f && player.ClassJob.RowId is 3 or 21 && TryTankAction(am, ThrillOfBattle, player.GameObjectId))
+            Note($"Floor {floor}: Thrill of Battle (HP {hp:P0}).");
+    }
+
+    private int lastTankPull = -1;
+
+    /// <summary>
+    /// A tank's pack size, pull by pull (four at most): one at a time under 60% HP or with Rampart and the big one
+    /// both on cooldown; four on any floor when HP is 85%+ and both are ready; the set's own size
+    /// (Brain.TankPackPull) otherwise.
+    /// </summary>
+    private int TankPullNow()
+    {
+        var pull = TankPackPull;
+        var player = GameActions.Player;
+        var am = ActionManager.Instance();
+        if (pull == 0 || player == null || am == null) return pull;
+        var (_, bigMit, bigStatus) = TankKit(player.ClassJob.RowId);
+        bool Ready(uint action, uint status) => action != 0 && GameActions.Unlocked(action)
+            // The cooldown itself, not GetActionStatus: that one says "no" during every GCD and animation lock, and the
+            // pull flapped between three and one every few seconds.
+            && (GameActions.HasStatus(status) || !am->IsRecastTimerActive(ActionType.Action, action));
+        var rampart = Ready(Rampart, RampartStatus);
+        var bigOne = Ready(bigMit, bigStatus);
+        var hp = GameActions.HpRatio;
+        var why = "";
+        // A dangerous monster already on us (an Ahriman's gazes keep us turned away while anything else pulled in hits
+        // freely): that one alone, nothing more pulled in until it's dead.
+        var danger = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0
+                                                                                && InFight(n) && Brain.BreaksPacks(n.BaseId));
+        // No potions to fall back on (Item Penalty), or a berserk monster hitting half again as hard: one at a time.
+        var berserk = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0
+                                                                                 && InFight(n) && n.StatusList.Any(st => st.StatusId != 0 && IsBerserkStatus(st.StatusId)));
+        if (hp < 0.6f) { pull = 0; why = $"HP {hp:P0}"; }
+        else if (danger != null) { pull = 0; why = $"{danger.En()} in the fight"; }
+        else if (GameActions.ItemsBlocked || GameActions.HasStatus(Ids.ItemPenalty)) { pull = 0; why = "Item Penalty: no potions"; }
+        else if (berserk != null) { pull = 0; why = $"{berserk.En()} is berserk"; }
+        // With only one of the two big defensives left, a pull on top only from high HP.
+        else if (!(rampart && bigOne) && hp < 0.85f && GameActions.InCombat) { pull = 0; why = $"HP {hp:P0} with a defensive on cooldown"; }
+        else if (!rampart && !bigOne && GameActions.Unlocked(Rampart)) { pull = 0; why = "defensives on cooldown"; }
+        // Both ready and HP high: four, on any floor, unless this set already went badly (the brain's size under three).
+        else if (rampart && bigOne && hp >= 0.85f && pull >= 3) { pull = 4; why = "HP high, defensives ready"; }
+        // Two would be single-target for VBM's rotations (AoE starts at three): a set that went badly (the brain's 2) takes three only with both big defensives ready, else one at a time.
+        if (pull == 2)
+        {
+            pull = rampart && bigOne ? 3 : 0;
+            why = pull == 3 ? "careful set, defensives ready" : "careful set, a defensive on cooldown";
+        }
+        if (pull != lastTankPull)
+        {
+            lastTankPull = pull;
+            Plugin.Log.Info("Floor {Floor}: tank pull {Pull}{Why}", floor, pull == 0 ? "one at a time" : pull.ToString(),
+                why.Length > 0 ? $" ({why})" : "");
+        }
+        return pull;
+    }
+
+    private DateTime lastGather = DateTime.MinValue;
+    // The sleeper being pulled in: Tomahawk is a weaponskill and VBM keeps the GCD queue busy mid-fight, so the
+    // game takes it only on some ticks (status 582 twice on floors 86 and 88): keep trying the same one for 3 s.
+    private ulong gatherId;
+    private DateTime gatherUntil = DateTime.MinValue;
+    private DateTime lastGatherMiss = DateTime.MinValue;
+
+    /// <summary>
+    /// Packs don't form on their own past 70: the monsters sleep apart and VBM fights what it walked into, one or two at
+    /// a time. In a fight with room for more, healthy and a defensive
+    /// ready: the job's ranged pull on the nearest sleeping monster in reach, and it walks over into the AoE. Never a
+    /// dangerous one, a Wraith or a Mimic, never past 3:00 on the floor.
+    /// </summary>
+    private void TankGather(DateTime now)
+    {
+        if (!TankPacks || Plan is not { MaxPull: > 0 } || !GameActions.InCombat || GameActions.IsDead || floorOverdue) return;
+        // Cairn open: more monsters only cost time (unless the plan clears the floor).
+        if (Snap.PassageActive && Plan is not { FullClear: true }) return;
+        var retrying = gatherId != 0 && now < gatherUntil;
+        if ((!retrying && now - lastGather < TimeSpan.FromSeconds(6)) || dodgeHeld || lookingAway || Halted || GameActions.HasStatus(Ids.Transfigured)) return;
+        var player = GameActions.Player;
+        if (player == null || GameActions.HpRatio < 0.75f) return;
+        var want = TankPullNow();
+        if (want < 3) return;
+        var enemies = Plugin.ObjectTable.OfType<IBattleNpc>().Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0).ToList();
+        var onUs = enemies.Count(n => InFight(n));
+        if (onUs == 0 || onUs >= want) return;
+        IBattleNpc? next = null;
+        if (retrying)
+            next = enemies.FirstOrDefault(n => n.GameObjectId == gatherId && !InFight(n)
+                                               && (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0);
+        if (next == null)
+        {
+            gatherId = 0;
+            var sleepers = enemies
+                .Where(n => n.IsTargetable && !InFight(n) && (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0
+                            && !Brain.IsDangerous(n.BaseId)
+                            && !n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
+                            && !n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase)
+                            // Not out of a group with something dangerous in it: the pull could bring that along.
+                            && !enemies.Any(o => o.GameObjectId != n.GameObjectId && Brain.IsDangerous(o.BaseId)
+                                                 && Vector3.Distance(o.Position, n.Position) < 12f))
+                .OrderBy(n => Vector3.Distance(n.Position, player.Position))
+                .ToList();
+            next = sleepers.FirstOrDefault(GameActions.CanRangedPull);
+            if (next == null)
+            {
+                if (now - lastGatherMiss > TimeSpan.FromSeconds(30))
+                {
+                    lastGatherMiss = now;
+                    var near = sleepers.FirstOrDefault();
+                    Plugin.Log.Debug("Floor {Floor}: {OnUs} on us, nothing to pull in ({Why})", floor, onUs,
+                        near == null
+                            ? "no safe sleeper left; unsafe: " + string.Join(", ", enemies.Where(n => !InFight(n) && n.IsTargetable)
+                                .OrderBy(n => Vector3.Distance(n.Position, player.Position)).Take(4)
+                                .Select(n => $"{n.En()} {Vector3.Distance(n.Position, player.Position):F0}y{(Brain.IsDangerous(n.BaseId) ? " dangerous" : "")}"))
+                            : $"nearest safe sleeper {near.En()} {Vector3.Distance(near.Position, player.Position):F0} y");
+                }
+                return;
+            }
+            gatherId = next.GameObjectId;
+            gatherUntil = now.AddSeconds(3);
+        }
+        lastGather = now;
+        if (GameActions.RangedPull(next, out var status))
+        {
+            gatherId = 0;
+            Note($"Floor {floor}: {onUs} on us, pulling {next.En()} in too ({Vector3.Distance(next.Position, player.Position):F0} y).");
+        }
+        else if (now >= gatherUntil.AddMilliseconds(-250))
+            Plugin.Log.Debug("Floor {Floor}: couldn't pull {Name} into the pack (status {Status})", floor, next.En(), status);
+    }
+
+    private static bool TryTankAction(ActionManager* am, uint action, ulong target)
+        => am->GetActionStatus(ActionType.Action, action, target) == 0 && am->UseAction(ActionType.Action, action, target);
+}

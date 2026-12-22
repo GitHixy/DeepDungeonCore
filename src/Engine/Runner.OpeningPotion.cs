@@ -1,0 +1,68 @@
+using AutoPalace.Dungeons;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using AutoPalace.Game;
+using AutoPalace.Learning;
+using Dalamud.Game.ClientState.Objects.Enums;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// A Sustaining Potion is a regen: the sooner it goes in, the more it heals, and the Palace drops
+/// them by the hundred. So against a dangerous monster (one that hurt us, or one the bestiary
+/// flags) the bot drinks at the start of the fight, not when HP is already low; against a boss or
+/// three or more monsters at once, a new one each time the last regen wears off.
+/// </summary>
+public sealed partial class Runner
+{
+    /// <summary>Rehabilitation: the Sustaining Potion's regen (VBM's Deep Dungeon module checks the same).</summary>
+    private const uint PotionRegen = 648;
+    private readonly HashSet<ulong> openedWithPotion = [];
+    private DateTime lastOpeningCheck = DateTime.MinValue;
+
+    private void OpeningPotion(DateTime now)
+    {
+        if (!GameActions.InCombat || GameActions.IsDead) return;
+        if (now - lastOpeningCheck < TimeSpan.FromSeconds(0.5)) return;
+        lastOpeningCheck = now;
+        var player = GameActions.Player;
+        if (player == null) return;
+
+        // Boss fights: the regen kept running, a new one when the last wears off (the potion's Rehabilitation, 648),
+        // but only once the boss has taken a fifth off us: drunk at 86-97% it kept the potion on its recast the whole
+        // fight, with nothing to drink when HP really went.
+        if (Snap.IsBossFloor && bossEngaged)
+        {
+            if (!GameActions.HasStatus(PotionRegen) && GameActions.HpRatio < 0.8f && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
+                TryPotion(now, "boss fight, regen worn off");
+            return;
+        }
+
+        var onUs = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == player.GameObjectId
+                        && (n.StatusFlags & StatusFlags.InCombat) != 0)
+            .ToList();
+        if (onUs.Count == 0) return;
+
+        // Three or more on us: like a boss, the regen kept running for as long as the pack lasts.
+        // Two: the same once they've taken a tenth off us (floors 40-49: 45 found, 4 drunk; plenty).
+        if (onUs.Count >= 3 || (onUs.Count == 2 && GameActions.HpRatio < 0.9f))
+        {
+            if (!GameActions.HasStatus(PotionRegen) && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
+                TryPotion(now, $"{onUs.Count} enemies on us, regen worn off");
+            return;
+        }
+
+        var dangerous = onUs.FirstOrDefault(n => !openedWithPotion.Contains(n.GameObjectId)
+                                                 && (Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor)));
+        if (dangerous == null) return;
+        var why = $"{dangerous.En()} is dangerous";
+
+        // Already regenerating from the last one: this fight is covered.
+        if (GameActions.HasStatus(PotionRegen)) { foreach (var n in onUs) openedWithPotion.Add(n.GameObjectId); return; }
+        if (TryPotion(now, $"opening: {why}"))
+            foreach (var n in onUs) openedWithPotion.Add(n.GameObjectId);
+    }
+}

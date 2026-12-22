@@ -1,0 +1,438 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using AutoPalace.Learning;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// What VBM doesn't know about ordinary Palace monsters. Its floor modules only handle gazes and a few
+/// interrupts, so an untelegraphed cone like the Manticore's Ripper Claw (up to 73% of max HP) is never
+/// dodged. The bestiary marks those moves "directional": we step behind the caster.
+/// Also: Charybdis (90% of max HP) can be interrupted, so the interrupt is kept for it; and four monsters at
+/// once empty the defensive cooldowns, so a fight that starts next to sleeping monsters is moved away from them.
+/// </summary>
+public sealed unsafe partial class Runner
+{
+    private bool dodgeHeld;
+    private ulong dodgeCaster;
+    private Vector3 dodgeGoal;
+
+    /// <summary>
+    /// Moves the bestiary says to dodge, while the cast lasts: an untelegraphed cone aimed at us (get behind
+    /// the caster), an AoE around the caster (get out: 100-tonze Swing, the Ram's Voice, Tremblor, Cry) or a
+    /// donut (get in: the Dragon's Voice, Death Spiral).
+    /// </summary>
+    private void DodgeDirectional(DateTime now)
+    {
+        var player = GameActions.Player;
+        if (player == null || GameActions.IsDead || GameActions.HasStatus(Ids.Transfigured)) { EndDodge(); return; }
+
+        IBattleNpc? caster = null;
+        Learning.BeastAbility? move = null;
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
+            if (Vector3.Distance(n.Position, player.Position) > n.HitboxRadius + 15f) continue;
+            if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn)) continue;
+            caster = n;
+            move = a;
+            break;
+        }
+        if (caster == null || move == null) { EndDodge(); return; }
+
+        var to = player.Position - caster.Position;
+        to.Y = 0;
+        var len = to.Length();
+        var dir = len > 0.5f ? to / len : new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
+        Vector3 goal;
+        string how;
+        if (move.Directional)
+        {
+            var facing = new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
+            // Already well beside or behind it (more than 75° off its nose): stay and keep hitting.
+            if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
+            goal = caster.Position - facing * (caster.HitboxRadius + 1.5f);
+            how = "getting behind it";
+        }
+        else if (move.GetOut)
+        {
+            // Radius unknown: "huge" ones get more room.
+            var safe = caster.HitboxRadius + (HugeGetOut(caster, move) ? 13f : 9f);
+            if (len >= safe) { HoldStill(); return; }
+            goal = caster.Position + dir * (safe + 1f);
+            how = "getting out of it";
+        }
+        else
+        {
+            var inside = caster.HitboxRadius + 1f;
+            if (len <= inside) { HoldStill(); return; }
+            goal = caster.Position + dir * (caster.HitboxRadius * 0.5f);
+            how = "getting in close, the middle is safe";
+        }
+
+        var fresh = !dodgeHeld || dodgeCaster != caster.GameObjectId;
+        if (fresh)
+        {
+            dodgeHeld = true;
+            dodgeCaster = caster.GameObjectId;
+            Vbm.Set("AIConfig", "ForbidMovement", "true");
+            Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {how}.");
+            // A wide one to run out of (Cry): Sprint, if it's off cooldown.
+            if (move.GetOut && HugeGetOut(caster, move) && GameActions.Sprint())
+                Plugin.Log.Debug("Floor {Floor}: sprint out of {Move}", floor, ActionName(caster.CastActionId));
+        }
+        // Getting out of a wide one (the Palace Lion's Cry) went very slowly: a new path every tick restarted
+        // the walk each frame (vnavmesh plans, takes a step, gets a new goal): one path, renewed only when the goal moves
+        // or the walk stopped.
+        if (fresh || !Navmesh.Busy || Vector3.Distance(goal, dodgeGoal) > 2.5f)
+        {
+            dodgeGoal = goal;
+            BossMoveTo(goal, 2f);
+        }
+
+        void HoldStill()
+        {
+            if (dodgeHeld && Navmesh.Busy) Navmesh.Stop();
+        }
+    }
+
+    /// <summary>A wide one to get out of: the note says so, or it's the Palace Lion's Cry (VBM struggles to get out of it).</summary>
+    private static bool HugeGetOut(IBattleNpc caster, Learning.BeastAbility move)
+        => move.Huge || ActionName(caster.CastActionId).Equals("Cry", StringComparison.OrdinalIgnoreCase);
+
+    private void EndDodge()
+    {
+        if (!dodgeHeld) return;
+        dodgeHeld = false;
+        dodgeCaster = 0;
+        Navmesh.Stop();
+        if (!Halted && !chaseHeld && !dragHeld && !hornetHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
+    }
+
+    /// <summary>
+    /// A monster in the fight with a deadly move that can be interrupted (Charybdis, 90% of max HP):
+    /// the interrupt waits for it instead of going on a Fireball.
+    /// </summary>
+    private bool InterruptReserved(IBattleNpc caster)
+    {
+        var player = GameActions.Player;
+        if (player == null) return false;
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (n.GameObjectId == caster.GameObjectId || !GameActions.IsEnemy(n) || n.IsDead) continue;
+            if ((n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0) continue;
+            if (Vector3.Distance(n.Position, player.Position) > 30f) continue;
+            if (Bestiary.Get(n.NameId, floor)?.Abilities.Any(DeadlyInterruptible) ?? false) return true;
+        }
+        return false;
+    }
+
+    private static bool DeadlyInterruptible(BeastAbility a)
+        => a.Interruptible && (a.MaxHpShare >= 0.5
+                               || a.Note.Contains("enrage", StringComparison.OrdinalIgnoreCase)
+                               || a.Note.Contains("paralysis", StringComparison.OrdinalIgnoreCase));
+
+    // ------------------------------------------------------------------ fight away from the pack
+
+    private bool dragHeld;
+    private float dragGap = float.MaxValue;
+    private DateTime dragCloserAt = DateTime.MinValue;
+    private DateTime dragSince = DateTime.MinValue;
+    private DateTime lastDrag = DateTime.MinValue;
+    private Vector3 dragGoal;
+    private int dragsThisFloor;
+    private int dragFloor;
+    /// <summary>Monsters that didn't follow a drag (casters stand and cast): no more drags while they're in the fight.</summary>
+    private readonly System.Collections.Generic.HashSet<ulong> wontFollow = [];
+    private System.Collections.Generic.List<ulong> dragged = [];
+
+    /// <summary>
+    /// In a fight next to monsters that are still asleep: walk away from them, our monster follows, and
+    /// the fight goes on out of their reach instead of turning into four at once.
+    /// </summary>
+    /// <summary>Where we walked out of combat on this floor, a crumb every 4y: ground we know is clear and reachable.</summary>
+    private readonly System.Collections.Generic.List<Vector3> trail = [];
+    private int trailFloor;
+
+    private void RecordTrail(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        if (trailFloor != floor) { trailFloor = floor; trail.Clear(); }
+        if (GameActions.InCombat || GameActions.IsDead) return;
+        if (trail.Count > 0 && Vector3.Distance(trail[^1], player.Position) < 4f) return;
+        trail.Add(player.Position);
+        if (trail.Count > 120) trail.RemoveAt(0);
+    }
+
+    private void DragFromPack(DateTime now)
+    {
+        var player = GameActions.Player;
+        if (player != null) RecordTrail(player);
+        if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
+            || GameActions.HasStatus(Ids.Transfigured) || dodgeHeld || chaseHeld || hornetHeld || witchedFight || TankPacks)
+        { EndDrag(); return; }
+
+        if (dragHeld)
+        {
+            // There, and the monsters have come to us (back off and let them come, don't walk back), or long enough.
+            // Held until it reaches us, however long it walks, as long as it keeps coming (released early, VBM runs
+            // straight back at it); only one that stopped coming (a caster) is gone after.
+            var gap = dragged.Select(id => Plugin.ObjectTable.SearchById(id) is IBattleNpc m && !m.IsDead
+                    ? Vector3.Distance(m.Position, player.Position) - m.HitboxRadius : 0f)
+                .DefaultIfEmpty(0f).Max();
+            if (gap < dragGap - 0.5f) { dragGap = gap; dragCloserAt = now; }
+            // Floors 35-39: it caught up 10-19y short of the spot, and we stopped there, still near the sleepers. It's
+            // following: keep going until we're clear of them (or there).
+            var arrived = Vector3.Distance(player.Position, dragGoal) < 2.5f;
+            var cameOver = gap < 5f && (arrived || SleepersAround(player.Position, AggroReach + 4f).Count == 0);
+            var stoppedComing = now - dragCloserAt > TimeSpan.FromSeconds(4) && now - dragSince > TimeSpan.FromSeconds(6);
+            if (cameOver || stoppedComing || now - dragSince > TimeSpan.FromSeconds(25))
+            {
+                Plugin.Log.Debug("Floor {Floor}: pull-away over ({Why}), monster {Gap:F0} y off, {Left:F0} y from the spot",
+                    floor, cameOver ? "it came" : stoppedComing ? "it stopped coming" : "time", gap, Vector3.Distance(player.Position, dragGoal));
+                // A monster that stays put and casts didn't come along, and won't next time either.
+                foreach (var id in dragged)
+                    if (Plugin.ObjectTable.SearchById(id) is IBattleNpc m && !m.IsDead
+                        && Vector3.Distance(m.Position, player.Position) > m.HitboxRadius + 6f)
+                        wontFollow.Add(id);
+                EndDrag();
+            }
+            return;
+        }
+        if (BackOffAfterPull(now, player)) return;
+        if (now - lastDrag < TimeSpan.FromSeconds(15)) return;
+        // VBM can head back toward the same pack after every drag: three a floor, none once we're behind schedule.
+        if (dragFloor != floor) { dragFloor = floor; dragsThisFloor = 0; }
+        if (behindSchedule || dragsThisFloor >= 5) return;
+
+        var engagedList = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead
+                        && (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) != 0
+                        && Vector3.Distance(n.Position, player.Position) < 30f)
+            .ToList();
+        if (engagedList.Count is 0 or > 2 || engagedList.Any(n => wontFollow.Contains(n.GameObjectId))) return;
+        // Only once they're on us: a monster that stays back casting (Toads, Nankas, Uragnites) doesn't follow, and
+        // the stuck watchdog would walk us straight back next to the sleepers.
+        if (engagedList.Any(n => Vector3.Distance(n.Position, player.Position) > n.HitboxRadius + 5f)) return;
+
+        // Sleeping monsters whose reach we're at the edge of (3y to spare).
+        var near = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0
+                        && (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0
+                        && Vector3.Distance(n.Position, player.Position) < n.HitboxRadius + AggroReach + 3f)
+            .ToList();
+        if (near.Count == 0) return;
+
+        // Away from all of them: the opposite of their average direction, then 35 and 70 degrees either side,
+        // far enough that the fight (our monster stops a few yards from us) ends up clear of every sleeper's reach.
+        // Melee saw "pulling ours away" and stayed put: one direction at 12y, no path there, and the note went
+        // out anyway.
+        var away = Vector3.Zero;
+        foreach (var n in near)
+        {
+            var d = player.Position - n.Position;
+            d.Y = 0;
+            if (d.LengthSquared() > 0.01f) away += Vector3.Normalize(d);
+        }
+        if (away.LengthSquared() < 0.01f) return;
+        away = Vector3.Normalize(away);
+
+        bool ClearOfSleepers(Vector3 spot) => near.All(n =>
+        {
+            var d = spot - n.Position;
+            d.Y = 0;
+            return d.Length() > n.HitboxRadius + AggroReach + 6f;
+        });
+
+        // First choice: back along the way we came, toward ground clear of monsters. We walked
+        // there out of combat, so it's reachable and woke nobody; the most recent crumb that's clear of every sleeper.
+        Vector3? goal = null;
+        List<Vector3>? goalPath = null;
+        for (var i = trail.Count - 1; i >= 0 && goal == null; i--)
+        {
+            var crumb = trail[i];
+            var back = TrailBack(i);
+            // Discord: it snuck past one monster, pulled the next, then ran back the way it came and woke the first.
+            // Going back past a sleeper wakes it: no crumb beyond it either.
+            if (AggroOnPath(player.Position, back, crumb).Count > 0) break;
+            var d = Vector3.Distance(crumb, player.Position);
+            if (d < 8f || d > 35f) continue;
+            if (!ClearOfSleepers(crumb)) continue;
+            if (SleepingZones(player.Position, crumb).Any(z => InZone(z, crumb))) continue;
+            goal = crumb;
+            goalPath = back;
+        }
+        foreach (var length in goal == null ? new[] { 12f, 18f, 24f } : [])
+        {
+            foreach (var degrees in new[] { 0f, 35f, -35f, 70f, -70f })
+            {
+                var rad = degrees * MathF.PI / 180f;
+                var dir = new Vector3(away.X * MathF.Cos(rad) - away.Z * MathF.Sin(rad), 0, away.X * MathF.Sin(rad) + away.Z * MathF.Cos(rad));
+                var spot = player.Position + dir * length;
+                if (!ClearOfSleepers(spot)) continue;
+                // Not into another sleeping monster's reach.
+                if (SleepingZones(player.Position, spot).Any(z => InZone(z, spot))) continue;
+                // Nor past one on the way there.
+                if (AggroOnPath(player.Position, [spot], spot).Count > 0) continue;
+                if (!Navmesh.OnMesh(spot)) continue;
+                goal = spot;
+                break;
+            }
+            if (goal != null) break;
+        }
+        if (goal is not { } onMesh)
+        {
+            Plugin.Log.Debug("Floor {Floor}: no clear spot to pull away to from {Count} sleeping monster(s)", floor, near.Count);
+            lastDrag = now;
+            return;
+        }
+
+        dragged = engagedList.Select(n => n.GameObjectId).ToList();
+        if (dragFloor != floor) { dragFloor = floor; dragsThisFloor = 0; }
+        dragHeld = true;
+        dragSince = now;
+        dragGap = float.MaxValue;
+        dragCloserAt = now;
+        lastDrag = now;
+        dragGoal = onMesh;
+        Vbm.Set("AIConfig", "ForbidMovement", "true");
+        if (!DragWalk(onMesh, goalPath))
+        {
+            EndDrag();
+            return;
+        }
+        dragsThisFloor++;
+        LastDragFromTrail = trail.Contains(onMesh);
+        Note($"Floor {floor}: fighting next to {near.Count} sleeping {(near.Count == 1 ? "monster" : "monsters")} ({string.Join(", ", near.Select(n => n.En()).Distinct())}), pulling ours {Vector3.Distance(player.Position, onMesh):F0}y away from them{(LastDragFromTrail ? ", back the way we came" : "")}.");
+    }
+
+    private bool LastDragFromTrail;
+
+    /// <summary>
+    /// The walk itself. Not SafeMoveTo: its path planning is dropped the moment we're in combat (Runner.SafeNav), so
+    /// every pull-away would stand still. A trail crumb was walked already; the spots are clear of
+    /// every sleeper's reach.
+    /// </summary>
+    private bool DragWalk(Vector3 goal, List<Vector3>? path = null)
+    {
+        safeTask = null;
+        bestPath = null;
+        // Back along the trail: the very ground we walked without waking anyone, not vnavmesh's shortcut past a sleeper.
+        return path is { Count: > 0 } ? Navmesh.Follow(path) : Navmesh.MoveTo(goal);
+    }
+
+    /// <summary>The trail walked backwards, from the latest crumb down to crumb <paramref name="to"/>.</summary>
+    private List<Vector3> TrailBack(int to)
+    {
+        var path = new List<Vector3>();
+        for (var j = trail.Count - 1; j >= to; j--) path.Add(trail[j]);
+        return path;
+    }
+
+    /// <summary>
+    /// A tank or melee just shot a monster out of its group (Runner.PackedCoffer): back off further along the way
+    /// we came and let it walk over to us, away from its neighbours.
+    /// </summary>
+    private bool BackOffAfterPull(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        if (pulledOut == 0) return false;
+        var id = pulledOut;
+        pulledOut = 0;
+        if (DateTime.Now - pulledOutAt > TimeSpan.FromSeconds(4)
+            || Plugin.ObjectTable.SearchById(id) is not IBattleNpc mob || mob.IsDead) return false;
+        var from = mob.Position;
+        var here = Vector3.Distance(player.Position, from);
+        bool Clear(Vector3 spot) => SleepersAround(spot, AggroReach + 6f).Count == 0
+                                    && !SleepingZones(player.Position, spot).Any(z => InZone(z, spot));
+        Vector3? goal = null;
+        List<Vector3>? goalPath = null;
+        for (var i = trail.Count - 1; i >= 0 && goal == null; i--)
+        {
+            var crumb = trail[i];
+            var back = TrailBack(i);
+            // Discord: it backed off past the monster it had snuck by and brought it along too.
+            if (AggroOnPath(player.Position, back, crumb).Count > 0) break;
+            var d = Vector3.Distance(crumb, player.Position);
+            if (d < 6f || d > 18f || Vector3.Distance(crumb, from) < here + 4f || !Clear(crumb)) continue;
+            goal = crumb;
+            goalPath = back;
+        }
+        if (goal == null)
+        {
+            var away = player.Position - from;
+            away.Y = 0;
+            if (away.LengthSquared() > 0.01f)
+            {
+                var spot = player.Position + Vector3.Normalize(away) * 10f;
+                if (Navmesh.OnMesh(spot) && Clear(spot) && AggroOnPath(player.Position, [spot], spot).Count == 0) goal = spot;
+            }
+        }
+        if (goal is not { } g) return false;
+
+        dragged = [id];
+        dragHeld = true;
+        dragSince = now;
+        dragGap = float.MaxValue;
+        dragCloserAt = now;
+        lastDrag = now;
+        dragGoal = g;
+        Vbm.Set("AIConfig", "ForbidMovement", "true");
+        if (!DragWalk(g, goalPath))
+        {
+            EndDrag();
+            return false;
+        }
+        Note($"Floor {floor}: {mob.En()} pulled from range, backing off {Vector3.Distance(player.Position, g):F0}y and letting it come.");
+        return true;
+    }
+
+    // ------------------------------------------------------------------ one at a time in a crowd
+
+    private DateTime lastCrowdCheck = DateTime.MinValue;
+
+    /// <summary>
+    /// Three or more asleep within 25y: one monster at a time, whatever the plan says. With two allowed, VBM picks a
+    /// second one out of the same room mid-fight (its sleeping neighbours count as targets while we're under the cap).
+    /// </summary>
+    private void LimitPullsInCrowds(DateTime now)
+    {
+        // Under Rage the pull limit is RageFreely's.
+        if (now - lastCrowdCheck < TimeSpan.FromSeconds(0.5) || Plan == null || Snap.IsBossFloor || ragePullApplied) return;
+        lastCrowdCheck = now;
+        var player = GameActions.Player;
+        if (player == null) return;
+        // One Wraith at a time: Scream's AoE is too wide to walk out of (the dodge ends up
+        // against a wall), so with two or more around the pulls go one monster at a time.
+        var wraiths = Plan.MaxPull != 0 ? WraithsAround(player.Position, 25f) : 0;
+        var tooManyWraiths = wraiths > 1;
+        if (tooManyWraiths != wraithCapped)
+        {
+            wraithCapped = tooManyWraiths;
+            Note(tooManyWraiths
+                ? $"Floor {floor}: {wraiths} Wraiths around, one monster at a time until they thin out."
+                : $"Floor {floor}: one Wraith left at most, pulls back to the plan.");
+        }
+        var crowded = !TankPacks && Plan.MaxPull != 0 && SleepersAround(player.Position, 25f).Count >= 3;
+        var pull = TankPacks && Plan.MaxPull != 0 ? TankPullNow() : Plan.MaxPull;
+        Vbm.Set("AutoDDConfig", "MaxPull", (crowded || tooManyWraiths ? 0 : pull).ToString());
+    }
+
+    private bool wraithCapped;
+
+    /// <summary>Wraiths (Scream: Terror, no actions) alive within the radius, asleep or already on us.</summary>
+    private static int WraithsAround(Vector3 at, float radius)
+        => Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead
+            && n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
+            && Vector3.Distance(n.Position, at) <= radius);
+
+    private void EndDrag()
+    {
+        if (!dragHeld) return;
+        dragHeld = false;
+        Navmesh.Stop();
+        if (!Halted && !chaseHeld && !dodgeHeld && !hornetHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
+    }
+}

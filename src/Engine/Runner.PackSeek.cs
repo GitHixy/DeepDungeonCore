@@ -1,0 +1,165 @@
+using AutoPalace.Dungeons;
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Walking to the next monster worth it, not just the closest: a tank taking packs to the next group of sleeping monsters instead of the next monster. Out of combat VBM heads for the closest monster, so a lone one in front of a group of three made a
+/// one-at-a-time fight, then another for the group. Most of the floor is in the object table within seconds of
+/// arriving (82% of monsters in the first 5 s, 593 recorded maps), so the groups are picked from what's in sight.
+/// Only when the closest monster is on its own and a group is not much farther; never dangerous monsters, Wraiths
+/// or Mimics (nor groups with one), and only with HP and both defensives ready. VBM is held while we walk there and
+/// gets the fight back as soon as something wakes.
+/// </summary>
+public sealed partial class Runner
+{
+    private const float PackRadius = 10f;
+    private ulong seekTarget;
+    private DateTime seekSince = DateTime.MinValue;
+    private DateTime seekProgressAt = DateTime.MinValue;
+    private DateTime seekWalkAt = DateTime.MinValue;
+    private DateTime seekNextLook = DateTime.MinValue;
+    private float seekBest = float.MaxValue;
+    private int seekFloor;
+    private readonly HashSet<ulong> seekSkip = [];
+
+    /// <summary>True while walking to the next monster we chose (the rest of the exploring waits).</summary>
+    private bool SeekPack(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        if (seekFloor != floor) { seekFloor = floor; seekSkip.Clear(); EndSeek(); }
+        if (Plan == null || Snap.PassageActive || floorOverdue || behindSchedule
+            || GameActions.HpRatio < 0.9f || dodgeHeld || lookingAway)
+        {
+            EndSeek();
+            return false;
+        }
+
+        var target = seekTarget == 0 ? null : Plugin.ObjectTable.OfType<IBattleNpc>()
+            .FirstOrDefault(n => n.GameObjectId == seekTarget && !n.IsDead && n.CurrentHp > 0 && !InFight(n));
+        if (target == null)
+        {
+            if (seekTarget != 0) EndSeek();
+            if (now < seekNextLook) return false;
+            seekNextLook = now.AddSeconds(2);
+            target = PickSeek(player, out var why);
+            if (target == null) return false;
+            seekTarget = target.GameObjectId;
+            seekSince = seekProgressAt = now;
+            seekBest = float.MaxValue;
+            Note($"Floor {floor}: {why}: going there first.");
+        }
+
+        // The way there was refused (a trap in the way, or a corridor this floor doesn't have): not standing there for
+        // 25 s before giving up and handing back to VBM.
+        if (safeOptionalFailed && !SafeNavBusy && now - seekWalkAt < TimeSpan.FromSeconds(15))
+        {
+            safeOptionalFailed = false;
+            Note($"Floor {floor}: no clear way to {target.En()}, back to the closest monster.");
+            seekSkip.Add(seekTarget);
+            EndSeek();
+            return false;
+        }
+        var d = Vector3.Distance(target.Position, player.Position) - target.HitboxRadius;
+        // Close enough to wake it: VBM takes it from here.
+        if (d < AggroReach - 1f)
+        {
+            EndSeek();
+            return false;
+        }
+        // Still planning the way there is not "no way there".
+        if (d < seekBest - 1f || SafeNavBusy) { seekBest = Math.Min(seekBest, d); seekProgressAt = now; }
+        if (now - seekProgressAt > TimeSpan.FromSeconds(4) || now - seekSince > TimeSpan.FromSeconds(25))
+        {
+            Note($"Floor {floor}: no way to {target.En()}, back to the closest monster.");
+            seekSkip.Add(seekTarget);
+            EndSeek();
+            return false;
+        }
+        SetStep(Phase.Exploring, $"Floor {floor}: to {target.En()}");
+        watchSince = DateTime.MinValue;
+        areaSince = DateTime.MinValue;
+        Halt(SeekHalt, true);
+        if (!Navmesh.Busy && !SafeNavBusy && safeWaitFor == null && now - seekWalkAt > TimeSpan.FromSeconds(1))
+        {
+            seekWalkAt = now;
+            SafeMoveTo(target.Position, "the monster to pull", now, optional: true);
+        }
+        return true;
+    }
+
+    /// <summary>
+    /// The monster worth walking to instead of the closest one, VBM's pick. Scored by how far it is, less 12 y for every
+    /// sleeper with it when a tank takes packs (groups of two to its pull size), plus 0.6 of its distance from the Cairn
+    /// while the Cairn is closed (kill near the Cairn or on the way, so we're there when it opens). Only monsters
+    /// that are safe to take: never dangerous ones, Wraiths or Mimics, nor anything next to them, and for everyone but a
+    /// tank taking packs no more company than the plan's pull allows. Worth it only when it scores 10 y better than the
+    /// closest and is at most 30 y farther away.
+    /// </summary>
+    private IBattleNpc? PickSeek(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, out string why)
+    {
+        why = string.Empty;
+        var all = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable
+                        && Math.Abs(n.Position.Y - player.Position.Y) < 6f && Vector3.Distance(n.Position, player.Position) < 70f)
+            .ToList();
+        if (all.Count < 2) return null;
+        var packs = TankPacks && Plan is { MaxPull: > 0 } && TankPullNow() >= 3;
+        var maxGroup = packs ? TankPullNow() : Math.Max(1, Plan?.MaxPull ?? 1);
+        // Not in sight yet: where the director's map and the atlas say it is (Runner.Atlas).
+        var cairn = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position ?? PredictedCairn(player.Position);
+        if (!packs && cairn == null) return null;
+        bool Risky(IBattleNpc n) => Brain.IsDangerous(n.BaseId)
+                                    || n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
+                                    || n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase);
+        // On foot, not as the crow flies: through a wall the closest monster can be the farthest (Runner.Atlas).
+        float Score(IBattleNpc n, int size)
+            => WalkDistance(n, player.Position) - (packs ? 12f * (size - 1) : 0f)
+               + (cairn is { } cp ? 0.6f * Vector3.Distance(n.Position, cp) : 0f);
+        List<IBattleNpc> Group(IBattleNpc n) => all.Where(o => Vector3.Distance(o.Position, n.Position) < PackRadius).ToList();
+
+        var closest = all.OrderBy(n => Vector3.Distance(n.Position, player.Position)).First();
+        if (InFight(closest)) return null;
+        var nearest = Vector3.Distance(closest.Position, player.Position);
+        var closestScore = Score(closest, Group(closest).Count);
+
+        IBattleNpc? best = null;
+        var bestScore = float.MaxValue;
+        var bestSize = 0;
+        foreach (var n in all)
+        {
+            if (seekSkip.Contains(n.GameObjectId) || InFight(n) || Risky(n) || n.GameObjectId == closest.GameObjectId) continue;
+            var group = Group(n);
+            if (group.Count > maxGroup || (packs && group.Count < 2)
+                || group.Any(o => o.GameObjectId != n.GameObjectId && (Risky(o) || InFight(o)))) continue;
+            if (all.Any(o => Brain.IsDangerous(o.BaseId) && Vector3.Distance(o.Position, n.Position) < 12f + PackRadius / 2)) continue;
+            if (Vector3.Distance(n.Position, player.Position) > nearest + 30f) continue;
+            var score = Score(n, group.Count);
+            if (score < bestScore) { bestScore = score; best = n; bestSize = group.Count; }
+        }
+        if (best == null || bestScore > closestScore - 10f) return null;
+        var dist = WalkDistance(best, player.Position);
+        var toCairn = cairn is { } cq ? $", {Vector3.Distance(best.Position, cq):F0} y from the Cairn" : "";
+        why = bestSize >= 2
+            ? $"a group of {bestSize} asleep {dist:F0} y away{toCairn} (the closest monster is {nearest:F0} y away)"
+            : $"{best.En()} {dist:F0} y away{toCairn}, on the way (the closest monster, {nearest:F0} y, is off it)";
+        return best;
+    }
+
+    /// <summary>
+    /// What the overlay says while we walk there, for every job ("pack" read as a tank's pack pull on a healer); a
+    /// tank's next group is also its next monster.
+    /// </summary>
+    private const string SeekHalt = "next monster";
+
+    private void EndSeek()
+    {
+        if (seekTarget != 0 && Navmesh.Busy && !GameActions.InCombat) Navmesh.Stop();
+        seekTarget = 0;
+        Halt(SeekHalt, false);
+    }
+}
