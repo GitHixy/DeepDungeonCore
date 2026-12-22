@@ -48,6 +48,7 @@ public sealed unsafe partial class Runner
         }
 
         if (!GameActions.InCombat && castsSeen.Count == 0) return;
+        NoteAnyCasts(now, player.Position);
 
         var stillCasting = new HashSet<ulong>();
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
@@ -82,6 +83,27 @@ public sealed unsafe partial class Runner
             .Select(n => $"{n.En()}{(n.IsDead ? " (dead)" : string.Empty)} {n.CurrentHp * 100 / Math.Max(1u, n.MaxHp)}%")
             .ToList();
         Note($"Floor {floor}: lost {(before - lastScanHp) * 100:F0}% HP in one go with no cast seen (near: {(near.Count > 0 ? string.Join(", ", near) : "nobody")}).");
+        var cutoff = DateTime.UtcNow - TimeSpan.FromSeconds(15);
+        Plugin.Log.Info("Floor {Floor}: casts in the last 15 s: {Casts}", floor,
+            string.Join("; ", recentCasts.Where(c => c.At >= cutoff).Select(c => c.Text).DefaultIfEmpty("none")));
+    }
+
+    private readonly List<(DateTime At, ulong Id, uint Action, string Text)> recentCasts = [];
+
+    /// <summary>
+    /// Every cast within 50 y, enemy or not, targetable or not: when a big hit comes with "no cast seen", these say
+    /// whether a hidden actor (a helper casting for a monster) or an odd kind of caster did it.
+    /// </summary>
+    private void NoteAnyCasts(DateTime now, Vector3 at)
+    {
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (!n.IsCasting || n.CastActionId == 0 || Vector3.Distance(n.Position, at) > 50f) continue;
+            if (recentCasts.Any(c => c.Id == n.GameObjectId && c.Action == n.CastActionId && now - c.At < TimeSpan.FromSeconds(10))) continue;
+            recentCasts.Add((now, n.GameObjectId, n.CastActionId,
+                $"{n.En()} (kind {(byte)n.BattleNpcKind}, {(n.IsTargetable ? "targetable" : "untargetable")}, {(n.IsDead ? "dead, " : "")}{Vector3.Distance(n.Position, at):F0} y) {ActionName(n.CastActionId)} #{n.CastActionId} {n.TotalCastTime:F1}s"));
+        }
+        recentCasts.RemoveAll(c => now - c.At > TimeSpan.FromSeconds(30));
     }
 
     /// <summary>Learned hits from any enemy: top up before one that would leave us under 20%.</summary>
