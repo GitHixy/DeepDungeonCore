@@ -228,6 +228,8 @@ public sealed unsafe partial class Runner
         var enemies = Plugin.ObjectTable.OfType<IBattleNpc>().Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0).ToList();
         var onUs = enemies.Count(n => InFight(n));
         if (onUs == 0 || onUs >= want) return;
+        // Already fighting a dangerous one (the Orthos Behemoth's meteor, a self-destruct): no company for it.
+        if (enemies.Any(n => InFight(n) && Feared(n))) return;
         IBattleNpc? next = null;
         if (retrying)
             next = enemies.FirstOrDefault(n => n.GameObjectId == gatherId && !InFight(n)
