@@ -10,7 +10,9 @@ using Lumina.Excel.Sheets;
 namespace AutoPalace.Game;
 
 /// <summary>One exchange that hands out the dungeon's potion, read from the game's data.</summary>
-public sealed record PotionOffer(uint ShopId, string ShopName, uint CostItemId, string CostItemName, uint CostPerPotion);
+/// <param name="CostPerPotion">What one exchange costs (despite the name: per exchange, not per potion).</param>
+/// <param name="PerPurchase">Potions one exchange gives: Eureka Orthos's node gives 20 for a fragment.</param>
+public sealed record PotionOffer(uint ShopId, string ShopName, uint CostItemId, string CostItemName, uint CostPerPotion, uint PerPurchase = 1);
 
 /// <summary>
 /// Where the dungeon's potions come from: an exchange (Gelmorran Potsherds in Quarrymill, Orthos Aetherpool Fragments
@@ -36,17 +38,18 @@ public static class PotionShop
                     foreach (var entry in shop.Item)
                     {
                         if (!entry.ReceiveItems.Any(r => r.Item.RowId == Dungeon.Current.PotionItem)) continue;
+                        var per = entry.ReceiveItems.First(r => r.Item.RowId == Dungeon.Current.PotionItem).ReceiveCount;
                         var cost = entry.ItemCosts.FirstOrDefault(c => c.ItemCost.RowId != 0);
                         var costId = cost.ItemCost.RowId;
                         var costName = items.GetRowOrDefault(costId)?.Name.ExtractText() ?? $"item {costId}";
                         // A shop run from a talk script has no name of its own: the menu line comes from the profile.
                         var shopName = shop.Name.ExtractText();
                         if (shopName.Length == 0) shopName = Dungeon.Current.PotionMenuEntry;
-                        offers.Add(new PotionOffer(shop.RowId, shopName, costId, costName, Math.Max(1u, cost.CurrencyCost)));
+                        offers.Add(new PotionOffer(shop.RowId, shopName, costId, costName, Math.Max(1u, cost.CurrencyCost), Math.Max(1u, per)));
                         break;
                     }
                 }
-                Plugin.Log.Info("potion exchanges: {Offers}", string.Join(", ", offers.Select(o => $"{o.ShopName} ({o.ShopId}) for {o.CostPerPotion} {o.CostItemName}")));
+                Plugin.Log.Info("potion exchanges: {Offers}", string.Join(", ", offers.Select(o => $"{o.ShopName} ({o.ShopId}): {o.PerPurchase} for {o.CostPerPotion} {o.CostItemName}")));
             }
             catch (Exception ex)
             {
@@ -57,6 +60,20 @@ public static class PotionShop
     }
 
     public static PotionOffer? Offer => Offers.FirstOrDefault();
+
+    /// <summary>
+    /// How many exchanges reach <paramref name="target"/> from <paramref name="have"/>: rounded up (20 at a time,
+    /// 5 short is one), within the currency, a stack of 999 and the shop's 99 a purchase.
+    /// </summary>
+    public static int Exchanges(int have, int target, long currency, PotionOffer offer)
+    {
+        if (have >= target) return 0;
+        var per = (int)offer.PerPurchase;
+        var want = (target - have + per - 1) / per;
+        var afford = (int)Math.Min(int.MaxValue, currency / offer.CostPerPotion);
+        var room = (999 - have) / per;
+        return Math.Max(0, Math.Min(Math.Min(want, afford), Math.Min(room, 99)));
+    }
 
     /// <summary>The currency (potsherds, fragments) held for the offer.</summary>
     public static unsafe int Currency(PotionOffer offer)

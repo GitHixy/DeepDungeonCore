@@ -96,8 +96,7 @@ public sealed unsafe partial class Runner
                 purchaseAt = DateTime.MinValue;
             }
 
-            var qty = (int)Math.Min(PotionTarget - potions, currency / offer.CostPerPotion);
-            qty = Math.Min(qty, 99);
+            var qty = PotionShop.Exchanges(potions, PotionTarget, currency, offer);
             if (qty <= 0 || purchases >= 5)
             {
                 if (ActionReady(1))
@@ -122,7 +121,7 @@ public sealed unsafe partial class Runner
                 purchaseAt = now;
                 purchases++;
                 Addons.Callback(shop, false, 0, index, qty);
-                Plugin.Log.Info("Exchanging {Qty} {Cost} for potions", qty * offer.CostPerPotion, offer.CostItemName);
+                Plugin.Log.Info("Exchanging {Qty} {Cost} for {Potions} potions", qty * offer.CostPerPotion, offer.CostItemName, qty * offer.PerPurchase);
             }
             return true;
         }
