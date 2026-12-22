@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
 using AutoPalace.Game;
@@ -80,7 +81,7 @@ public sealed unsafe partial class Runner
             if (error != null)
             {
                 tomesDone = true;
-                Note($"Knightshopper didn't start the tomestone list ({error}). In Knightshopper: both IPC switches on and AutoPalace on the allowed list.");
+                Note($"Knightshopper didn't start the tomestone list ({error}). In Knightshopper: both IPC switches on and {Dungeon.Current.PluginName} on the allowed list.");
                 return false;
             }
             tomesOperation = op;

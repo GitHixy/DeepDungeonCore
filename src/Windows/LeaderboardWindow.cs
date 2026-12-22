@@ -49,7 +49,7 @@ public class LeaderboardWindow : Window
     private DateTime loadedAt = DateTime.MinValue;
     private string? ownTag;
 
-    public LeaderboardWindow(Plugin plugin) : base("Leaderboards###AutoPalaceLeaderboards")
+    public LeaderboardWindow(Plugin plugin) : base($"Leaderboards###{Dungeon.Current.PluginName}Leaderboards")
     {
         this.plugin = plugin;
         IsOpen = false;

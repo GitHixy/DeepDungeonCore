@@ -27,7 +27,7 @@ public sealed class UpdateCheck : IDisposable
     private async Task Loop(CancellationToken token)
     {
         using var http = new HttpClient { Timeout = TimeSpan.FromSeconds(20) };
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("AutoPalace-UpdateCheck");
+        http.DefaultRequestHeaders.UserAgent.ParseAdd($"{Dungeon.Current.PluginName}-UpdateCheck");
         try
         {
             while (!token.IsCancellationRequested)
@@ -55,13 +55,13 @@ public sealed class UpdateCheck : IDisposable
             NewerVersion = $"{latest.Major}.{latest.Minor}.{latest.Build}";
             if (announced == NewerVersion) return;
             announced = NewerVersion;
-            var text = $"AutoPalace {NewerVersion} is out (you have {current.Major}.{current.Minor}.{current.Build}). "
+            var text = $"{Dungeon.Current.PluginName} {NewerVersion} is out (you have {current.Major}.{current.Minor}.{current.Build}). "
                        + "Update it from /xlplugins before the next run: it carries fixes for the deeper floors.";
             Plugin.Log.Info("Update available: {Latest} (running {Current})", latest, current);
             await Plugin.Framework.RunOnFrameworkThread(() =>
             {
                 Plugin.ChatGui.PrintError(text, Dungeon.Current.PluginName);
-                Plugin.ToastGui.ShowQuest($"AutoPalace {NewerVersion} is available: update it from /xlplugins.");
+                Plugin.ToastGui.ShowQuest($"{Dungeon.Current.PluginName} {NewerVersion} is available: update it from /xlplugins.");
             });
         }
         catch (OperationCanceledException) { throw; }

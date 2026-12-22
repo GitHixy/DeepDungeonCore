@@ -1612,10 +1612,10 @@ public sealed unsafe partial class Runner
         EndAddChase();
         Halt("manual boss", true);
         var who = string.IsNullOrEmpty(name) ? "The boss" : name;
-        var text = $"Floor {floor}: {who} is here. Your turn: AutoPalace takes over again once it's down.";
+        var text = $"Floor {floor}: {who} is here. Your turn: {Dungeon.Current.PluginName} takes over again once it's down.";
         Note(text);
         Plugin.ChatGui.Print(text, Dungeon.Current.PluginName);
-        Plugin.ToastGui.ShowQuest($"AutoPalace: {who} is yours");
+        Plugin.ToastGui.ShowQuest($"{Dungeon.Current.PluginName}: {who} is yours");
         FFXIVClientStructs.FFXIV.Client.UI.UIGlobals.PlayChatSoundEffect(6);
     }
 

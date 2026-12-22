@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
 using System.Numerics;
@@ -16,7 +17,7 @@ public class ChangelogWindow : Window
     private readonly Plugin plugin;
     private IReadOnlyList<Release> releases = Array.Empty<Release>();
 
-    public ChangelogWindow(Plugin plugin) : base("What's New###AutoPalaceChangelog")
+    public ChangelogWindow(Plugin plugin) : base($"What's New###{Dungeon.Current.PluginName}Changelog")
     {
         this.plugin = plugin;
 
@@ -50,7 +51,7 @@ public class ChangelogWindow : Window
 
         var current = Changelog.CurrentVersion;
 
-        Theme.WindowHeader(FontAwesomeIcon.Gift, "What's new in AutoPalace",
+        Theme.WindowHeader(FontAwesomeIcon.Gift, $"What's new in {Dungeon.Current.PluginName}",
             releases.Count > 1
                 ? $"You're now on {current} - here's everything since your last update"
                 : $"Version {current}");

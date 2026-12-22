@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Linq;
 using System.Numerics;
@@ -17,7 +18,7 @@ public class SetupWindow : Window
 {
     private readonly Plugin plugin;
 
-    public SetupWindow(Plugin plugin) : base("AutoPalace setup###AutoPalaceSetup")
+    public SetupWindow(Plugin plugin) : base($"{Dungeon.Current.PluginName} setup###{Dungeon.Current.PluginName}Setup")
     {
         this.plugin = plugin;
         IsOpen = false;
@@ -60,8 +61,8 @@ public class SetupWindow : Window
 
     private void DrawRequired()
     {
-        Step(1, "Install the plugins AutoPalace drives", Deps.RequiredOk);
-        ImGui.TextColored(Theme.TextMuted, "AutoPalace doesn't fight or walk by itself: it tells these three what to do.");
+        Step(1, $"Install the plugins {Dungeon.Current.PluginName} drives", Deps.RequiredOk);
+        ImGui.TextColored(Theme.TextMuted, $"{Dungeon.Current.PluginName} doesn't fight or walk by itself: it tells these three what to do.");
         ImGui.Spacing();
         foreach (var d in Deps.All)
         {
@@ -152,17 +153,17 @@ public class SetupWindow : Window
     {
         Theme.Icon(FontAwesomeIcon.Lightbulb, Theme.Crystal);
         ImGui.SameLine();
-        ImGui.TextColored(Theme.Text, "Tip: a collection just for AutoPalace");
+        ImGui.TextColored(Theme.Text, $"Tip: a collection just for {Dungeon.Current.PluginName}");
         ImGui.Spacing();
         ImGui.PushTextWrapPos();
         ImGui.TextColored(Theme.TextMuted,
-            "Not required. In /xlplugins, open Plugin Collections and make one called AutoPalace with AutoPalace, VBM, vnavmesh "
+            $"Not required. In /xlplugins, open Plugin Collections and make one called {Dungeon.Current.PluginName} with {Dungeon.Current.PluginName}, VBM, vnavmesh "
             + "and Palantir, plus anything you like to keep (Pandora's Box, YesAlready). Keep RotationSolver and AutoDuty in your "
             + "everyday collection. Then switch with one chat command, no clicking through the plugin list:");
         ImGui.PopTextWrapPos();
         ImGui.Indent(20);
-        CommandLine("/xlenablecollection \"AutoPalace\"");
-        CommandLine("/xldisablecollection \"AutoPalace\"");
+        CommandLine($"/xlenablecollection \"{Dungeon.Current.PluginName}\"");
+        CommandLine($"/xldisablecollection \"{Dungeon.Current.PluginName}\"");
         ImGui.Unindent(20);
     }
 

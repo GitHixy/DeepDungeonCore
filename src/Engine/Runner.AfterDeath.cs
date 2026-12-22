@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
 using System.Diagnostics;
@@ -193,12 +194,12 @@ public sealed partial class Runner
         ClosingAt = DateTime.UtcNow.AddSeconds(CloseDelaySeconds);
         if (pc)
         {
-            RunShutdown($"/s /t {ShutdownDelaySeconds} /c \"AutoPalace: title run lost, shutting down.\"");
-            Say($"Title run lost: the game closes in {CloseDelaySeconds}s and the PC shuts down in {ShutdownDelaySeconds}s. Cancel in the AutoPalace window.", error: true);
+            RunShutdown($"/s /t {ShutdownDelaySeconds} /c \"{Dungeon.Current.PluginName}: title run lost, shutting down.\"");
+            Say($"Title run lost: the game closes in {CloseDelaySeconds}s and the PC shuts down in {ShutdownDelaySeconds}s. Cancel in the {Dungeon.Current.PluginName} window.", error: true);
         }
         else
         {
-            Say($"Title run lost: the game closes in {CloseDelaySeconds}s. Cancel in the AutoPalace window.", error: true);
+            Say($"Title run lost: the game closes in {CloseDelaySeconds}s. Cancel in the {Dungeon.Current.PluginName} window.", error: true);
         }
         Plugin.Log.Info("After the lost title run: {What} scheduled", pc ? "PC shutdown" : "game close");
     }

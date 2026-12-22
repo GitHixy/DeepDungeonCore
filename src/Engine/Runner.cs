@@ -115,7 +115,7 @@ public sealed partial class Runner : IDisposable
         Deps.Refresh(force: true);
         foreach (var d in Deps.Missing)
             issues.Add(d.State == DependencyState.NotResponding
-                ? $"{d.Name} is loaded but isn't answering (still starting, or a version AutoPalace doesn't know)."
+                ? $"{d.Name} is loaded but isn't answering (still starting, or a version {Dungeon.Current.PluginName} doesn't know)."
                 : $"{d.Name} isn't installed or is disabled.");
         foreach (var c in Deps.BlockingConflicts)
             issues.Add($"{c.Name} is in the way: {c.Why}");
@@ -188,7 +188,7 @@ public sealed partial class Runner : IDisposable
                 return true;
             }
             if (!jobSwitchConfirmed)
-                issues.Add(question + " Confirm it in the AutoPalace window.");
+                issues.Add($"{question} Confirm it in the {Dungeon.Current.PluginName} window.");
             else
             {
                 var old = JobName(t.JobId);
@@ -327,7 +327,7 @@ public sealed partial class Runner : IDisposable
         }
         else if (announcedOnce)
         {
-            Say("Everything AutoPalace needs is ready.");
+            Say($"Everything {Dungeon.Current.PluginName} needs is ready.");
         }
 
         foreach (var c in Deps.ActiveConflicts.Where(c => c.Blocking || c.Level == Ipc.ConflictLevel.Warn))

@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -111,10 +112,10 @@ public sealed class DiagnosticsLog
         {
             lock (mirrorGate)
             {
-                mirrorPath ??= System.IO.Path.Combine(Plugin.PluginInterface.ConfigDirectory.FullName, "autopalace.log");
-                debugPath ??= System.IO.Path.Combine(Plugin.PluginInterface.ConfigDirectory.FullName, "autopalace-debug.log");
+                mirrorPath ??= System.IO.Path.Combine(Plugin.PluginInterface.ConfigDirectory.FullName, $"{Dungeon.Current.PluginName.ToLowerInvariant()}.log");
+                debugPath ??= System.IO.Path.Combine(Plugin.PluginInterface.ConfigDirectory.FullName, $"{Dungeon.Current.PluginName.ToLowerInvariant()}-debug.log");
                 var tag = e.Level switch { LogLevel.Debug => "DBG", LogLevel.Warning => "WRN", LogLevel.Error => "ERR", _ => "INF" };
-                var line = $"{e.Time:yyyy-MM-dd HH:mm:ss.fff zzz} [{tag}] [AutoPalace] {e.Message}{(e.Exception is null ? string.Empty : " | " + e.Exception)}\n";
+                var line = $"{e.Time:yyyy-MM-dd HH:mm:ss.fff zzz} [{tag}] [{Dungeon.Current.PluginName}] {e.Message}{(e.Exception is null ? string.Empty : " | " + e.Exception)}\n";
                 // Everything, debug included, in its own file: dalamud.log fills its 100 MB in a few hours with other
                 // plugins' lines (17 MB in 40 minutes), and a night's walks and halts would be gone.
                 Append(debugPath, line, 30);

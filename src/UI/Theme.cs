@@ -993,7 +993,7 @@ public static class Theme
             ImGui.TextColored(Alpha(accent, 0.55f + 0.45f * pulse), $"Update to {newerVersion}: /xlplugins");
             return;
         }
-        Callout(FontAwesomeIcon.ExclamationTriangle, $"AutoPalace {newerVersion} is out: you're on {Changelog.CurrentVersion}",
+        Callout(FontAwesomeIcon.ExclamationTriangle, $"{Dungeon.Current.PluginName} {newerVersion} is out: you're on {Changelog.CurrentVersion}",
             "Update before the next run: every release fixes deaths seen on deeper floors, and an old version also feeds "
             + "old behaviour into the shared knowledge. Update it in /xlplugins (Installed plugins), then reload.", accent);
         if (GhostButton("Open the plugin installer##update"))
