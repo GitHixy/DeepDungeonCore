@@ -64,15 +64,20 @@ public sealed unsafe partial class Runner
                 HoldStill();
                 return;
             }
-            if (dodgeHeld && dodgeCaster == caster.GameObjectId && hideGoal is { } known && dodgeRetries < 4)
+            var same = dodgeHeld && dodgeCaster == caster.GameObjectId;
+            if (!same) roomGoal = null;
+            if (same && roomGoal is { } room)
+                goal = room;
+            else if (same && hideGoal is { } known && dodgeRetries < 4)
                 goal = known;
-            else if (dodgeHeld && dodgeCaster == caster.GameObjectId && hideGoal != null)
+            else if (same && hideGoal != null)
             {
-                // vnavmesh found no way to the spot (asked again and again, never walking): run where there's room.
+                // vnavmesh found no way to the spot (asked again and again, never walking): run where there's room,
+                // and keep that goal until the cast ends rather than picking another spot behind a wall.
                 Note($"Floor {floor}: no path to the spot behind the wall, running where there's room instead.");
                 hideGoal = null;
                 dodgeRetries = 0;
-                goal = RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
+                roomGoal = goal = RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
             }
             else
             {
@@ -136,6 +141,8 @@ public sealed unsafe partial class Runner
     }
 
     private Vector3? hideGoal;
+    /// <summary>The open-room goal taken after the hide spot proved unreachable, kept for the rest of the cast.</summary>
+    private Vector3? roomGoal;
     private ulong hiddenNoted;
     /// <summary>Times the same dodge walk was asked for again because vnavmesh wasn't walking it.</summary>
     private int dodgeRetries;
@@ -194,6 +201,7 @@ public sealed unsafe partial class Runner
         dodgeHeld = false;
         dodgeCaster = 0;
         hideGoal = null;
+        roomGoal = null;
         Navmesh.Stop();
         if (!Halted && DungeonMovementHold() == null && !dragHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }
