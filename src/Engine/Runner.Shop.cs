@@ -156,6 +156,10 @@ public sealed unsafe partial class Runner
         var vendor = PotionShop.FindVendor();
         var target = vendor?.Position ?? Dungeon.Current.EntryNpcPosition;
         var dist = GameActions.DistanceTo(target);
+        // The vendor's area is reached through the warp NPC (Eureka Orthos: behind the Crystal Gate): the entry
+        // NPC's flow takes it, and shopping picks up again on arrival.
+        if (vendor == null && dist > WarpFrom && Dungeon.Current.EntryWarpNpc != 0)
+            return false;
         if (vendor == null && dist < 8)
         {
             FinishShopping($"couldn't find the potion vendor near {Dungeon.Current.EntryNpcName}");

@@ -45,6 +45,9 @@ public sealed class Navmesh
     /// <summary>True while a path is being computed or followed.</summary>
     public bool Busy => Try(() => pathfindInProgress.InvokeFunc() || pathIsRunning.InvokeFunc(), false);
 
+    /// <summary>True while a path is being followed (computed and under way).</summary>
+    public bool Following => Try(() => pathIsRunning.InvokeFunc(), false);
+
     /// <summary>Walks (or, with <paramref name="fly"/>, flies: mounted, where the zone allows it) to a spot.</summary>
     public bool MoveTo(Vector3 destination, bool fly = false)
     {

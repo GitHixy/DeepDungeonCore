@@ -75,6 +75,14 @@ public interface IDungeonProfile
     string EntryNpcName { get; }
     Vector3 EntryNpcPosition { get; }
 
+    /// <summary>
+    /// An NPC by the aetheryte that takes us to the entry NPC's area (Eureka Orthos: Burnel to the Eight Sentinels,
+    /// behind the Crystal Gate), its name and where it stands. 0: none, the entry NPC is walked to.
+    /// </summary>
+    uint EntryWarpNpc => 0;
+    string EntryWarpNpcName => "";
+    Vector3 EntryWarpNpcPosition => default;
+
     // ------------------------------------------------------------ objects
     /// <summary>The object that opens with kills and takes us to the next floor.</summary>
     uint PassageObject { get; }

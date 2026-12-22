@@ -334,6 +334,14 @@ public static unsafe class GameActions
         return am->UseAction(ActionType.GeneralAction, 9);
     }
 
+    /// <summary>Jump (general action 2): on a flying mount, where flight is unlocked, it takes off.</summary>
+    public static bool Jump()
+    {
+        var am = ActionManager.Instance();
+        if (am == null || am->GetActionStatus(ActionType.GeneralAction, 2) != 0) return false;
+        return am->UseAction(ActionType.GeneralAction, 2);
+    }
+
     /// <summary>Dismount (general action 23). In the air the first press lands, the next one gets off.</summary>
     public static bool Dismount()
     {

@@ -273,6 +273,12 @@ public sealed unsafe partial class Runner
         var target = captain?.Position ?? Dungeon.Current.EntryNpcPosition;
         var dist = GameActions.DistanceTo(target);
 
+        if (captain == null && dist > WarpFrom && Dungeon.Current.EntryWarpNpc != 0)
+        {
+            TakeEntryWarp(now);
+            return;
+        }
+
         if (dist > 4.5f || captain == null)
         {
             SetStep(Phase.Travelling, $"{(GameActions.Mounted ? "Riding" : "Walking")} to {Dungeon.Current.EntryNpcName} ({dist:F0} y)");
@@ -286,6 +292,30 @@ public sealed unsafe partial class Runner
         if (GameActions.Occupied || !GameActions.Ready || GameActions.InCombat) return;
         if (ActionReady(2.5))
             GameActions.Interact(captain);
+    }
+
+    /// <summary>Entry NPC out of sight and farther than this: its area's warp NPC, when there is one, takes us there.</summary>
+    private const float WarpFrom = 120f;
+
+    /// <summary>To the warp NPC and a word with it; its text and "Travel to ...?" are answered like the entry NPC's menus.</summary>
+    private void TakeEntryWarp(DateTime now)
+    {
+        var npc = GameActions.Nearest(Dungeon.Current.EntryWarpNpc, targetableOnly: false);
+        var target = npc?.Position ?? Dungeon.Current.EntryWarpNpcPosition;
+        var dist = GameActions.DistanceTo(target);
+        if (dist > 4.5f || npc == null)
+        {
+            SetStep(Phase.Travelling, $"Walking to {Dungeon.Current.EntryWarpNpcName} ({dist:F0} y)");
+            TravelTo(target, dist, now);
+            return;
+        }
+
+        if (Navmesh.Busy) Navmesh.Stop();
+        if (!OnFoot(now)) return;
+        SetStep(Phase.Travelling, $"Talking to {Dungeon.Current.EntryWarpNpcName}");
+        if (GameActions.Occupied || !GameActions.Ready || GameActions.InCombat) return;
+        if (ActionReady(2.5))
+            GameActions.Interact(npc);
     }
 
     private DateTime hallLoggedAt = DateTime.MinValue;

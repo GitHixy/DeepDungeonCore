@@ -15,7 +15,10 @@ public sealed unsafe partial class Runner
 
     private DateTime mountTriedAt = DateTime.MinValue;
     private int mountTries;
-    private DateTime flightAskedAt = DateTime.MinValue;
+    /// <summary>The path under way is a flying one.</summary>
+    private bool flyRequested;
+    private DateTime flightRunningSince = DateTime.MinValue;
+    private DateTime jumpedAt = DateTime.MinValue;
     /// <summary>The zone wouldn't let us take off (flying not unlocked here): ride on the ground for the rest of the trip.</summary>
     private bool flightRefused;
     private float travelBest = float.MaxValue;
@@ -26,7 +29,7 @@ public sealed unsafe partial class Runner
     {
         mountTries = 0;
         flightRefused = false;
-        flightAskedAt = DateTime.MinValue;
+        flyRequested = false;
         travelBest = float.MaxValue;
     }
 
@@ -59,23 +62,46 @@ public sealed unsafe partial class Runner
                 if (!GameActions.MountRoulette()) mountTries = 2;
                 else Plugin.Log.Info("Mounting for {Dist:F0} y", dist);
             }
-            if (now - mountTriedAt < TimeSpan.FromSeconds(4)) return;
+            if (mountTries < 2) return;
         }
 
-        // Flying asked for but still on the ground after a while: this zone's flight isn't unlocked.
-        var fly = GameActions.Mounted && !flightRefused && dist > WalkWithin;
-        if (fly && flightAskedAt != DateTime.MinValue && !GameActions.Flying && now - flightAskedAt > TimeSpan.FromSeconds(8))
+        if (flyRequested)
         {
-            flightRefused = true;
-            fly = false;
-            Navmesh.Stop();
-            Plugin.Log.Info("No flying here: riding on the ground");
+            if (flightRefused || !GameActions.Mounted)
+            {
+                // A flying path walked on foot goes straight through walls: drop it, computed or still computing.
+                if (Navmesh.Busy)
+                {
+                    Navmesh.Stop();
+                    return;
+                }
+                flyRequested = false;
+            }
+            else if (Navmesh.Following && !GameActions.Flying)
+            {
+                // The path is under way but we're still on the ground: jump to take off, three tries.
+                if (flightRunningSince == DateTime.MinValue) flightRunningSince = now;
+                if (now - flightRunningSince > TimeSpan.FromSeconds(5))
+                {
+                    flightRefused = true;
+                    Plugin.Log.Info("Couldn't take off here: riding on the ground");
+                    Navmesh.Stop();
+                    return;
+                }
+                if (now - jumpedAt > TimeSpan.FromSeconds(1.5))
+                {
+                    jumpedAt = now;
+                    GameActions.Jump();
+                }
+            }
         }
 
         if (!Navmesh.Busy && now - lastMove > TimeSpan.FromSeconds(3))
         {
             lastMove = now;
-            if (fly && flightAskedAt == DateTime.MinValue) flightAskedAt = now;
+            var fly = GameActions.Mounted && !flightRefused && dist > WalkWithin;
+            flyRequested = fly;
+            flightRunningSince = DateTime.MinValue;
             Navmesh.MoveTo(target, fly);
         }
     }
