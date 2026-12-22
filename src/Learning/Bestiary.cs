@@ -230,6 +230,8 @@ public static class Bestiary
                 }
                 beasts = byName;
                 abilities = byAction;
+                abilityByName = null;
+                byCastId.Clear();
             }
             var dangerous = byName.Values.SelectMany(l => l).Count(b => b.Dangerous && b.StartFloor > 0);
             Status = $"{byName.Count} monsters, {byAction.Count} moves ({byAction.Values.Count(a => a.Interruptible)} interruptible), {dangerous} dangerous";
@@ -276,16 +278,38 @@ public static class Bestiary
 
     public static bool IsDangerous(uint nameId, int floor) => Get(nameId, floor)?.Dangerous ?? false;
 
+    /// <summary>
+    /// The bestiary's entry for a cast. The game can cast a move under another id than the bestiary lists (Eureka
+    /// Orthos: the Behemoth's Ecliptic Meteor is 33043 in game, 776 in the bestiary; the Mirrorknight's Knowing
+    /// Gleam too), so an unknown id falls back to the move with the same English name.
+    /// </summary>
     public static BeastAbility? Ability(uint actionId)
     {
-        lock (Gate) return abilities.GetValueOrDefault(actionId);
+        lock (Gate)
+        {
+            if (abilities.TryGetValue(actionId, out var known)) return known;
+            if (byCastId.TryGetValue(actionId, out var mapped)) return mapped;
+            if (abilities.Count == 0) return null;
+            if (abilityByName == null)
+            {
+                abilityByName = new Dictionary<string, BeastAbility>(StringComparer.OrdinalIgnoreCase);
+                foreach (var a in abilities.Values)
+                {
+                    var n = ActionName(a.ActionId);
+                    if (n.Length > 0) abilityByName.TryAdd(n, a);
+                }
+            }
+            var name = ActionName(actionId);
+            return byCastId[actionId] = name.Length > 0 ? abilityByName.GetValueOrDefault(name) : null;
+        }
     }
 
-    /// <summary>Every move the bestiary knows (one entry per action id).</summary>
-    public static List<BeastAbility> AllAbilities()
-    {
-        lock (Gate) return [.. abilities.Values];
-    }
+    private static Dictionary<string, BeastAbility>? abilityByName;
+    private static readonly Dictionary<uint, BeastAbility?> byCastId = [];
+
+    private static string ActionName(uint id)
+        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>(Dalamud.Game.ClientLanguage.English)
+               .GetRowOrDefault(id)?.Name.ExtractText() ?? string.Empty;
 
     /// <summary>Share of max HP a move takes by the book ("70% of max HP"), 0 when unknown.</summary>
     public static double ExpectedShare(uint actionId) => Ability(actionId)?.MaxHpShare ?? 0;
