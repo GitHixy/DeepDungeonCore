@@ -20,6 +20,7 @@ public sealed partial class Runner
         Plugin.ChatGui.LogMessage += OnPomanderLogMessage;
         Plugin.ChatGui.LogMessage += OnOvercapLogMessage;
         Plugin.ChatGui.LogMessage += OnHoardLogMessage;
+        Plugin.ChatGui.LogMessage += OnMissingItemLogMessage;
         Plugin.ToastGui.ErrorToast += OnPomanderErrorToast;
     }
 
@@ -28,6 +29,7 @@ public sealed partial class Runner
         Plugin.ChatGui.LogMessage -= OnPomanderLogMessage;
         Plugin.ChatGui.LogMessage -= OnOvercapLogMessage;
         Plugin.ChatGui.LogMessage -= OnHoardLogMessage;
+        Plugin.ChatGui.LogMessage -= OnMissingItemLogMessage;
         Plugin.ToastGui.ErrorToast -= OnPomanderErrorToast;
     }
 
@@ -58,6 +60,34 @@ public sealed partial class Runner
         var text = message.TextValue;
         pomanderReply = (text, 0, DateTime.UtcNow);
         Plugin.Log.Info("Floor {Floor}: the game says, about the pomander: \"{Text}\" (toast)", floor, text);
+    }
+
+    private DateTime lastMissingItemLog = DateTime.MinValue;
+
+    /// <summary>
+    /// "You do not have that item.": something asked for an item that isn't in the bag (VBM's own potion use with
+    /// none left, or ours). Logged with what was going on and what we last used, so the source shows.
+    /// </summary>
+    private void OnMissingItemLogMessage(ILogMessage message)
+    {
+        try
+        {
+            var text = Plugin.DataManager.GetExcelSheet<LogMessage>(Dalamud.Game.ClientLanguage.English)
+                .GetRowOrDefault(message.LogMessageId)?.Text.ExtractText() ?? "";
+            if (!text.Contains("do not have", StringComparison.OrdinalIgnoreCase)) return;
+            var now = DateTime.UtcNow;
+            if (now - lastMissingItemLog < TimeSpan.FromSeconds(5)) return;
+            lastMissingItemLog = now;
+            Plugin.Log.Info("Floor {Floor}: the game says \"{Text}\" (log #{Id}) at HP {Hp:P0}, {Step}, in combat {Combat}; "
+                            + "{Potion} {Count} in bag, ours last {PotionAgo:F0}s ago, instant {InstantAgo:F0}s ago",
+                floor, text, message.LogMessageId, Game.GameActions.HpRatio, Step, Game.GameActions.InCombat,
+                Dungeons.Dungeon.Current.PotionName, Game.GameActions.ItemCount(Dungeons.Dungeon.Current.PotionItem),
+                (now - lastPotion).TotalSeconds, (now - lastInstantPotion).TotalSeconds);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Debug(ex, "Couldn't read a log message");
+        }
     }
 
     private static bool LooksLikeRefusal(string text)
