@@ -136,6 +136,13 @@ public sealed unsafe partial class Runner
             var entries = Addons.MenuEntries(menu, menuName == Addons.SelectIconString);
             var pick = Addons.FindOption(entries, e => e.Equals(offer.ShopName, StringComparison.OrdinalIgnoreCase));
             if (pick < 0) pick = Addons.FindOption(entries, e => e.Contains(offer.ShopName, StringComparison.OrdinalIgnoreCase) || offer.ShopName.Contains(e, StringComparison.OrdinalIgnoreCase));
+            // A nameless shop (run from a talk script) has only the profile's English line to go by: on other
+            // clients the menu's first line, where these exchanges list their shop.
+            if (pick < 0 && entries.Count > 1 && offer.ShopName == Dungeon.Current.PotionMenuEntry)
+            {
+                pick = 0;
+                Note($"\"{offer.ShopName}\" isn't in the vendor's menu [{string.Join(" | ", entries)}]: taking its first line");
+            }
             if (pick < 0)
             {
                 Addons.Close(menu);
