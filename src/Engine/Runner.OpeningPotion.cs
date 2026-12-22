@@ -10,15 +10,20 @@ using Dalamud.Game.ClientState.Objects.Types;
 namespace AutoPalace.Engine;
 
 /// <summary>
-/// A Sustaining Potion is a regen: the sooner it goes in, the more it heals, and the Palace drops
+/// The dungeon potion (Sustaining, Orthos...) is a regen: the sooner it goes in, the more it heals, and the Palace drops
 /// them by the hundred. So against a dangerous monster (one that hurt us, or one the bestiary
 /// flags) the bot drinks at the start of the fight, not when HP is already low; against a boss or
 /// three or more monsters at once, a new one each time the last regen wears off.
 /// </summary>
 public sealed partial class Runner
 {
-    /// <summary>Rehabilitation: the Sustaining Potion's regen (VBM's Deep Dungeon module checks the same).</summary>
+    /// <summary>
+    /// Rehabilitation, the dungeon potion's 30 s regen: every deep dungeon's potion gives it, each under its own
+    /// status id (the Palace's is 648), so it's recognised by its English name too.
+    /// </summary>
     private const uint PotionRegen = 648;
+
+    private static bool PotionRegenOn => GameActions.HasStatus(PotionRegen) || GameActions.HasStatusNamed("Rehabilitation");
     private readonly HashSet<ulong> openedWithPotion = [];
     private DateTime lastOpeningCheck = DateTime.MinValue;
 
@@ -35,7 +40,7 @@ public sealed partial class Runner
         // fight, with nothing to drink when HP really went.
         if (Snap.IsBossFloor && bossEngaged)
         {
-            if (!GameActions.HasStatus(PotionRegen) && GameActions.HpRatio < 0.8f && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
+            if (!PotionRegenOn && GameActions.HpRatio < 0.8f && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
                 TryPotion(now, "boss fight, regen worn off");
             return;
         }
@@ -50,7 +55,7 @@ public sealed partial class Runner
         // Two: the same once they've taken a tenth off us (floors 40-49: 45 found, 4 drunk; plenty).
         if (onUs.Count >= 3 || (onUs.Count == 2 && GameActions.HpRatio < 0.9f))
         {
-            if (!GameActions.HasStatus(PotionRegen) && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
+            if (!PotionRegenOn && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
                 TryPotion(now, $"{onUs.Count} enemies on us, regen worn off");
             return;
         }
@@ -61,7 +66,7 @@ public sealed partial class Runner
         var why = $"{dangerous.En()} is dangerous";
 
         // Already regenerating from the last one: this fight is covered.
-        if (GameActions.HasStatus(PotionRegen)) { foreach (var n in onUs) openedWithPotion.Add(n.GameObjectId); return; }
+        if (PotionRegenOn) { foreach (var n in onUs) openedWithPotion.Add(n.GameObjectId); return; }
         if (TryPotion(now, $"opening: {why}"))
             foreach (var n in onUs) openedWithPotion.Add(n.GameObjectId);
     }
