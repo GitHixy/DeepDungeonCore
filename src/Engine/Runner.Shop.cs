@@ -22,6 +22,7 @@ public sealed unsafe partial class Runner
     private void ResetShopState()
     {
         shopDone = false;
+        restockNoted = false;
         shopSince = DateTime.MinValue;
         purchaseAt = DateTime.MinValue;
         potionsAtPurchase = -1;
@@ -30,6 +31,20 @@ public sealed unsafe partial class Runner
 
     /// <summary>How many potions to stop buying at.</summary>
     private int PotionTarget => Math.Max(Config.PotionTarget, Config.MinSustainingPotions);
+
+    /// <summary>
+    /// Between sets, on the way to the next one: potions under the line, buying on and something to trade for
+    /// them in the bag (Eureka Orthos drops no potions, only the fragments they're bought with). Out to the
+    /// exchange, then back in from the save.
+    /// </summary>
+    private bool RestockNeeded()
+    {
+        if (!Config.AutoBuyPotions || PotionShop.Offer is not { } offer) return false;
+        return GameActions.ItemCount(Dungeon.Current.PotionItem) < Config.MinSustainingPotions
+               && PotionShop.Currency(offer) >= offer.CostPerPotion;
+    }
+
+    private bool restockNoted;
 
     /// <summary>Buys potions when they're low. True while it's busy with it.</summary>
     private bool UpdateShopping(DateTime now)

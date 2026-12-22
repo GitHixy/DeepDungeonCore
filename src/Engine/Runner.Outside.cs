@@ -329,11 +329,17 @@ public sealed unsafe partial class Runner
 
         // Carrying on with the title run: the hall's Entry Point goes straight to the next set,
         // no trip to the captain. Two failed tries and it's the Exit after all.
+        var restock = RestockNeeded();
+        if (restock && !restockNoted)
+        {
+            restockNoted = true;
+            Note($"{GameActions.ItemCount(Dungeon.Current.PotionItem)} {Dungeon.Current.PotionName}s left: out to buy more, then back in from the save.");
+        }
         var continuing = Run is { Kind: RunKind.Title } && Config.TitleRun.Active && !stopWhenOutside
-                         && !(Config.StopAfterSet && SessionSets > 0) && entryTries < 4;
+                         && !(Config.StopAfterSet && SessionSets > 0) && entryTries < 4 && !restock;
         // The "Deep Dungeon" window already open on a title run: proceed, whatever the tries say. After a reload
         // it can stay open while we walk for the Exit, frozen by the window.
-        if (Run is { Kind: RunKind.Title } && Config.TitleRun.Active && !stopWhenOutside
+        if (Run is { Kind: RunKind.Title } && Config.TitleRun.Active && !stopWhenOutside && !restock
             && Addons.TryGetReady(Addons.DeepDungeonMenu, out var openMenu))
         {
             Navmesh.Stop();
