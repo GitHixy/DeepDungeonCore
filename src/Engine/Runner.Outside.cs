@@ -195,6 +195,15 @@ public sealed unsafe partial class Runner
                 // The start-floor menu lists floor 1 first and the shortcut floor second. Any other menu
                 // on the way in (new save, solo) wants its first option.
                 var options = Addons.Strings(select);
+                // The potion vendor's menu, left open behind its exchange (Eureka Orthos: the Synthesis Node, whose
+                // menu asks "What will you do?" like Khatun's): not ours to answer.
+                var shopLine = PotionShop.Offer?.ShopName ?? Dungeon.Current.PotionMenuEntry;
+                if (shopLine.Length > 0 && Addons.FindOption(options, o => o.Contains(shopLine.TrimEnd('.'), StringComparison.OrdinalIgnoreCase)) >= 0)
+                {
+                    Note($"Menu [{string.Join(" | ", options)}] is the potion vendor's: closing it");
+                    Addons.Close(select);
+                    return;
+                }
                 // The menu writes the floor in words ("Floor fifty-one."), other clients may use the number.
                 var shortcut = Dungeon.Current.ShortcutFloor.ToString();
                 var isFloorChoice = Addons.FindOption(options, o => o.Contains(shortcut)

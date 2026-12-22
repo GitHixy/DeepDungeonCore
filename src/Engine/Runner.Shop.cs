@@ -102,7 +102,8 @@ public sealed unsafe partial class Runner
             SetStep(Phase.Travelling, "Confirming the exchange");
             if (ActionReady(0.8))
             {
-                if (dialogName == ShopDialogs[0]) ClickExchange(dialog);
+                // The currency dialog: its Exchange button. The item one answers to a callback (as YesAlready does).
+                if (dialogName == ShopDialogs[0]) ClickExchange(dialog, 17);
                 else Addons.Callback(dialog, true, 0);
             }
             return true;
@@ -118,7 +119,7 @@ public sealed unsafe partial class Runner
             return true;
         }
 
-        if (TryGetShop(ShopAddons, out var shop, out _))
+        if (TryGetShop(ShopAddons, out var shop, out var shopName))
         {
             SetStep(Phase.Travelling, $"Buying {Dungeon.Current.PotionName}s ({potions}/{PotionTarget})");
             if (purchaseAt != DateTime.MinValue)
@@ -126,6 +127,8 @@ public sealed unsafe partial class Runner
                 var landed = potions > potionsAtPurchase;
                 if (!landed && (TransactionPending(offer.ShopId) || now - purchaseAt < TimeSpan.FromSeconds(5)))
                     return true;
+                if (!landed)
+                    Plugin.Log.Warning("Potions: the exchange didn't land; open windows: {Windows}", string.Join(", ", Addons.OpenWindows()));
                 if (landed) Note($"Bought {potions - potionsAtPurchase} {Dungeon.Current.PotionName}s ({potions} now).");
                 purchaseAt = DateTime.MinValue;
             }
@@ -154,7 +157,8 @@ public sealed unsafe partial class Runner
                 potionsAtPurchase = potions;
                 purchaseAt = now;
                 purchases++;
-                Addons.Callback(shop, false, 0, index, qty);
+                // The item exchange only takes the request with the window's state updated.
+                Addons.Callback(shop, shopName == ShopAddons[1], 0, index, qty);
                 Plugin.Log.Info("Exchanging {Qty} {Cost} for {Potions} potions", qty * offer.CostPerPotion, offer.CostItemName, qty * offer.PerPurchase);
             }
             return true;
@@ -231,6 +235,8 @@ public sealed unsafe partial class Runner
     private void FinishShopping(string? why)
     {
         shopDone = true;
+        // The vendor's menu comes back when its exchange closes: shut it too.
+        if (Addons.TryGetReady(Addons.SelectString, out var menu)) Addons.Close(menu);
         captainSince = DateTime.MinValue;
         if (why != null) Note($"Potions: {why}.");
     }
@@ -269,9 +275,9 @@ public sealed unsafe partial class Runner
         return -1;
     }
 
-    private static void ClickExchange(AtkUnitBase* dialog)
+    private static void ClickExchange(AtkUnitBase* dialog, uint buttonId)
     {
-        var button = dialog->GetComponentButtonById(17);
+        var button = dialog->GetComponentButtonById(buttonId);
         if (button == null || !button->IsEnabled) return;
         var evt = new AtkEvent { Listener = &dialog->AtkEventListener, Target = &AtkStage.Instance()->AtkEventTarget };
         var data = new AtkEventData();
