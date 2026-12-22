@@ -10,8 +10,21 @@ namespace AutoPalace.Engine;
 /// <summary>Outside, before going in: topping up the dungeon's potions at their exchange.</summary>
 public sealed unsafe partial class Runner
 {
-    private const string ShopAddon = "ShopExchangeCurrency";
-    private const string ShopDialog = "ShopExchangeCurrencyDialog";
+    // Bought with a currency (the Palace) or with an item (Eureka Orthos: an Aetherpool Fragment): the same
+    // exchange in two windows.
+    private static readonly string[] ShopAddons = ["ShopExchangeCurrency", "ShopExchangeItem"];
+    private static readonly string[] ShopDialogs = ["ShopExchangeCurrencyDialog", "ShopExchangeItemDialog"];
+    private DateTime menuPickedAt = DateTime.MinValue;
+    private bool unknownWindowNoted;
+
+    private static bool TryGetShop(string[] names, out AtkUnitBase* addon, out string name)
+    {
+        foreach (var n in names)
+            if (Addons.TryGetReady(n, out addon)) { name = n; return true; }
+        addon = null;
+        name = string.Empty;
+        return false;
+    }
 
     private bool shopDone;
     private DateTime shopSince = DateTime.MinValue;
@@ -27,6 +40,8 @@ public sealed unsafe partial class Runner
         purchaseAt = DateTime.MinValue;
         potionsAtPurchase = -1;
         purchases = 0;
+        menuPickedAt = DateTime.MinValue;
+        unknownWindowNoted = false;
     }
 
     /// <summary>How many potions to stop buying at.</summary>
@@ -53,7 +68,7 @@ public sealed unsafe partial class Runner
 
         var offer = PotionShop.Offer;
         var potions = GameActions.ItemCount(Dungeon.Current.PotionItem);
-        var shopOpen = Addons.IsReady(ShopAddon);
+        var shopOpen = TryGetShop(ShopAddons, out _, out _);
 
         if (offer == null)
         {
@@ -82,10 +97,14 @@ public sealed unsafe partial class Runner
         }
 
         // A purchase in flight: answer its confirmations and wait for the bags to update.
-        if (Addons.TryGetReady(ShopDialog, out var dialog))
+        if (TryGetShop(ShopDialogs, out var dialog, out var dialogName))
         {
             SetStep(Phase.Travelling, "Confirming the exchange");
-            if (ActionReady(0.8)) ClickExchange(dialog);
+            if (ActionReady(0.8))
+            {
+                if (dialogName == ShopDialogs[0]) ClickExchange(dialog);
+                else Addons.Callback(dialog, true, 0);
+            }
             return true;
         }
         if (Addons.TryGetReady(Addons.SelectYesno, out var yesno))
@@ -99,7 +118,7 @@ public sealed unsafe partial class Runner
             return true;
         }
 
-        if (Addons.TryGetReady(ShopAddon, out var shop))
+        if (TryGetShop(ShopAddons, out var shop, out _))
         {
             SetStep(Phase.Travelling, $"Buying {Dungeon.Current.PotionName}s ({potions}/{PotionTarget})");
             if (purchaseAt != DateTime.MinValue)
@@ -164,7 +183,15 @@ public sealed unsafe partial class Runner
                 return true;
             }
             Addons.SelectOption(menu, pick);
+            menuPickedAt = now;
             return true;
+        }
+
+        // The exchange was picked but no window we know opened: name what did, for the next fix.
+        if (menuPickedAt != DateTime.MinValue && now - menuPickedAt > TimeSpan.FromSeconds(6) && !unknownWindowNoted)
+        {
+            unknownWindowNoted = true;
+            Plugin.Log.Warning("Potions: no exchange window after the menu; open windows: {Windows}", string.Join(", ", Addons.OpenWindows()));
         }
 
         if (Addons.TryGetReady(Addons.Talk, out var talk))
@@ -210,7 +237,7 @@ public sealed unsafe partial class Runner
 
     private void CloseShopWindows()
     {
-        foreach (var name in new[] { ShopDialog, ShopAddon, Addons.SelectIconString, Addons.SelectString })
+        foreach (var name in new[] { ShopDialogs[0], ShopDialogs[1], ShopAddons[0], ShopAddons[1], Addons.SelectIconString, Addons.SelectString })
             if (Addons.TryGetReady(name, out var a))
                 Addons.Close(a);
     }

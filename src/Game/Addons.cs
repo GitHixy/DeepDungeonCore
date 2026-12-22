@@ -33,6 +33,21 @@ public static unsafe class Addons
         return true;
     }
 
+    /// <summary>The names of the windows on screen (for logs when an expected one doesn't show).</summary>
+    public static List<string> OpenWindows()
+    {
+        var names = new List<string>();
+        var mgr = RaptureAtkUnitManager.Instance();
+        if (mgr == null) return names;
+        var list = mgr->AtkUnitManager.AllLoadedUnitsList;
+        for (var i = 0; i < list.Count; i++)
+        {
+            var u = list.Entries[i].Value;
+            if (u != null && u->IsVisible) names.Add(u->NameString);
+        }
+        return names;
+    }
+
     public static AtkUnitBase* Get(string name)
     {
         var mgr = RaptureAtkUnitManager.Instance();
