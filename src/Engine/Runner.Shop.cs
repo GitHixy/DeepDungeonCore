@@ -16,6 +16,8 @@ public sealed unsafe partial class Runner
     private static readonly string[] ShopDialogs = ["ShopExchangeCurrencyDialog", "ShopExchangeItemDialog"];
     private DateTime menuPickedAt = DateTime.MinValue;
     private bool unknownWindowNoted;
+    private string? lastHandOverWhy;
+    private bool requestFilled;
 
     private static bool TryGetShop(string[] names, out AtkUnitBase* addon, out string name)
     {
@@ -42,6 +44,8 @@ public sealed unsafe partial class Runner
         purchases = 0;
         menuPickedAt = DateTime.MinValue;
         unknownWindowNoted = false;
+        requestFilled = false;
+        lastHandOverWhy = null;
     }
 
     /// <summary>How many potions to stop buying at.</summary>
@@ -108,6 +112,26 @@ public sealed unsafe partial class Runner
             }
             return true;
         }
+        // The item exchange asks for the fragment in a "Request" window: put it in, then hand it over.
+        if (Addons.IsReady(TurnIn.Request))
+        {
+            SetStep(Phase.Travelling, $"Handing over the {offer.CostItemName}");
+            if (!ActionReady(0.8)) return true;
+            if (!requestFilled)
+            {
+                requestFilled = TurnIn.Fill(offer.CostItemId);
+                Plugin.Log.Debug("Potions: {Item} {Result} the request slot", offer.CostItemName, requestFilled ? "put in" : "not put in");
+                if (requestFilled) return true;
+            }
+            if (TurnIn.HandOver() is { } why)
+            {
+                if (why != lastHandOverWhy) Plugin.Log.Debug("Potions: Hand Over not pressed ({Why})", why);
+                lastHandOverWhy = why;
+            }
+            else Plugin.Log.Debug("Potions: handed over");
+            return true;
+        }
+        requestFilled = false;
         if (Addons.TryGetReady(Addons.SelectYesno, out var yesno))
         {
             SetStep(Phase.Travelling, "Confirming the exchange");
@@ -243,7 +267,7 @@ public sealed unsafe partial class Runner
 
     private void CloseShopWindows()
     {
-        foreach (var name in new[] { ShopDialogs[0], ShopDialogs[1], ShopAddons[0], ShopAddons[1], Addons.SelectIconString, Addons.SelectString })
+        foreach (var name in new[] { TurnIn.Request, ShopDialogs[0], ShopDialogs[1], ShopAddons[0], ShopAddons[1], Addons.SelectIconString, Addons.SelectString })
             if (Addons.TryGetReady(name, out var a))
                 Addons.Close(a);
     }
