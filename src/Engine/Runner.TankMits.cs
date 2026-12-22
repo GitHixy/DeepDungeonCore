@@ -237,11 +237,11 @@ public sealed unsafe partial class Runner
             gatherId = 0;
             var sleepers = enemies
                 .Where(n => n.IsTargetable && !InFight(n) && (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0
-                            && !Brain.IsDangerous(n.BaseId)
+                            && !Feared(n)
                             && !n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
                             && !n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase)
                             // Not out of a group with something dangerous in it: the pull could bring that along.
-                            && !enemies.Any(o => o.GameObjectId != n.GameObjectId && Brain.IsDangerous(o.BaseId)
+                            && !enemies.Any(o => o.GameObjectId != n.GameObjectId && Feared(o)
                                                  && Vector3.Distance(o.Position, n.Position) < 12f))
                 .OrderBy(n => Vector3.Distance(n.Position, player.Position))
                 .ToList();
@@ -256,7 +256,7 @@ public sealed unsafe partial class Runner
                         near == null
                             ? "no safe sleeper left; unsafe: " + string.Join(", ", enemies.Where(n => !InFight(n) && n.IsTargetable)
                                 .OrderBy(n => Vector3.Distance(n.Position, player.Position)).Take(4)
-                                .Select(n => $"{n.En()} {Vector3.Distance(n.Position, player.Position):F0}y{(Brain.IsDangerous(n.BaseId) ? " dangerous" : "")}"))
+                                .Select(n => $"{n.En()} {Vector3.Distance(n.Position, player.Position):F0}y{(Feared(n) ? " dangerous" : "")}"))
                             : $"nearest safe sleeper {near.En()} {Vector3.Distance(near.Position, player.Position):F0} y");
                 }
                 return;

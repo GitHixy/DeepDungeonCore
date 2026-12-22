@@ -113,7 +113,7 @@ public sealed partial class Runner
         // Not in sight yet: where the director's map and the atlas say it is (Runner.Atlas).
         var cairn = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position ?? PredictedCairn(player.Position);
         if (!packs && cairn == null) return null;
-        bool Risky(IBattleNpc n) => Brain.IsDangerous(n.BaseId)
+        bool Risky(IBattleNpc n) => Feared(n)
                                     || n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
                                     || n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase);
         // On foot, not as the crow flies: through a wall the closest monster can be the farthest (Runner.Atlas).

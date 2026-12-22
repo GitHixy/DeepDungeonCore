@@ -54,7 +54,16 @@ public sealed unsafe partial class Runner
         if (move.HideFrom)
         {
             // Out of its sight already (a wall between us): stay there until the cast is over.
-            if (Hidden(caster.Position, player.Position)) { HoldStill(); return; }
+            if (Hidden(caster.Position, player.Position))
+            {
+                if (hiddenNoted != caster.GameObjectId)
+                {
+                    hiddenNoted = caster.GameObjectId;
+                    Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, a wall already between us: staying.");
+                }
+                HoldStill();
+                return;
+            }
             if (dodgeHeld && dodgeCaster == caster.GameObjectId && hideGoal is { } known)
                 goal = known;
             else
@@ -117,15 +126,13 @@ public sealed unsafe partial class Runner
     }
 
     private Vector3? hideGoal;
+    private ulong hiddenNoted;
 
     /// <summary>A wall stands between the caster and the spot (at chest height, as the game checks sight).</summary>
-    private static bool Hidden(Vector3 caster, Vector3 spot)
-    {
-        var d = spot - caster;
-        d.Y = 0;
-        var len = d.Length();
-        return len > 1f && Walls.Clearance(caster, d, len) < len - 1f;
-    }
+    private static bool Hidden(Vector3 caster, Vector3 spot) => Walls.SightBlocked(caster, spot);
+
+    /// <summary>One we don't pull in as an extra: it hurt us before, or the bestiary flags it (enrages, huge hits).</summary>
+    private bool Feared(IBattleNpc n) => Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor);
 
     /// <summary>
     /// The nearest spot out of the caster's sight that we can walk to: rings of 24 directions from 4 to 28 y,

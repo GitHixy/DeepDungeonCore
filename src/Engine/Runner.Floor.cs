@@ -1149,7 +1149,7 @@ public sealed unsafe partial class Runner
                     ? (name, Math.Min(e.MinHp, hp))
                     : (name, hp);
             }
-            else if (npc.IsTargetable && (Brain.IsDangerous(npc.BaseId) || IsBuffedSasquatch(npc) || Learning.Bestiary.IsDangerous(npc.NameId, floor)) && Vector3.Distance(npc.Position, player.Position) < 40)
+            else if (npc.IsTargetable && (Feared(npc) || IsBuffedSasquatch(npc)) && Vector3.Distance(npc.Position, player.Position) < 40)
             {
                 dangerNear = true;
                 dangerName = npc.En();

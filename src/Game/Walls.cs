@@ -65,6 +65,31 @@ public static class Walls
         }
     }
 
+    /// <summary>
+    /// A wall stands between two spots: rays from one to the other (not flattened, so a slope between them isn't a
+    /// wall) at chest height and again higher up. A step or a low ledge stops only the first; a wall stops both.
+    /// </summary>
+    public static bool SightBlocked(Vector3 from, Vector3 to)
+    {
+        foreach (var h in new[] { Chest, Chest + 1.5f })
+        {
+            var a = from + new Vector3(0, h, 0);
+            var d = to + new Vector3(0, h, 0) - a;
+            var len = d.Length();
+            if (len < 1f) return false;
+            try
+            {
+                if (!BGCollisionModule.RaycastMaterialFilter(a, d / len, out var hit, len)
+                    || Vector3.Distance(hit.Point, a) >= len - 1f) return false;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+        return true;
+    }
+
     /// <summary>The tighter of the ray and the sweep.</summary>
     public static float BodyClearance(Vector3 from, Vector3 dir, float max) => Math.Min(Clearance(from, dir, max), SweepClearance(from, dir, max));
 
