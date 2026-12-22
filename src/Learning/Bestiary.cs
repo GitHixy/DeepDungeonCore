@@ -35,6 +35,18 @@ public sealed class BeastAbility
                           || (Warning.Length == 0 && Note.Contains("pointblank", StringComparison.OrdinalIgnoreCase));
     /// <summary>A donut: the safe spot is right next to the caster.</summary>
     public bool GetIn => Warning.Equals("donut", StringComparison.OrdinalIgnoreCase);
+    /// <summary>"can be LoSed": hiding behind a wall beats running (the Orthos Behemoth's Ecliptic Meteor covers the room).</summary>
+    public bool LineOfSight => (Note.Contains("LoS", StringComparison.OrdinalIgnoreCase) || Note.Contains("line of sight", StringComparison.OrdinalIgnoreCase))
+                               && !Note.Contains("cannot be LoS", StringComparison.OrdinalIgnoreCase)
+                               && !Note.Contains("can't be LoS", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// A wide one around the caster (or an enrage) that a wall blocks: hide instead of running. Cones keep being
+    /// dodged from behind, gap closers and charges aren't dodged.
+    /// </summary>
+    public bool HideFrom => LineOfSight && !Directional
+                            && (GetOut || Note.Contains("pointblank", StringComparison.OrdinalIgnoreCase)
+                                || Note.Contains("enrage", StringComparison.OrdinalIgnoreCase));
     /// <summary>"huge" or "large" in the note: a wider escape.</summary>
     public bool Huge => Note.Contains("huge", StringComparison.OrdinalIgnoreCase) || Note.Contains("large", StringComparison.OrdinalIgnoreCase);
 }

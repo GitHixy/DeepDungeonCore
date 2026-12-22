@@ -36,8 +36,9 @@ public sealed unsafe partial class Runner
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
-            if (Vector3.Distance(n.Position, player.Position) > n.HitboxRadius + 15f) continue;
-            if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn)) continue;
+            if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom)) continue;
+            // One to hide from reaches across the room.
+            if (Vector3.Distance(n.Position, player.Position) > n.HitboxRadius + (a.HideFrom ? 40f : 15f)) continue;
             caster = n;
             move = a;
             break;
@@ -50,7 +51,20 @@ public sealed unsafe partial class Runner
         var dir = len > 0.5f ? to / len : new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
         Vector3 goal;
         string how;
-        if (move.Directional)
+        if (move.HideFrom)
+        {
+            // Out of its sight already (a wall between us): stay there until the cast is over.
+            if (Hidden(caster.Position, player.Position)) { HoldStill(); return; }
+            if (dodgeHeld && dodgeCaster == caster.GameObjectId && hideGoal is { } known)
+                goal = known;
+            else
+            {
+                hideGoal = HideSpot(caster.Position, player.Position);
+                goal = hideGoal ?? RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
+            }
+            how = hideGoal != null ? "hiding behind a wall" : "no wall to hide behind, running where there's room";
+        }
+        else if (move.Directional)
         {
             var facing = new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
             // Already well beside or behind it (more than 75° off its nose): stay and keep hitting.
@@ -64,6 +78,8 @@ public sealed unsafe partial class Runner
             var safe = caster.HitboxRadius + (HugeGetOut(caster, move) ? 13f : 9f);
             if (len >= safe) { HoldStill(); return; }
             goal = caster.Position + dir * (safe + 1f);
+            // Straight away from it runs into a wall: the most open way that still leads away.
+            if (!Walls.Clear(player.Position, goal)) goal = RoomyWayOut(player.Position, dir, safe + 1f - len);
             how = "getting out of it";
         }
         else
@@ -100,6 +116,55 @@ public sealed unsafe partial class Runner
         }
     }
 
+    private Vector3? hideGoal;
+
+    /// <summary>A wall stands between the caster and the spot (at chest height, as the game checks sight).</summary>
+    private static bool Hidden(Vector3 caster, Vector3 spot)
+    {
+        var d = spot - caster;
+        d.Y = 0;
+        var len = d.Length();
+        return len > 1f && Walls.Clearance(caster, d, len) < len - 1f;
+    }
+
+    /// <summary>
+    /// The nearest spot out of the caster's sight that we can walk to: rings of 24 directions from 4 to 28 y,
+    /// on the navmesh, a wall between it and the caster, nearest first (a straight walk there preferred).
+    /// </summary>
+    private Vector3? HideSpot(Vector3 caster, Vector3 from)
+    {
+        Vector3? best = null;
+        var bestCost = float.MaxValue;
+        foreach (var r in new[] { 4f, 7f, 10f, 14f, 19f, 24f, 28f })
+        {
+            for (var i = 0; i < 24; i++)
+            {
+                var a = i * MathF.PI * 2 / 24;
+                var spot = from + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * r;
+                if (!Hidden(caster, spot)) continue;
+                // A little past the corner, not on it: the cast's edge reaches round a wall's end.
+                var away = spot - caster;
+                away.Y = 0;
+                if (Hidden(caster, spot + Vector3.Normalize(away) * 2f) is false) continue;
+                if (!Navmesh.OnMesh(spot)) continue;
+                var cost = r * (Walls.Clear(from, spot) ? 1f : 1.6f);
+                if (cost < bestCost) { bestCost = cost; best = spot; }
+            }
+            if (best != null) break;
+        }
+        return best;
+    }
+
+    /// <summary>The most open direction leading away (within 90° of <paramref name="away"/>), as far as <paramref name="want"/> or the wall allows.</summary>
+    private static Vector3 RoomyWayOut(Vector3 from, Vector3 away, float want)
+    {
+        var (dir, room) = Walls.Around(from, away, want + 2f)
+            .Where(o => Vector3.Dot(o.Dir, away) > 0f)
+            .DefaultIfEmpty(Walls.Openest(from, away, want + 2f))
+            .First();
+        return from + dir * Math.Max(2f, Math.Min(want, room - 1.5f));
+    }
+
     /// <summary>A wide one to get out of: the note says so, or it's the Palace Lion's Cry (VBM struggles to get out of it).</summary>
     private static bool HugeGetOut(IBattleNpc caster, Learning.BeastAbility move)
         => move.Huge || ActionName(caster.CastActionId).Equals("Cry", StringComparison.OrdinalIgnoreCase);
@@ -109,6 +174,7 @@ public sealed unsafe partial class Runner
         if (!dodgeHeld) return;
         dodgeHeld = false;
         dodgeCaster = 0;
+        hideGoal = null;
         Navmesh.Stop();
         if (!Halted && DungeonMovementHold() == null && !dragHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }
