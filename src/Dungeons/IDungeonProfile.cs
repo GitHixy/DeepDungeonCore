@@ -116,6 +116,9 @@ public interface IDungeonProfile
     /// <summary>A new install's potion settings: warn below, don't start a title set below, buy up to.</summary>
     (int WarnBelow, int Required, int BuyUpTo) PotionDefaults { get; }
 
+    /// <summary>Potions turn up in the dungeon's coffers (the Palace's); false: only bought (Eureka Orthos's).</summary>
+    bool PotionsDrop => true;
+
     /// <summary>The vendor's menu line for the potion exchange when the shop has no name in the game data.</summary>
     string PotionMenuEntry { get; }
 

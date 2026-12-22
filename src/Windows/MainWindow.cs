@@ -505,8 +505,14 @@ public sealed partial class MainWindow : Window
         if (Theme.SliderInt("Don't start a title set below", ref reqPots, 0, 99)) { Config.RequiredSustainingPotions = reqPots; Changed(); }
         Toggle($"Buy {Dungeon.Current.PotionName}s automatically", () => Config.AutoBuyPotions, v => Config.AutoBuyPotions = v,
             $"Trades {PotionShop.Offer?.CostItemName ?? "the vendor's currency"} for potions at the vendor next to {Dungeon.Current.EntryNpcName} whenever they run low.");
+        // The exchange hands them out a stack at a time (20 for one fragment or potsherd): the target goes in whole stacks.
+        var stack = (int)(PotionShop.Offer?.PerPurchase ?? 1);
         var target = Config.PotionTarget;
-        if (Theme.SliderInt("Buy up to this many potions", ref target, 20, 300)) { Config.PotionTarget = target; Changed(); }
+        if (Theme.SliderInt("Buy up to this many potions", ref target, Math.Max(stack, 20), 300))
+        {
+            Config.PotionTarget = Math.Max(stack, (int)Math.Round(target / (double)stack) * stack);
+            Changed();
+        }
         var stuck = Config.StuckSeconds;
         if (Theme.SliderInt("Seconds standing still before the watchdog acts", ref stuck, 8, 120)) { Config.StuckSeconds = stuck; Changed(); }
         var stopAfter = Config.StopAfterSet;

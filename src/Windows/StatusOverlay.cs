@@ -123,7 +123,7 @@ public sealed class StatusOverlay
             {
                 SetClock(runner);
                 CairnBar(runner);
-                Stats(runner);
+                Stats(runner, cfg);
                 PomanderPanel(runner);
                 Now(runner);
                 Buffs(runner);
@@ -253,7 +253,7 @@ public sealed class StatusOverlay
     }
 
     /// <summary>Two rows of tiles: the job and the aetherpool, then potions, the hoard and the floor's time.</summary>
-    private static void Stats(Runner runner)
+    private static void Stats(Runner runner, Models.Configuration cfg)
     {
         var arm = runner.Snap.WeaponLevel;
         var armor = runner.Snap.ArmorLevel;
@@ -273,9 +273,18 @@ public sealed class StatusOverlay
         var pace = t.Active ? runner.RunPace() : default;
         var good = pace.Floors > 0 && pace.Stuck == 0 && pace.AvgSeconds < 120;
         TileRow(
-            w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"+{t.PotionsFound} / -{t.PotionsUsed} ({(net >= 0 ? "+" : "")}{net})" : "potions",
-                !t.Active || net >= 0 ? Theme.Good : Theme.Warn, w,
-                tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag."),
+            w =>
+            {
+                if (Dungeon.Current.PotionsDrop)
+                    Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"+{t.PotionsFound} / -{t.PotionsUsed} ({(net >= 0 ? "+" : "")}{net})" : "potions",
+                        !t.Active || net >= 0 ? Theme.Good : Theme.Warn, w,
+                        tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag.");
+                else
+                    // None to find down here: what's left and what went.
+                    Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"-{t.PotionsUsed} this attempt" : "potions",
+                        bag >= cfg.MinSustainingPotions ? Theme.Good : Theme.Warn, w,
+                        tip: $"{Dungeon.Current.PotionName}s: none are found down here, they're bought outside. What's in the bag and what was drunk this attempt.");
+            },
             w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
                 valueColor: t.HoardFound > 0 ? Theme.GoldBright : Theme.Text, tip: "Pieces of the Accursed Hoard dug up this attempt."),
             w => Theme.Tile(FontAwesomeIcon.Stopwatch, $"{runner.FloorTime:m\\:ss}",
