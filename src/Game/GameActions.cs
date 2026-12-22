@@ -1,0 +1,479 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using Dalamud.Game.ClientState.Conditions;
+using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Game.ClientState.Objects.Types;
+using FFXIVClientStructs.FFXIV.Client.Game;
+using FFXIVClientStructs.FFXIV.Client.Game.Control;
+using FFXIVClientStructs.FFXIV.Client.Game.Event;
+using FFXIVClientStructs.FFXIV.Client.Game.UI;
+using CsGameObject = FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject;
+
+namespace AutoPalace.Game;
+
+/// <summary>Things AutoPalace does in the world, outside the fight itself.</summary>
+public static unsafe class GameActions
+{
+    public static IPlayerCharacter? Player => Plugin.ObjectTable.LocalPlayer;
+
+    public static uint Territory => Plugin.ClientState.TerritoryType;
+
+    public static bool InCombat => Plugin.Condition[ConditionFlag.InCombat];
+
+    public static bool IsDead => Plugin.Condition[ConditionFlag.Unconscious] || (Player?.IsDead ?? false);
+
+    public static bool BoundByDuty => Plugin.Condition[ConditionFlag.BoundByDuty]
+                                      || Plugin.Condition[ConditionFlag.BoundByDuty56]
+                                      || Plugin.Condition[ConditionFlag.BoundByDuty95];
+
+    public static bool BetweenAreas => Plugin.Condition[ConditionFlag.BetweenAreas]
+                                       || Plugin.Condition[ConditionFlag.BetweenAreas51];
+
+    /// <summary>True when the character can act: loaded, not casting, not in a cutscene or loading screen.</summary>
+    public static bool Ready
+    {
+        get
+        {
+            var p = Player;
+            if (p == null || BetweenAreas) return false;
+            if (Plugin.Condition[ConditionFlag.Casting] || Plugin.Condition[ConditionFlag.Jumping]) return false;
+            if (Plugin.Condition[ConditionFlag.OccupiedInCutSceneEvent]
+                || Plugin.Condition[ConditionFlag.WatchingCutscene]
+                || Plugin.Condition[ConditionFlag.WatchingCutscene78]) return false;
+            return p.IsTargetable;
+        }
+    }
+
+    /// <summary>Talking to an NPC or in a menu: the character is busy but not stuck.</summary>
+    public static bool Occupied => Plugin.Condition[ConditionFlag.OccupiedInQuestEvent]
+                                   || Plugin.Condition[ConditionFlag.OccupiedInEvent]
+                                   || Plugin.Condition[ConditionFlag.Occupied33]
+                                   || Plugin.Condition[ConditionFlag.Occupied39];
+
+    public static float HpRatio
+    {
+        get
+        {
+            var p = Player;
+            return p == null || p.MaxHp == 0 ? 1f : (float)p.CurrentHp / p.MaxHp;
+        }
+    }
+
+    public static bool HasStatus(uint id) => Player?.StatusList.Any(s => s.StatusId == id) ?? false;
+
+    public static bool HasAnyStatus(uint[] ids) => Player?.StatusList.Any(s => ids.Contains(s.StatusId)) ?? false;
+
+    public static float DistanceTo(Vector3 pos)
+    {
+        var p = Player;
+        return p == null ? float.MaxValue : Vector3.Distance(p.Position, pos);
+    }
+
+    public static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Z - b.Z).Length();
+
+    public static IGameObject? Nearest(uint baseId, bool targetableOnly = true)
+    {
+        var p = Player;
+        if (p == null) return null;
+        IGameObject? best = null;
+        var bestDist = float.MaxValue;
+        foreach (var o in Plugin.ObjectTable)
+        {
+            if (o.BaseId != baseId) continue;
+            if (targetableOnly && !o.IsTargetable) continue;
+            var d = Vector3.DistanceSquared(o.Position, p.Position);
+            if (d < bestDist)
+            {
+                best = o;
+                bestDist = d;
+            }
+        }
+        return best;
+    }
+
+    /// <summary>The nearest targetable event object whose name is exactly <paramref name="name"/>.</summary>
+    public static IGameObject? NearestNamed(string name)
+    {
+        var p = Player;
+        if (p == null) return null;
+        return Plugin.ObjectTable
+            .Where(o => o.IsTargetable && o.ObjectKind == Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventObj
+                        && string.Equals(o.Name.TextValue, name, StringComparison.OrdinalIgnoreCase))
+            .OrderBy(o => Vector3.DistanceSquared(o.Position, p.Position))
+            .FirstOrDefault();
+    }
+
+    /// <summary>A hostile battle NPC (sub-kind 5).</summary>
+    public static bool IsEnemy(IBattleNpc npc) => (byte)npc.BattleNpcKind == 5;
+
+    /// <summary>
+    /// Not mid-cast and not in an action's animation lock: a pomander used now isn't silently dropped.
+    /// </summary>
+    /// <summary>True when the player has a status whose English name contains one of <paramref name="words"/>.</summary>
+    /// <summary>
+    /// Seconds left on a buff, found by id or by its exact English name (0 when not on us). Exact, not "contains":
+    /// a Viper's Honed Steel isn't the Pomander of Steel.
+    /// </summary>
+    public static float BuffLeft(uint id, string exactName)
+    {
+        var p = Player;
+        if (p == null) return 0;
+        var english = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English);
+        var left = 0f;
+        foreach (var s in p.StatusList)
+        {
+            if (s.StatusId == 0) continue;
+            if (s.StatusId == id || string.Equals(english.GetRowOrDefault(s.StatusId)?.Name.ExtractText(), exactName, StringComparison.OrdinalIgnoreCase))
+                left = Math.Max(left, s.RemainingTime > 0 ? s.RemainingTime : 3600);
+        }
+        return left;
+    }
+
+    public static bool HasStatusNamed(params string[] words)
+    {
+        var p = Player;
+        if (p == null) return false;
+        var english = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English);
+        foreach (var s in p.StatusList)
+        {
+            if (s.StatusId == 0) continue;
+            var name = english.GetRowOrDefault(s.StatusId)?.Name.ExtractText() ?? string.Empty;
+            if (words.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase))) return true;
+        }
+        return false;
+    }
+
+    /// <summary>The floor's "Auto-heal Penalty": HP doesn't come back by waiting.</summary>
+    public static bool NoNaturalRegen => HasStatusNamed("Auto-heal Penalty", "Auto-Heal Penalty");
+
+    /// <summary>The floor's "Item Penalty": no potions.</summary>
+    public static bool ItemsBlocked => HasStatusNamed("Item Penalty");
+
+    /// <summary>Empty slots in the four main inventory bags.</summary>
+    public static int FreeBagSlots()
+    {
+        var inv = InventoryManager.Instance();
+        return inv == null ? 0 : (int)inv->GetEmptySlotsInBag();
+    }
+
+    /// <summary>
+    /// Asleep, stunned or petrified: no items, no moving (and not stuck: the watchdog would take it for a wall).
+    /// </summary>
+    public static bool Incapacitated => HasAnyStatus(IncapacitatingStatuses);
+
+    private static readonly uint[] IncapacitatingStatuses = [1u /* Petrification */, 2u /* Stun */, 3u /* Sleep */];
+
+    public static bool FreeToUseItem()
+    {
+        var p = Player;
+        if (p == null || p.IsCasting || Incapacitated) return false;
+        var am = ActionManager.Instance();
+        return am != null && am->AnimationLock <= 0.05f;
+    }
+
+    public static bool CanTeleport()
+        => ActionManager.Instance()->GetActionStatus(ActionType.GeneralAction, 7) == 0;
+
+    public static bool Teleport(uint aetheryte)
+    {
+        var telepo = Telepo.Instance();
+        if (telepo == null || !CanTeleport()) return false;
+        Plugin.Log.Info("Teleporting to aetheryte {Aetheryte}", aetheryte);
+        return telepo->Teleport(aetheryte, 0);
+    }
+
+    /// <summary>Targets an object and interacts with it.</summary>
+    public static bool Interact(IGameObject obj)
+    {
+        var ts = TargetSystem.Instance();
+        if (ts == null) return false;
+        var go = (CsGameObject*)obj.Address;
+        ts->Target = go;
+        ts->InteractWithObject(go, true);
+        Plugin.Log.Debug("Interacting with {Name} ({Id})", obj.Name.TextValue, obj.BaseId);
+        return true;
+    }
+
+    public static bool CanLeaveDuty() => EventFramework.CanLeaveCurrentContent();
+
+    public static void LeaveDuty()
+    {
+        Plugin.Log.Info("Leaving the duty");
+        EventFramework.LeaveCurrentContent(false);
+    }
+
+    public static int ItemCount(uint itemId)
+    {
+        var inv = InventoryManager.Instance();
+        if (inv == null) return 0;
+        return inv->GetInventoryItemCount(itemId) + inv->GetInventoryItemCount(itemId, true);
+    }
+
+    /// <summary>The ranged attack of each tank and melee job (and its base class): how players pull in the Palace.</summary>
+    private static readonly Dictionary<string, uint> RangedPulls = new()
+    {
+        ["GLA"] = 24, ["PLD"] = 24, ["MRD"] = 46, ["WAR"] = 46, ["DRK"] = 3624, ["GNB"] = 16143,
+        ["LNC"] = 90, ["DRG"] = 90, ["ROG"] = 2274, ["NIN"] = 2274, ["SAM"] = 7486, ["RPR"] = 24386, ["VPR"] = 34632,
+    };
+
+    /// <summary>
+    /// Pulls the target with the job's ranged attack (Piercing Talon, Shield Lob...), when the game says it
+    /// can land now: in range, in sight, off cooldown. False for jobs without one (Monk) or when it can't.
+    /// </summary>
+    /// <summary>
+    /// The job has a ranged attack and the target is within its reach. The game's status hides "out of range"
+    /// behind "Not yet ready" (queued out of range, it never lands), so the range is checked here:
+    /// every one of these reaches 20 y to the target's edge (Harpe 25).
+    /// </summary>
+    /// <summary>The job has a ranged attack this character has unlocked (Monk has none).</summary>
+    public static bool HasRangedPull => Player != null && RangedPulls.TryGetValue(JobAbbreviation, out var id) && Unlocked(id);
+
+    public static float RangedPullReach => RangedPulls.TryGetValue(JobAbbreviation, out var id) && id == 24386 ? 25f : 20f;
+
+    public static bool CanRangedPull(IGameObject target)
+    {
+        var player = Player;
+        return player != null && RangedPulls.TryGetValue(JobAbbreviation, out var id) && Unlocked(id)
+               && Vector3.Distance(player.Position, target.Position) - target.HitboxRadius <= (id == 24386 ? 25f : 20f);
+    }
+
+    private static readonly Dictionary<uint, bool> unlockedActions = new();
+
+    /// <summary>
+    /// Piercing Talon, Shield Lob, Tomahawk... come with the level-15 class quest (their UnlockLink): without it
+    /// the game turns them down as "Not yet ready" every time.
+    /// </summary>
+    public static bool Unlocked(uint actionId)
+    {
+        if (unlockedActions.TryGetValue(actionId, out var known)) return known;
+        var row = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(actionId);
+        var link = row?.UnlockLink.RowId ?? 0;
+        var ok = link == 0 || UIState.Instance()->IsUnlockLinkUnlockedOrQuestCompleted(link);
+        unlockedActions[actionId] = ok;
+        if (!ok) Plugin.Log.Info("{Action} isn't unlocked on this character (its class quest): no ranged pulls, walking instead.", row?.Name.ExtractText() ?? actionId.ToString());
+        return ok;
+    }
+
+    private static readonly Dictionary<string, uint[]> actionIdsByName = new();
+
+    /// <summary>
+    /// A ground-targeted action by its English name (transformation moves like Heavenly Judge have no fixed id in
+    /// our code), at a spot. The first row of that name the game says is ready.
+    /// </summary>
+    public static bool UseActionAt(string name, Vector3 at, out uint status)
+    {
+        status = uint.MaxValue;
+        if (!actionIdsByName.TryGetValue(name, out var ids))
+        {
+            // English rows: on a Japanese client the localized names never matched "Heavenly Judge".
+            ids = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>(Dalamud.Game.ClientLanguage.English)
+                .Where(r => r.Name.ExtractText().Equals(name, StringComparison.OrdinalIgnoreCase))
+                .Select(r => r.RowId).ToArray();
+            actionIdsByName[name] = ids;
+            Plugin.Log.Debug("{Name}: action ids {Ids}", name, string.Join(",", ids));
+        }
+        var am = ActionManager.Instance();
+        if (am == null) return false;
+        foreach (var id in ids)
+        {
+            status = am->GetActionStatus(ActionType.Action, id);
+            if (status != 0) continue;
+            return am->UseActionLocation(ActionType.Action, id, 0xE0000000, &at);
+        }
+        return false;
+    }
+
+    /// <summary>Physical ranged jobs' first shot (the game upgrades it: Heated Split Shot, Burst Shot…).</summary>
+    private static readonly Dictionary<string, uint> FirstShots = new()
+    {
+        ["MCH"] = 2866, ["BRD"] = 97, ["ARC"] = 97, ["DNC"] = 15989,
+    };
+
+    /// <summary>
+    /// Opens on the target with the job's ranged pull or, for physical ranged jobs, its first shot: for VBM standing
+    /// still in front of a monster out of a fight (a pre-pull buff refused, status 581, over and over).
+    /// </summary>
+    public static bool FirstStrike(IGameObject target, out uint status)
+    {
+        if (RangedPull(target, out status)) return true;
+        var player = Player;
+        if (player == null || !FirstShots.TryGetValue(JobAbbreviation, out var id)) return false;
+        if (Vector3.Distance(player.Position, target.Position) - target.HitboxRadius > 25f) return false;
+        var am = ActionManager.Instance();
+        if (am == null) return false;
+        id = am->GetAdjustedActionId(id);
+        status = am->GetActionStatus(ActionType.Action, id, target.GameObjectId);
+        if (status is not (0 or 582 or 572)) return false;
+        return am->UseAction(ActionType.Action, id, target.GameObjectId);
+    }
+
+    public static bool RangedPull(IGameObject target, out uint status)
+    {
+        status = uint.MaxValue;
+        if (!CanRangedPull(target) || !RangedPulls.TryGetValue(JobAbbreviation, out var id)) return false;
+        var am = ActionManager.Instance();
+        if (am == null) return false;
+        status = am->GetActionStatus(ActionType.Action, id, target.GameObjectId);
+        // 582 "Not yet ready." / 572 "Cannot use yet.": the global cooldown is still rolling: the game queues the
+        // action for when it ends. Range, sight and the rest: no.
+        if (status is not (0 or 582 or 572)) return false;
+        return am->UseAction(ActionType.Action, id, target.GameObjectId);
+    }
+
+    /// <summary>Sprint (action 3), out of combat, when it's off cooldown and not already running.</summary>
+    public static bool Sprint()
+    {
+        var am = ActionManager.Instance();
+        if (am == null || InCombat || HasStatus(Ids.Sprinting)) return false;
+        if (am->GetActionStatus(ActionType.Action, 3) != 0) return false;
+        return am->UseAction(ActionType.Action, 3);
+    }
+
+    /// <summary>
+    /// Statuses that leave the character unable to fight properly, by English name (so it works
+    /// whatever the client language). Everything else (poison, vulnerability, damage down, slow,
+    /// heavy, blind...) is short or mild enough to fight through.
+    /// </summary>
+    private static readonly string[] Crippling = ["Pacification", "Amnesia", "Toad", "Odder", "Owlet", "Imp", "Frog"];
+
+    /// <summary>
+    /// The first crippling status on the player that runs out within <paramref name="maxSeconds"/>
+    /// (name, seconds left). Silence only counts for casters and healers.
+    /// </summary>
+    public static (string Name, float Left, uint Id)? ShortDebuff(float maxSeconds)
+    {
+        var p = Player;
+        if (p == null) return null;
+        var english = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English);
+        var spells = Role is "Caster" or "Healer";
+        foreach (var s in p.StatusList)
+        {
+            if (s.StatusId == 0 || s.RemainingTime <= 0 || s.RemainingTime > maxSeconds) continue;
+            var name = english.GetRowOrDefault(s.StatusId)?.Name.ExtractText() ?? string.Empty;
+            var crippling = Crippling.Any(c => string.Equals(c, name, StringComparison.OrdinalIgnoreCase))
+                            || (spells && string.Equals(name, "Silence", StringComparison.OrdinalIgnoreCase));
+            if (!crippling) continue;
+            var shown = s.GameData.ValueNullable?.Name.ExtractText() ?? name;
+            return (shown, s.RemainingTime, s.StatusId);
+        }
+        return null;
+    }
+
+    /// <summary>The game's status code for using an item now (0 = usable).</summary>
+    public static uint ItemStatus(uint itemId)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return uint.MaxValue;
+        var hq = InventoryManager.Instance()->GetInventoryItemCount(itemId, true) > 0;
+        return am->GetActionStatus(ActionType.Item, hq ? itemId + 1_000_000 : itemId);
+    }
+
+    /// <summary>Seconds until an item's recast is over (0 when ready).</summary>
+    public static float ItemRecastLeft(uint itemId)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return 0f;
+        var hq = InventoryManager.Instance()->GetInventoryItemCount(itemId, true) > 0;
+        var id = hq ? itemId + 1_000_000 : itemId;
+        // Items keep their recast in a recast group (58, the potions'): the per-action elapsed time read 0 every time
+        // ("ready in 15s" while ready), the group's own detail doesn't.
+        var group = am->GetRecastGroup((int)ActionType.Item, id);
+        var detail = group >= 0 ? am->GetRecastGroupDetail(group) : null;
+        if (detail == null || !detail->IsActive) return 0f;
+        return Math.Max(0f, detail->Total - detail->Elapsed);
+    }
+
+    /// <summary>
+    /// The item's recast started in the last second: the game took it. Used during an animation lock, it's queued, the call
+    /// answers false and the status reads 582 right after: without this check, most potions drunk were logged as refused.
+    /// </summary>
+    public static bool ItemJustUsed(uint itemId)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return false;
+        var hq = InventoryManager.Instance()->GetInventoryItemCount(itemId, true) > 0;
+        var id = hq ? itemId + 1_000_000 : itemId;
+        var group = am->GetRecastGroup((int)ActionType.Item, id);
+        var detail = group >= 0 ? am->GetRecastGroupDetail(group) : null;
+        return detail != null && detail->IsActive && detail->Elapsed < 1f;
+    }
+
+    /// <summary>The potions' recast group, for the log: "group N, X of Y s".</summary>
+    public static string ItemRecastInfo(uint itemId)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return "no action manager";
+        var hq = InventoryManager.Instance()->GetInventoryItemCount(itemId, true) > 0;
+        var id = hq ? itemId + 1_000_000 : itemId;
+        var group = am->GetRecastGroup((int)ActionType.Item, id);
+        var detail = group >= 0 ? am->GetRecastGroupDetail(group) : null;
+        return detail == null ? $"group {group}" : $"group {group}, {(detail->IsActive ? $"{detail->Elapsed:F0} of {detail->Total:F0}s" : "idle")}, animation lock {am->AnimationLock:F1}s";
+    }
+
+    /// <summary>
+    /// Uses an item the way right-click > Use does (sacks, coffers and other "open me" items, which
+    /// the action manager turns down even with a clean status).
+    /// </summary>
+    public static bool UseInventoryItem(uint itemId)
+    {
+        var agent = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentInventoryContext.Instance();
+        if (agent == null) return false;
+        agent->UseItem(itemId);
+        return true;
+    }
+
+    public static bool UseItem(uint itemId)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return false;
+        var hq = InventoryManager.Instance()->GetInventoryItemCount(itemId, true) > 0;
+        var id = hq ? itemId + 1_000_000 : itemId;
+        if (am->GetActionStatus(ActionType.Item, id) != 0) return false;
+        return am->UseAction(ActionType.Item, id, 0xE0000000, 65535);
+    }
+
+    public static string JobAbbreviation
+    {
+        get
+        {
+            var p = Player;
+            return p == null ? "?" : p.ClassJob.Value.Abbreviation.ExtractText();
+        }
+    }
+
+    public static uint JobId => Player?.ClassJob.RowId ?? 0;
+
+    /// <summary>Tank, Healer, Melee, Ranged or Caster, from the ClassJob sheet.</summary>
+    public static string Role
+    {
+        get
+        {
+            var p = Player;
+            if (p == null) return "Unknown";
+            var cj = p.ClassJob.Value;
+            return cj.Role switch
+            {
+                1 => "Tank",
+                4 => "Healer",
+                2 => "Melee",
+                3 => cj.ClassJobCategory.RowId == 31 || cj.PrimaryStat == 4 ? "Caster" : "Ranged",
+                _ => "Unknown",
+            };
+        }
+    }
+
+    public static bool IsCombatJob
+    {
+        get
+        {
+            var p = Player;
+            if (p == null) return false;
+            var cj = p.ClassJob.Value;
+            return cj.Role is 1 or 2 or 3 or 4;
+        }
+    }
+
+    public static TimeSpan Since(DateTime t) => DateTime.UtcNow - t;
+}

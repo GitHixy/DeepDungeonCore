@@ -1,0 +1,100 @@
+using System;
+using System.Numerics;
+using System.Collections.Generic;
+using System.Linq;
+using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
+
+namespace AutoPalace.Game;
+
+/// <summary>
+/// The game's own collision, ray by ray: how far the walls are around the character. vnavmesh's mesh is built with a
+/// margin, but the waypoints we hand it (a step back, a point off to the side, the way round a trap circle) are ours,
+/// and some of them sat inside a wall or a pillar: the character ran into it for minutes.
+/// </summary>
+public static class Walls
+{
+    /// <summary>Rays start this high above the feet: under it the floor's own bumps count as walls.</summary>
+    private const float Chest = 1.2f;
+
+    /// <summary>Distance to the first wall from <paramref name="from"/> towards <paramref name="dir"/> (flat), up to <paramref name="max"/>.</summary>
+    public static float Clearance(Vector3 from, Vector3 dir, float max)
+    {
+        dir.Y = 0;
+        if (dir.LengthSquared() < 1e-6f) return max;
+        dir = Vector3.Normalize(dir);
+        try
+        {
+            var origin = from + new Vector3(0, Chest, 0);
+            if (BGCollisionModule.RaycastMaterialFilter(origin, dir, out var hit, max))
+            {
+                var d = hit.Point - origin;
+                d.Y = 0;
+                return Math.Min(max, d.Length());
+            }
+        }
+        catch
+        {
+            // No collision data (loading screen): nothing known, nothing blocked.
+        }
+        return max;
+    }
+
+    /// <summary>
+    /// Like <see cref="Clearance"/>, but a sphere swept along the way instead of a thin ray: it also catches the
+    /// edge of a pillar or a door frame the ray slips past while the character's body doesn't. Falls back to the ray.
+    /// </summary>
+    public static float SweepClearance(Vector3 from, Vector3 dir, float max)
+    {
+        dir.Y = 0;
+        if (dir.LengthSquared() < 1e-6f) return max;
+        dir = Vector3.Normalize(dir);
+        try
+        {
+            var origin = from + new Vector3(0, Chest, 0);
+            if (BGCollisionModule.SweepSphereMaterialFilter(origin, dir, out var hit, max))
+            {
+                var d = hit.Point - origin;
+                d.Y = 0;
+                return Math.Min(max, d.Length());
+            }
+            return max;
+        }
+        catch
+        {
+            return Clearance(from, dir, max);
+        }
+    }
+
+    /// <summary>The tighter of the ray and the sweep.</summary>
+    public static float BodyClearance(Vector3 from, Vector3 dir, float max) => Math.Min(Clearance(from, dir, max), SweepClearance(from, dir, max));
+
+    /// <summary>
+    /// Sixteen rays around <paramref name="from"/>, best first: the room in each direction (up to <paramref name="max"/>),
+    /// plus a bonus for pointing the way of <paramref name="prefer"/>.
+    /// </summary>
+    public static List<(Vector3 Dir, float Room)> Around(Vector3 from, Vector3? prefer, float max)
+    {
+        var want = prefer is { } p && new Vector2(p.X, p.Z).LengthSquared() > 1e-6f ? Vector3.Normalize(new Vector3(p.X, 0, p.Z)) : Vector3.Zero;
+        var list = new List<(Vector3 Dir, float Room, float Score)>(16);
+        for (var i = 0; i < 16; i++)
+        {
+            var a = i * MathF.PI / 8f;
+            var dir = new Vector3(MathF.Sin(a), 0, MathF.Cos(a));
+            var room = Clearance(from, dir, max);
+            list.Add((dir, room, room + 3f * Vector3.Dot(dir, want)));
+        }
+        return list.OrderByDescending(x => x.Score).Select(x => (x.Dir, x.Room)).ToList();
+    }
+
+    /// <summary>The most open direction (see <see cref="Around"/>).</summary>
+    public static (Vector3 Dir, float Room) Openest(Vector3 from, Vector3? prefer, float max) => Around(from, prefer, max)[0];
+
+    /// <summary>A straight walk from <paramref name="from"/> to <paramref name="to"/> hits no wall (with <paramref name="margin"/> to spare).</summary>
+    public static bool Clear(Vector3 from, Vector3 to, float margin = 0.6f)
+    {
+        var d = to - from;
+        d.Y = 0;
+        var len = d.Length();
+        return len < 0.1f || BodyClearance(from, d, len + margin) >= len + margin - 0.01f;
+    }
+}

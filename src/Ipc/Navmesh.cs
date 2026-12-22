@@ -1,0 +1,102 @@
+using System;
+using System.Collections.Generic;
+using System.Numerics;
+using System.Threading.Tasks;
+using Dalamud.Plugin.Ipc;
+
+namespace AutoPalace.Ipc;
+
+/// <summary>vnavmesh: walking to a point, used outside the Palace and in boss arenas.</summary>
+public sealed class Navmesh
+{
+    private readonly ICallGateSubscriber<bool> isReady;
+    private readonly ICallGateSubscriber<float> buildProgress;
+    private readonly ICallGateSubscriber<Vector3, bool, bool> pathfindAndMoveTo;
+    private readonly ICallGateSubscriber<bool> pathfindInProgress;
+    private readonly ICallGateSubscriber<bool> pathIsRunning;
+    private readonly ICallGateSubscriber<object> pathStop;
+    private readonly ICallGateSubscriber<Vector3, Vector3, bool, Task<List<Vector3>>> pathfind;
+    private readonly ICallGateSubscriber<Vector3, Vector3, bool, Vector3, float, Task<List<Vector3>>> pathfindAvoid;
+    private readonly ICallGateSubscriber<List<Vector3>, bool, object> pathMoveTo;
+
+    private readonly ICallGateSubscriber<Vector3, float, float, Vector3?> nearestPoint;
+
+    public Navmesh()
+    {
+        var pi = Plugin.PluginInterface;
+        isReady = pi.GetIpcSubscriber<bool>("vnavmesh.Nav.IsReady");
+        buildProgress = pi.GetIpcSubscriber<float>("vnavmesh.Nav.BuildProgress");
+        pathfindAndMoveTo = pi.GetIpcSubscriber<Vector3, bool, bool>("vnavmesh.SimpleMove.PathfindAndMoveTo");
+        pathfindInProgress = pi.GetIpcSubscriber<bool>("vnavmesh.SimpleMove.PathfindInProgress");
+        pathIsRunning = pi.GetIpcSubscriber<bool>("vnavmesh.Path.IsRunning");
+        pathStop = pi.GetIpcSubscriber<object>("vnavmesh.Path.Stop");
+        pathfind = pi.GetIpcSubscriber<Vector3, Vector3, bool, Task<List<Vector3>>>("vnavmesh.Nav.Pathfind");
+        pathfindAvoid = pi.GetIpcSubscriber<Vector3, Vector3, bool, Vector3, float, Task<List<Vector3>>>("vnavmesh.Nav.PathfindAvoid");
+        pathMoveTo = pi.GetIpcSubscriber<List<Vector3>, bool, object>("vnavmesh.Path.MoveTo");
+        nearestPoint = pi.GetIpcSubscriber<Vector3, float, float, Vector3?>("vnavmesh.Query.Mesh.NearestPoint");
+    }
+
+    public bool Available => Try(() => isReady.InvokeFunc(), false, quiet: true) || Try(() => { buildProgress.InvokeFunc(); return true; }, false, quiet: true);
+
+    public bool IsReady => Try(() => isReady.InvokeFunc(), false);
+
+    public float BuildProgress => Try(() => buildProgress.InvokeFunc(), -1f);
+
+    /// <summary>True while a path is being computed or followed.</summary>
+    public bool Busy => Try(() => pathfindInProgress.InvokeFunc() || pathIsRunning.InvokeFunc(), false);
+
+    public bool MoveTo(Vector3 destination)
+    {
+        Plugin.Log.Debug("vnavmesh: move to {X:F1}, {Y:F1}, {Z:F1}", destination.X, destination.Y, destination.Z);
+        return Try(() => pathfindAndMoveTo.InvokeFunc(destination, false), false);
+    }
+
+    /// <summary>Computes a path without walking it (optionally around one circle). Null if vnavmesh refused.</summary>
+    public Task<List<Vector3>>? Pathfind(Vector3 from, Vector3 to, Vector3? avoid = null, float avoidRadius = 0)
+        => Try(() => avoid is { } a
+            ? pathfindAvoid.InvokeFunc(from, to, false, a, avoidRadius)
+            : pathfind.InvokeFunc(from, to, false), null);
+
+    /// <summary>Walks a list of waypoints as given.</summary>
+    public bool Follow(List<Vector3> waypoints)
+    {
+        Plugin.Log.Debug("vnavmesh: following {Count} waypoints", waypoints.Count);
+        return Try(() => { pathMoveTo.InvokeAction(waypoints, false); return true; }, false);
+    }
+
+    /// <summary>
+    /// The spot is walkable: the navmesh has a point within 1.5y of it (not inside a wall or over a drop).
+    /// Unknown (no answer from vnavmesh) counts as walkable, the walk itself will tell.
+    /// </summary>
+    public bool OnMesh(Vector3 spot)
+    {
+        try
+        {
+            var p = nearestPoint.InvokeFunc(spot, 1.5f, 3f);
+            if (p is not { } q) return false;
+            var d = q - spot;
+            d.Y = 0;
+            return d.Length() < 1.5f;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    public void Stop() => Try(() => { pathStop.InvokeAction(); return true; }, false);
+
+    private static T Try<T>(Func<T> f, T fallback, bool quiet = false)
+    {
+        try
+        {
+            return f();
+        }
+        catch (Exception ex)
+        {
+            if (!quiet)
+                Plugin.Log.Debug("vnavmesh IPC failed: {Message}", ex.Message);
+            return fallback;
+        }
+    }
+}

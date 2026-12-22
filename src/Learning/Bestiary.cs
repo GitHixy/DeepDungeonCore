@@ -1,0 +1,273 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using System.Linq;
+using System.Net;
+using System.Net.Http;
+using System.Text.RegularExpressions;
+using System.Threading.Tasks;
+using Newtonsoft.Json.Linq;
+
+namespace AutoPalace.Learning;
+
+/// <summary>One of a monster's moves, as the community wrote it down.</summary>
+public sealed class BeastAbility
+{
+    public uint ActionId { get; init; }
+    public string Potency { get; init; } = string.Empty;
+    /// <summary>"70% of max HP" and the like as a share (0.7); 0 when it's a plain potency.</summary>
+    public double MaxHpShare { get; init; }
+    public bool Interruptible { get; init; }
+    /// <summary>"used 37 seconds after pull": an enrage on a timer.</summary>
+    public int AfterPullSeconds { get; init; }
+    public string Note { get; init; } = string.Empty;
+    /// <summary>The community's warning tag: directional, gaze, pointblank, donut, explosion, movement, idle...</summary>
+    public string Warning { get; init; } = string.Empty;
+    /// <summary>"untelegraphed conal AoE - don't stand in front": a move to dodge by getting behind the caster.</summary>
+    public bool Directional => Warning.Equals("directional", StringComparison.OrdinalIgnoreCase);
+    public bool Gaze => Warning.Equals("gaze", StringComparison.OrdinalIgnoreCase);
+    /// <summary>An AoE around the caster to get out of ("get away", "get OUT", Tremblor after the draw-in).</summary>
+    public bool GetOut => Warning.Equals("pointblank", StringComparison.OrdinalIgnoreCase)
+                          || (Warning.Equals("explosion", StringComparison.OrdinalIgnoreCase) && Note.Contains("pointblank", StringComparison.OrdinalIgnoreCase))
+                          // No warning tag, only the note: the Palace Centaur's "telegraphed pointblank AoE" (floors 26-29).
+                          || (Warning.Length == 0 && Note.Contains("pointblank", StringComparison.OrdinalIgnoreCase));
+    /// <summary>A donut: the safe spot is right next to the caster.</summary>
+    public bool GetIn => Warning.Equals("donut", StringComparison.OrdinalIgnoreCase);
+    /// <summary>"huge" or "large" in the note: a wider escape.</summary>
+    public bool Huge => Note.Contains("huge", StringComparison.OrdinalIgnoreCase) || Note.Contains("large", StringComparison.OrdinalIgnoreCase);
+}
+
+/// <summary>What the community knows about one monster of the Palace, before we ever meet it.</summary>
+public sealed class Beast
+{
+    public uint NameId { get; init; }
+    public int StartFloor { get; init; }
+    public int EndFloor { get; init; }
+    /// <summary>Sight, Sound or Proximity.</summary>
+    public string Aggro { get; set; } = string.Empty;
+    public bool Patrol { get; set; }
+    /// <summary>NecroLens: 0 normal, 1 dangerous, 2 lethal.</summary>
+    public int Danger { get; set; }
+    public bool Stun { get; init; }
+    public bool Sleep { get; init; }
+    public bool Bind { get; init; }
+    public bool Heavy { get; init; }
+    public bool Slow { get; init; }
+    public bool WitchingImmune { get; set; }
+    public List<BeastAbility> Abilities { get; init; } = [];
+    public string Note { get; set; } = string.Empty;
+
+    /// <summary>Worth playing safe around on sight: flagged by NecroLens, a big %-of-HP move, or an enrage.</summary>
+    public bool Dangerous => Danger >= 1
+                             || Abilities.Any(a => a.MaxHpShare >= 0.5 || a.Note.Contains("enrage", StringComparison.OrdinalIgnoreCase));
+}
+
+/// <summary>
+/// Community data about every Palace monster, so the bot doesn't have to die to learn what it does:
+/// <list type="bullet">
+/// <item>NecroLens (MIT, Jukkales), bundled: aggro type, patrols, danger level.</item>
+/// <item>OfDungeonsDeep (notnite; data from the Deep Dungeon Compendium and Maygi's handbook),
+/// fetched from its repository at start and kept a week: floors, vulnerabilities (stun, sleep...),
+/// abilities with potency and notes ("can be interrupted", "used 37 seconds after pull").</item>
+/// </list>
+/// Keyed by BNpcName (the NameId), like both sources. What the brain learns itself still comes first.
+/// </summary>
+public static class Bestiary
+{
+    private const string EnemiesUrl = "https://raw.githubusercontent.com/notnite/OfDungeonsDeep/main/Data/enemies.json";
+    private const string NotesUrl = "https://raw.githubusercontent.com/notnite/OfDungeonsDeep/main/OfDungeonsDeep/Strings.resx";
+    private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(30) };
+
+    private static readonly object Gate = new();
+    private static Dictionary<uint, List<Beast>> beasts = new();
+    private static Dictionary<uint, BeastAbility> abilities = new();
+    private static Dictionary<uint, (int Danger, bool Patrol, int Aggro)> necro = new();
+
+    public static int Count { get { lock (Gate) return beasts.Count; } }
+    public static string Status { get; private set; } = "not loaded";
+
+    public static void Load(string configDirectory)
+    {
+        LoadNecroLens();
+        var dir = Path.Combine(configDirectory, "bestiary");
+        Directory.CreateDirectory(dir);
+        var enemies = Path.Combine(dir, "enemies.json");
+        var notes = Path.Combine(dir, "Strings.resx");
+        TryBuild(enemies, notes);
+        // A week old or missing: fetch it again in the background, then rebuild.
+        var stale = !File.Exists(enemies) || DateTime.UtcNow - File.GetLastWriteTimeUtc(enemies) > TimeSpan.FromDays(7);
+        if (stale)
+            Task.Run(async () =>
+            {
+                try
+                {
+                    var e = await Http.GetStringAsync(EnemiesUrl);
+                    var n = await Http.GetStringAsync(NotesUrl);
+                    JObject.Parse(e); // only keep it if it parses
+                    await File.WriteAllTextAsync(enemies, e);
+                    await File.WriteAllTextAsync(notes, n);
+                    TryBuild(enemies, notes);
+                }
+                catch (Exception ex)
+                {
+                    Plugin.Log.Warning(ex, "Bestiary: couldn't fetch the OfDungeonsDeep data, using what's on disk");
+                }
+            });
+    }
+
+    private static void LoadNecroLens()
+    {
+        try
+        {
+            using var s = typeof(Bestiary).Assembly.GetManifestResourceStream("AutoPalace.necrolens-mobs.json");
+            if (s == null) return;
+            using var r = new StreamReader(s);
+            var map = new Dictionary<uint, (int, bool, int)>();
+            foreach (var m in JArray.Parse(r.ReadToEnd()))
+                map[(uint)m["Id"]!] = ((int?)m["DangerLevel"] ?? 0, (bool?)m["Patrol"] ?? false, (int?)m["AggroType"] ?? 0);
+            lock (Gate) necro = map;
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Warning(ex, "Bestiary: couldn't read the NecroLens data");
+        }
+    }
+
+    private static void TryBuild(string enemiesPath, string notesPath)
+    {
+        try
+        {
+            var notes = File.Exists(notesPath) ? ReadNotes(File.ReadAllText(notesPath)) : new Dictionary<string, string>();
+            var byName = new Dictionary<uint, List<Beast>>();
+            var byAction = new Dictionary<uint, BeastAbility>();
+            if (File.Exists(enemiesPath))
+            {
+                var root = JObject.Parse(File.ReadAllText(enemiesPath));
+                if (root["PalaceOfTheDead"] is JObject potd)
+                {
+                    foreach (var (set, list) in potd)
+                    {
+                        foreach (var m in list!.Children<JObject>())
+                        {
+                            var id = (uint?)m["Id"] ?? 0;
+                            if (id == 0) continue;
+                            var v = m["Vulnerabilities"] as JObject;
+                            var abl = new List<BeastAbility>();
+                            foreach (var a in (m["Abilities"] as JArray) ?? [])
+                            {
+                                var aid = (uint?)a["Id"] ?? 0;
+                                if (aid == 0) continue;
+                                var potency = (string?)a["Potency"] ?? string.Empty;
+                                var note = notes.GetValueOrDefault($"AbilityNote_PalaceOfTheDead_{set}_{id}_{aid}", string.Empty);
+                                var warning = notes.GetValueOrDefault($"AbilityWarning_PalaceOfTheDead_{set}_{id}_{aid}", string.Empty);
+                                var ability = new BeastAbility
+                                {
+                                    ActionId = aid,
+                                    Potency = potency,
+                                    MaxHpShare = ShareOfMaxHp(potency),
+                                    Interruptible = note.Contains("can be interrupted", StringComparison.OrdinalIgnoreCase),
+                                    AfterPullSeconds = AfterPull(note),
+                                    Note = note,
+                                    Warning = warning,
+                                };
+                                abl.Add(ability);
+                                // The same move on several monsters: keep the worst reading.
+                                if (!byAction.TryGetValue(aid, out var had) || ability.MaxHpShare > had.MaxHpShare || (ability.Interruptible && !had.Interruptible) || (ability.Warning.Length > 0 && had.Warning.Length == 0))
+                                    byAction[aid] = ability;
+                            }
+                            var enemyNote = notes.GetValueOrDefault($"EnemyNote_PalaceOfTheDead_{set}_{id}", string.Empty);
+                            var beast = new Beast
+                            {
+                                NameId = id,
+                                StartFloor = (int?)m["StartFloor"] ?? 0,
+                                EndFloor = (int?)m["EndFloor"] ?? 0,
+                                Aggro = (string?)m["Aggro"] ?? string.Empty,
+                                Stun = (bool?)v?["Stun"] ?? false,
+                                Sleep = (bool?)v?["Sleep"] ?? false,
+                                Bind = (bool?)v?["Bind"] ?? false,
+                                Heavy = (bool?)v?["Heavy"] ?? false,
+                                Slow = (bool?)v?["Slow"] ?? false,
+                                WitchingImmune = enemyNote.Contains("Immune to transfiguration", StringComparison.OrdinalIgnoreCase),
+                                Abilities = abl,
+                                Note = enemyNote,
+                            };
+                            if (!byName.TryGetValue(id, out var l)) byName[id] = l = [];
+                            l.Add(beast);
+                        }
+                    }
+                }
+            }
+            lock (Gate)
+            {
+                // NecroLens on top: danger, patrols; it also covers monsters OfDungeonsDeep doesn't.
+                foreach (var (id, (danger, patrol, aggro)) in necro)
+                {
+                    if (!byName.TryGetValue(id, out var l))
+                    {
+                        byName[id] = [new Beast { NameId = id, Danger = danger, Patrol = patrol, Aggro = AggroName(aggro) }];
+                        continue;
+                    }
+                    foreach (var b in l)
+                    {
+                        b.Danger = danger;
+                        b.Patrol = patrol;
+                        if (b.Aggro.Length == 0) b.Aggro = AggroName(aggro);
+                    }
+                }
+                beasts = byName;
+                abilities = byAction;
+            }
+            var dangerous = byName.Values.SelectMany(l => l).Count(b => b.Dangerous && b.StartFloor > 0);
+            Status = $"{byName.Count} monsters, {byAction.Count} moves ({byAction.Values.Count(a => a.Interruptible)} interruptible), {dangerous} dangerous";
+            Plugin.Log.Info("Bestiary: {Status}", Status);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Warning(ex, "Bestiary: couldn't build it");
+        }
+    }
+
+    private static string AggroName(int aggro) => aggro switch { 0 => "Sight", 1 => "Sound", 2 => "Proximity", _ => string.Empty };
+
+    private static Dictionary<string, string> ReadNotes(string resx)
+    {
+        var map = new Dictionary<string, string>();
+        foreach (Match m in Regex.Matches(resx, "<data name=\"([^\"]+_PalaceOfTheDead_[^\"]+)\"[^>]*>\\s*<value>(.*?)</value>", RegexOptions.Singleline))
+            map[m.Groups[1].Value] = WebUtility.HtmlDecode(m.Groups[2].Value).Trim();
+        return map;
+    }
+
+    private static double ShareOfMaxHp(string potency)
+    {
+        var m = Regex.Match(potency, @"(\d+(?:\.\d+)?)\s*%\s*of\s*(?:max(?:imum)?\s*)?HP", RegexOptions.IgnoreCase);
+        return m.Success ? Math.Clamp(double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) / 100, 0, 1) : 0;
+    }
+
+    private static int AfterPull(string note)
+    {
+        var m = Regex.Match(note, @"(\d+)\s*seconds?\s*after\s*pull", RegexOptions.IgnoreCase);
+        return m.Success ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
+    }
+
+    /// <summary>The entry for this monster on this floor (the closest set when floors don't match).</summary>
+    public static Beast? Get(uint nameId, int floor)
+    {
+        lock (Gate)
+        {
+            if (!beasts.TryGetValue(nameId, out var l) || l.Count == 0) return null;
+            return l.FirstOrDefault(b => floor >= b.StartFloor && floor <= b.EndFloor)
+                   ?? l.OrderBy(b => b.StartFloor == 0 ? int.MaxValue : Math.Abs(b.StartFloor - floor)).First();
+        }
+    }
+
+    public static bool IsDangerous(uint nameId, int floor) => Get(nameId, floor)?.Dangerous ?? false;
+
+    public static BeastAbility? Ability(uint actionId)
+    {
+        lock (Gate) return abilities.GetValueOrDefault(actionId);
+    }
+
+    /// <summary>Share of max HP a move takes by the book ("70% of max HP"), 0 when unknown.</summary>
+    public static double ExpectedShare(uint actionId) => Ability(actionId)?.MaxHpShare ?? 0;
+}
