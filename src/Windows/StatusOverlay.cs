@@ -1,0 +1,637 @@
+using AutoPalace.Dungeons;
+using System.Collections.Generic;
+using System;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Engine;
+using AutoPalace.Game;
+using AutoPalace.Learning;
+using AutoPalace.UI;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+
+namespace AutoPalace.Windows;
+
+/// <summary>
+/// A compact card shown while a run is going: the fixed badges, the set clock, the Cairn, the stats, the pomanders,
+/// NOW and the badges that come and go, BUFFS, DANGER, LEARNING (how this way of playing has gone here, what the brain
+/// changed lately) and the footer (plan, buttons). Every line is clipped
+/// to the card's width, so nothing spills.
+/// </summary>
+public sealed class StatusOverlay
+{
+    private const float Width = 380f;
+
+    private static readonly (Pomander P, string Name, FontAwesomeIcon Icon, Func<Vector4> Color, string What)[] Pomanders =
+    [
+        // Two rows of eight, by theme: what keeps us alive, what hits harder, the floor, the loot and the next floor.
+        (Pomander.Steel, "Steel", FontAwesomeIcon.ShieldAlt, () => Theme.Crystal, "less damage taken"),
+        (Pomander.Raising, "Raising", FontAwesomeIcon.Ankh, () => Theme.Good, "back up after a KO"),
+        (Pomander.Witching, "Witching", FontAwesomeIcon.HatWizard, () => Theme.Crystal, "turns monsters into frogs and imps"),
+        (Pomander.Purity, "Purity", FontAwesomeIcon.Tint, () => Theme.Crystal, "cures Pox"),
+        (Pomander.Strength, "Strength", FontAwesomeIcon.FistRaised, () => Theme.Gold, "more damage dealt"),
+        (Pomander.Rage, "Rage", FontAwesomeIcon.Dragon, () => Theme.Bad, "manticore form"),
+        (Pomander.Lust, "Lust", FontAwesomeIcon.Heart, () => Theme.Bad, "succubus form"),
+        (Pomander.Resolution, "Resolution", FontAwesomeIcon.Crown, () => Theme.Bad, "kuribu form"),
+        (Pomander.Safety, "Safety", FontAwesomeIcon.Broom, () => Theme.Good, "disarms the floor's traps"),
+        (Pomander.Sight, "Sight", FontAwesomeIcon.Eye, () => Theme.Good, "shows the traps and the map"),
+        (Pomander.Serenity, "Serenity", FontAwesomeIcon.Dove, () => Theme.Good, "removes enchantments"),
+        (Pomander.Intuition, "Intuition", FontAwesomeIcon.Search, () => Theme.Good, "shows an Accursed Hoard"),
+        (Pomander.Affluence, "Affluence", FontAwesomeIcon.Coins, () => Theme.GoldBright, "more coffers next floor"),
+        (Pomander.Fortune, "Fortune", FontAwesomeIcon.Gift, () => Theme.GoldBright, "coffers from kills"),
+        (Pomander.Flight, "Flight", FontAwesomeIcon.Feather, () => Theme.CrystalBright, "fewer monsters next floor"),
+        (Pomander.Alteration, "Alteration", FontAwesomeIcon.ExchangeAlt, () => Theme.CrystalBright, "turns monsters into mimics or worse"),
+    ];
+
+    private static readonly System.Collections.Generic.Dictionary<Pomander, (int Count, DateTime At, bool Gained)> pomSeen = [];
+    private const double PomFlashSeconds = 2.5;
+
+    /// <summary>How bright a card's flash is (1 when the count just changed, fading to 0), and whether it went up.</summary>
+    private static (float Flash, bool Gained) PomFlash(Pomander pom, int count, bool inPalace)
+    {
+        var now = DateTime.UtcNow;
+        // Outside the Palace the counts read 0: forget them, so going in doesn't light every card.
+        if (!inPalace) { pomSeen.Remove(pom); return (0f, false); }
+        if (!pomSeen.TryGetValue(pom, out var seen)) { pomSeen[pom] = (count, DateTime.MinValue, false); return (0f, false); }
+        if (count != seen.Count) pomSeen[pom] = seen = (count, now, count > seen.Count);
+        var age = (now - seen.At).TotalSeconds;
+        if (age >= PomFlashSeconds) return (0f, seen.Gained);
+        // A quick double pulse, then the fade.
+        var fade = (float)(1 - age / PomFlashSeconds);
+        var pulse = 0.75f + 0.25f * MathF.Cos((float)age * 9f);
+        return (fade * pulse, seen.Gained);
+    }
+
+    /// <summary>Names that fit a card an eighth of the overlay wide.</summary>
+    private static readonly System.Collections.Generic.Dictionary<Pomander, string> Short = new()
+    {
+        [Pomander.Raising] = "Raise", [Pomander.Witching] = "Witch", [Pomander.Strength] = "Str",
+        [Pomander.Resolution] = "Resol", [Pomander.Serenity] = "Seren", [Pomander.Intuition] = "Intuit",
+        [Pomander.Affluence] = "Afflu", [Pomander.Fortune] = "Fortn", [Pomander.Alteration] = "Alter",
+    };
+
+    private readonly Plugin plugin;
+    private float contentHeight = 320f;
+    /// <summary>
+    /// Room kept above the buttons, so the overlay doesn't jump as badges and timers come and go: it grows at once, and shrinks only after the content has stayed shorter for a while.
+    /// </summary>
+    private float bodyHeight;
+    private DateTime shorterSince = DateTime.MinValue;
+    private const double ShrinkAfterSeconds = 6;
+
+    public StatusOverlay(Plugin plugin)
+    {
+        this.plugin = plugin;
+    }
+
+    public void Draw()
+    {
+        var cfg = plugin.Configuration;
+        var runner = plugin.Runner;
+        if (!cfg.ShowOverlay || !runner.Running) return;
+        if (Plugin.ClientState.IsGPosing) return;
+
+        var flags = ImGuiWindowFlags.NoTitleBar | ImGuiWindowFlags.NoFocusOnAppearing
+                    | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoScrollbar | ImGuiWindowFlags.NoCollapse;
+        if (cfg.OverlayLocked) flags |= ImGuiWindowFlags.NoMove | ImGuiWindowFlags.NoResize;
+
+        using var theme = Theme.Push();
+        var vp = ImGui.GetMainViewport();
+        ImGui.SetNextWindowPos(new Vector2(vp.Pos.X + vp.Size.X * 0.5f, vp.Pos.Y + 70), ImGuiCond.FirstUseEver, new Vector2(0.5f, 0));
+        // Width: drag the edge (kept between 300 and 1000). Height follows the content (last frame's).
+        ImGui.SetNextWindowSize(new Vector2(Width, contentHeight), ImGuiCond.FirstUseEver);
+        ImGui.SetNextWindowSizeConstraints(new Vector2(300, contentHeight), new Vector2(1000, contentHeight));
+        ImGui.SetNextWindowBgAlpha(0.9f);
+        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(6, 3));
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(12, 10));
+        if (ImGui.Begin("AutoPalace status###AutoPalaceOverlayV4", flags))
+        {
+            // Top to bottom: the fixed badges, the set clock, the Cairn, the job and aetherpool, potions-hoard-floor
+            // time, the pomanders, NOW and the badges that come and go, the buffs, the dangerous moves, LEARNING.
+            Header(runner);
+            Theme.UpdateBanner(plugin.Updates.NewerVersion, compact: true);
+            if (runner.Snap.InPalace)
+            {
+                SetClock(runner);
+                CairnBar(runner);
+                Stats(runner);
+                PomanderPanel(runner);
+                Now(runner);
+                Buffs(runner);
+                Dangers(runner);
+            }
+            else Line(runner.Step, Theme.Text);
+            Learning(runner);
+            var body = ImGui.GetCursorPosY();
+            var now = DateTime.UtcNow;
+            if (body >= bodyHeight - 0.5f) { bodyHeight = body; shorterSince = DateTime.MinValue; }
+            else if (shorterSince == DateTime.MinValue) shorterSince = now;
+            else if ((now - shorterSince).TotalSeconds >= ShrinkAfterSeconds) { bodyHeight = body; shorterSince = DateTime.MinValue; }
+            var gap = bodyHeight - body - ImGui.GetStyle().ItemSpacing.Y;
+            if (gap > 0.5f) ImGui.Dummy(new Vector2(0, gap));
+            else if (bodyHeight > body) ImGui.SetCursorPosY(bodyHeight);
+            Footer(runner, cfg);
+            contentHeight = ImGui.GetCursorPosY() + ImGui.GetStyle().WindowPadding.Y;
+        }
+        ImGui.End();
+        ImGui.PopStyleVar(2);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private static float W => ImGui.GetContentRegionAvail().X;
+
+    /// <summary>One line of text, cut with an ellipsis at the card's edge.</summary>
+    private static void Line(string text, Vector4 color, float indent = 0)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        Theme.ClipText(dl, new Vector2(p.X + indent, p.Y), W - indent, text, Theme.U32(color));
+        ImGui.Dummy(new Vector2(W, ImGui.GetTextLineHeight()));
+    }
+
+    /// <summary>A caption on the left and a value on the right of the same line.</summary>
+    private static void Pair(string caption, string value, Vector4 valueColor)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        var vw = Math.Min(ImGui.CalcTextSize(value).X, W * 0.62f);
+        Theme.ClipText(dl, p, W - vw - 8, caption, Theme.U32(Theme.TextMuted));
+        Theme.ClipText(dl, new Vector2(p.X + W - vw, p.Y), vw, value, Theme.U32(valueColor));
+        ImGui.Dummy(new Vector2(W, ImGui.GetTextLineHeight()));
+    }
+
+    private static void Section(string title)
+    {
+        ImGui.Dummy(new Vector2(0, 3));
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        var ts = ImGui.CalcTextSize(title);
+        dl.AddText(p, Theme.U32(Theme.GoldDim), title);
+        var y = p.Y + ts.Y * 0.55f;
+        dl.AddLine(new Vector2(p.X + ts.X + 6, y), new Vector2(p.X + W, y), Theme.U32(Theme.LineSoft), 1f);
+        ImGui.Dummy(new Vector2(W, ts.Y));
+    }
+
+    // ------------------------------------------------------------------ blocks
+
+    private static void Header(Runner runner)
+    {
+        var (badge, color) = runner.Phase switch
+        {
+            Phase.Dead => ("KO", Theme.Bad),
+            Phase.Error => ("Error", Theme.Bad),
+            Phase.Boss => ("Boss", Theme.Warn),
+            _ => (runner.Phase.ToString(), Theme.Crystal),
+        };
+        var w = W;
+        Theme.Icon(FontAwesomeIcon.Dungeon, Theme.Gold);
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.Gold, Dungeon.Current.PluginName);
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.TextFaint, runner.Run?.Kind == RunKind.Title ? "title run" : runner.Run != null ? "practice" : string.Empty);
+
+        // Floor and phase as two badges on the right.
+        var floor = runner.Snap.InPalace ? $"Floor {runner.Floor}" : null;
+        // Do we know this floor? Left of the floor, always the same width so nothing moves.
+        var atlas = floor != null ? runner.AtlasBadge : null;
+        var atlasW = ImGui.CalcTextSize("Known x0000").X + 14;
+        var right = ImGui.CalcTextSize(badge).X + 14 + (floor != null ? ImGui.CalcTextSize(floor).X + 14 + 6 : 0)
+                    + (atlas != null ? atlasW + 6 : 0);
+        ImGui.SameLine(w - right + 12);
+        if (atlas is { } a)
+        {
+            Theme.Badge(a.Label, a.Level switch { 2 => Theme.Good, 1 => Theme.Crystal, 0 => Theme.Warn, _ => Theme.TextMuted },
+                a.Level == 2, atlasW);
+            if (ImGui.IsItemHovered()) Theme.Tooltip(a.Tip);
+            ImGui.SameLine(0, 6);
+        }
+        if (floor != null)
+        {
+            Theme.Badge(floor, Theme.Gold, filled: true);
+            ImGui.SameLine(0, 6);
+        }
+        Theme.Badge(badge, color, filled: true);
+    }
+
+    /// <summary>The set's hour: the time left, amber under 20 minutes, red under 10.</summary>
+    private static void SetClock(Runner runner)
+    {
+        var done = (runner.Floor - 1) % 10;
+        ImGui.Dummy(new Vector2(0, 2));
+        var left = TimeSpan.FromMinutes(60) - runner.SetTime;
+        if (left < TimeSpan.Zero) left = TimeSpan.Zero;
+        var color = left.TotalMinutes < 10 ? Theme.Bad : left.TotalMinutes < 20 ? Theme.Warn : Theme.Good;
+        // Drains as the hour goes; a notch per floor; breathes once under ten minutes.
+        Theme.Gauge(FontAwesomeIcon.Hourglass, $"Set · floor {done + 1}/10", $"{left:mm\\:ss} left",
+            Math.Clamp((float)(left.TotalMinutes / 60.0), 0f, 1f), W, color, notches: 10, pulse: left.TotalMinutes < 10);
+        if (ImGui.IsItemHovered()) Theme.Tooltip("The hour the Palace gives each set of ten floors.");
+    }
+
+    /// <summary>How close the Cairn is to opening.</summary>
+    private static void CairnBar(Runner runner)
+    {
+        if (runner.PassageLine == null) return;
+        // A notch per kill up to the most a Cairn can need (8), lit kill by kill; the stretch from the third kill,
+        // where it can open (the quota is random, 3-8), is marked. Full and glowing once it's open.
+        var open = runner.Snap.PassageActive;
+        var quota = Math.Max(runner.CairnQuota, runner.CairnKills + 1);
+        var kills = runner.CairnKills;
+        ImGui.Dummy(new Vector2(0, 1));
+        Theme.Gauge(FontAwesomeIcon.Dungeon, "Cairn", open ? "open" : $"{kills} kill{(kills == 1 ? "" : "s")}",
+            open ? 1f : Math.Min(kills / (float)quota, 0.97f), W, open ? Theme.Good : Theme.Crystal, notches: quota, pulse: open,
+            zoneFrom: open ? -1f : (Runner.CairnQuotaMin - 1) / (float)quota);
+    }
+
+    /// <summary>Two rows of tiles: the job and the aetherpool, then potions, the hoard and the floor's time.</summary>
+    private static void Stats(Runner runner)
+    {
+        var arm = runner.Snap.WeaponLevel;
+        var armor = runner.Snap.ArmorLevel;
+        var lvl = AutoPalace.Game.GameActions.Player?.Level ?? 0;
+        TileRow(
+            w => Theme.Tile(FontAwesomeIcon.UserShield, AutoPalace.Game.GameActions.JobAbbreviation, $"level {lvl}",
+                lvl >= 60 ? Theme.Good : Theme.Crystal, w, valueColor: Theme.GoldBright,
+                tip: "The job, and the level the Palace has taken it to (60 is the cap down here)."),
+            w => Theme.Tile(FontAwesomeIcon.Khanda, $"+{arm}", "arm", arm >= 99 ? Theme.Good : Theme.Crystal, w, meter: arm / 99f,
+                tip: "Aetherpool arm: the weapon's strength down here (99 is the cap)."),
+            w => Theme.Tile(FontAwesomeIcon.ShieldAlt, $"+{armor}", "armor", armor >= 99 ? Theme.Good : Theme.Crystal, w, meter: armor / 99f,
+                tip: "Aetherpool armor: the gear's defence down here (99 is the cap)."));
+
+        var t = runner.TitleState;
+        var bag = AutoPalace.Game.GameActions.ItemCount(AutoPalace.Dungeons.Dungeon.Current.PotionItem);
+        var net = t.PotionsFound - t.PotionsUsed;
+        var pace = t.Active ? runner.RunPace() : default;
+        var good = pace.Floors > 0 && pace.Stuck == 0 && pace.AvgSeconds < 120;
+        TileRow(
+            w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"+{t.PotionsFound} / -{t.PotionsUsed} ({(net >= 0 ? "+" : "")}{net})" : "potions",
+                !t.Active || net >= 0 ? Theme.Good : Theme.Warn, w,
+                tip: "Sustaining Potions this attempt: found in coffers, drunk, and what's in the bag."),
+            w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
+                valueColor: t.HoardFound > 0 ? Theme.GoldBright : Theme.Text, tip: "Pieces of the Accursed Hoard dug up this attempt."),
+            w => Theme.Tile(FontAwesomeIcon.Stopwatch, $"{runner.FloorTime:m\\:ss}",
+                pace.Floors > 0 ? $"avg {TimeSpan.FromSeconds(pace.AvgSeconds):m\\:ss} · stuck {pace.Stuck}" : "this floor",
+                good ? Theme.Good : Theme.Crystal, w,
+                tip: pace.Floors > 0
+                    ? $"This floor's time. The attempt: {TimeSpan.FromSeconds(pace.AvgSeconds):m\\:ss} a floor on average, slowest floor {pace.SlowestFloor} ({TimeSpan.FromSeconds(pace.Slowest):m\\:ss}), stuck {pace.Stuck} times."
+                    : "This floor's time."));
+    }
+
+    /// <summary>Tiles side by side, sharing the width.</summary>
+    private static void TileRow(params Action<float>[] tiles)
+    {
+        const float gap = 5f;
+        var w = (W - gap * (tiles.Length - 1)) / tiles.Length;
+        ImGui.Dummy(new Vector2(0, 1));
+        for (var i = 0; i < tiles.Length; i++)
+        {
+            if (i > 0) ImGui.SameLine(0, gap);
+            tiles[i](w);
+        }
+    }
+
+    /// <summary>Who's in charge right now: VBM fighting, AutoPalace holding it for something, vnavmesh walking.</summary>
+    private static void Badges(Runner runner)
+    {
+        var list = new List<(string Label, Vector4 Color, bool Filled, string Tip)>();
+        // AntiStuck first, always there and always the same width so nothing after it moves: the nearest wall live from the game's collision, filled while stepping away from one.
+        var wall = runner.NearestWall;
+        {
+            var stepping = DateTime.UtcNow - runner.LastWallEscape < TimeSpan.FromSeconds(3);
+            var near = wall < 0 ? Theme.TextMuted : wall < 1f ? Theme.Bad : wall < 3f ? Theme.Warn : Theme.Good;
+            var value = wall < 0 ? " -- " : wall >= 10f ? " 10+ " : $" {wall:0.0} ";
+            var count = runner.WallEscapesThisFloor + runner.StuckThisFloor;
+            list.Add(($"AntiStuck{value}y", stepping ? Theme.Warn : near, stepping,
+                "The nearest wall around the character, from the game's collision (16 directions, up to 10 y). Pressed against a wall "
+                + "for 1.5 s, AutoPalace steps a few yards to the most open side (the badge fills while it does)."
+                + (count > 0 ? $" This floor: {count} time{(count == 1 ? "" : "s")} out of a wall or a stuck spot." : string.Empty)));
+        }
+        var halts = runner.HaltReasons;
+        if (halts.Count > 0)
+        {
+            list.Add(("VBM paused", Theme.Warn, false, "AutoPalace has switched VBM's AI off for a moment."));
+            list.Add(($"AutoPalace: {string.Join(", ", halts)}", Theme.Gold, true, "What AutoPalace is doing itself while VBM is paused."));
+        }
+        else if (runner.VbmAiOn)
+        {
+            list.Add(("VBM in control", Theme.Good, false, "VBM fights, dodges and explores the floor."));
+            if (runner.MovementHold is { } hold)
+                list.Add(($"AutoPalace: {hold}", Theme.Gold, true, "VBM still fights, but AutoPalace decides where the character stands."));
+        }
+        else
+        {
+            list.Add(("VBM off", Theme.Bad, false, "VBM's AI isn't running."));
+        }
+        if (runner.Navmesh.Busy)
+            list.Add(("vnavmesh walking", Theme.Crystal, false, "vnavmesh is walking a route AutoPalace planned (around traps and sleeping monsters)."));
+        if (runner.HeldTarget is { } held)
+            list.Add(($"Target: {held}", Theme.Crystal, true, "Two or more on us: AutoPalace picked who dies first and every action goes on it."));
+        if (runner.DangerName is { } danger)
+            list.Add(($"Danger: {danger}", Theme.Bad, true, "A monster the brain, the bestiary or the community flags as a killer is close."));
+        if (GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked)
+            list.Add(("No items", Theme.Bad, true, "Item Penalty: potions and pomanders can't be used for now."));
+        if (GameActions.HasStatus(Ids.Pox))
+            list.Add(("Pox", Theme.Bad, true, "Pox: HP drops and healing is weaker until Purity or the floor's end."));
+        if (GameActions.NoNaturalRegen)
+            list.Add(("No regen", Theme.Warn, false, "This floor's enchantment stops natural HP regeneration."));
+        if (runner.Snap.InPalace)
+        {
+            // The Cairn's own gauge says when it's open; boss floors have none.
+            if (wall < 0 && runner.StuckThisFloor > 0)
+                list.Add(($"Stuck x{runner.StuckThisFloor}", Theme.Warn, false, "Times the character got stuck on this floor and had to work its way out."));
+            if (runner.Snap.RoomsTotal > 0)
+                list.Add(($"Map {runner.Snap.RoomsRevealed}/{runner.Snap.RoomsTotal}", Theme.TextMuted, false,
+                    "Rooms revealed out of this floor's rooms. The layout, the route and what stood where go to the community atlas."));
+        }
+
+        var avail = W;
+        var first = true;
+        // The AntiStuck badge (first) is as wide as its widest value, so nothing after it moves.
+        var pinned = ImGui.CalcTextSize("AntiStuck 00.0 y").X + 14;
+        foreach (var (label, color, filled, tip) in list)
+        {
+            var min = label.StartsWith("AntiStuck", StringComparison.Ordinal) ? pinned : 0f;
+            var width = Math.Max(ImGui.CalcTextSize(label).X + 14, min);
+            if (!first)
+            {
+                if (avail - width - 6 > 0) ImGui.SameLine(0, 6);
+                else avail = W;
+            }
+            Theme.Badge(label, color, filled, min);
+            if (ImGui.IsItemHovered()) Theme.Tooltip(tip);
+            avail -= width + 6;
+            first = false;
+        }
+    }
+
+    /// <summary>Pomanders: mini cards by theme, a pip per one held.</summary>
+    private static void PomanderPanel(Runner runner)
+    {
+        ImGui.Dummy(new Vector2(0, 3));
+        const int perRow = 8;
+        const float gap = 4f;
+        var cw = (W - gap * (perRow - 1)) / perRow;
+        for (var i = 0; i < Pomanders.Length; i++)
+        {
+            var (pom, name, icon, color, what) = Pomanders[i];
+            if (i % perRow != 0) ImGui.SameLine(0, gap);
+            else if (i > 0) ImGui.Dummy(new Vector2(0, 1));
+            var n = runner.Snap.Count(pom);
+            var key = pom is Pomander.Raising or Pomander.Steel or Pomander.Strength;
+            var (flash, gained) = PomFlash(pom, n, runner.Snap.InPalace);
+            Theme.PomCard(icon, Short.TryGetValue(pom, out var sh) ? sh : name, n, 3, color(), cw, key, $"Pomander of {name}: {n} of 3.\n{char.ToUpper(what[0]) + what[1..]}.",
+                flash, gained ? Theme.Good : color());
+        }
+    }
+
+    /// <summary>What it's doing and why, then the badges that come and go (who's in control, the target, warnings).</summary>
+    private static void Now(Runner runner)
+    {
+        Section("NOW");
+        NowCard(runner);
+        ImGui.Dummy(new Vector2(0, 1));
+        // Two rows kept for them whatever is showing, so the overlay doesn't grow and shrink.
+        var y0 = ImGui.GetCursorPosY();
+        Badges(runner);
+        KeepRows(y0, ImGui.GetTextLineHeight() + 5f, 2);
+    }
+
+    /// <summary>Pads a block that started at <paramref name="y0"/> to <paramref name="rows"/> rows of <paramref name="rowH"/>.</summary>
+    private static void KeepRows(float y0, float rowH, int rows)
+    {
+        var sp = ImGui.GetStyle().ItemSpacing.Y;
+        var want = y0 + rows * rowH + (rows - 1) * sp + sp;
+        var gap = want - ImGui.GetCursorPosY() - sp;
+        if (gap > 0.5f) ImGui.Dummy(new Vector2(0, gap));
+    }
+
+    /// <summary>Longest time each buff has shown this time round, so its bar runs from full.</summary>
+    private static readonly Dictionary<string, float> buffTotal = [];
+
+    private static (bool On, string? Value, float Fraction) Timed(string key, float left)
+    {
+        if (left <= 0) { buffTotal.Remove(key); return (false, null, 0f); }
+        var total = buffTotal.TryGetValue(key, out var t) && t >= left ? t : left;
+        buffTotal[key] = total;
+        return (true, left >= 3600 ? null : TimeSpan.FromSeconds(left).ToString(left >= 60 ? @"m\:ss" : @"s\s"), left / total);
+    }
+
+    /// <summary>
+    /// The buffs up right now, ours first, then the floor's, each with its timer.
+    /// </summary>
+    private static void Buffs(Runner runner)
+    {
+        Section("BUFFS");
+        var y0 = ImGui.GetCursorPosY();
+        BuffCells(runner);
+        // Two rows kept whatever is up, so the overlay doesn't grow and shrink.
+        KeepRows(y0, ImGui.GetTextLineHeight() + 7f + ImGui.GetStyle().ItemSpacing.Y / 2f, 2);
+    }
+
+    private static void BuffCells(Runner runner)
+    {
+        var fx = runner.FloorEffectList().Select(e => e.Key).ToHashSet();
+        var steel = Timed("Steel", GameActions.BuffLeft(Ids.Steel, "Steel"));
+        var strength = Timed("Strength", GameActions.BuffLeft(Ids.Strength, "Strength"));
+        var form = runner.Transformation;
+        var formT = Timed("Form", form != null ? GameActions.BuffLeft(Ids.Transfigured, "Transfigured") : 0f);
+        var hoardKey = fx.Contains("Hoard") ? "Hoard dug" : fx.Contains("HoardShown") || fx.Contains("HoardHere") ? "Hoard here"
+            : fx.Contains("HoardSearch") ? "No hoard" : "Hoard";
+        var hoardOn = hoardKey is "Hoard dug" or "Hoard here";
+        var cells = new (FontAwesomeIcon Icon, string Label, Vector4 Color, bool On, string? Value, float F, string Tip)[]
+        {
+            (FontAwesomeIcon.ShieldAlt, "Steel", Theme.Crystal, steel.On, steel.Value, steel.Fraction, "Pomander of Steel: less damage taken."),
+            (FontAwesomeIcon.FistRaised, "Strength", Theme.Gold, strength.On, strength.Value, strength.Fraction, "Pomander of Strength: more damage dealt."),
+            (FontAwesomeIcon.Ankh, "Raising", Theme.Good, runner.RaisingReady, runner.RaisingReady ? "ready" : null, 1f,
+                "A Pomander of Raising armed: one KO gets us back up."),
+            (form switch { Pomander.Rage => FontAwesomeIcon.Dragon, Pomander.Lust => FontAwesomeIcon.Heart, Pomander.Resolution => FontAwesomeIcon.Crown, _ => FontAwesomeIcon.Magic },
+                form switch { Pomander.Rage => "Rage", Pomander.Lust => "Lust", Pomander.Resolution => "Resol", _ => "Form" }, Theme.Bad, formT.On, formT.Value, formT.Fraction,
+                "A transformation (Rage, Lust or Resolution): no healing or potions until it ends."),
+            (FontAwesomeIcon.Broom, "No traps", Theme.Good, fx.Contains("Safety"), "floor", 1f, "Pomander of Safety: this floor's traps are gone."),
+            (FontAwesomeIcon.Eye, "Traps seen", Theme.Good, fx.Contains("Sight"), "floor", 1f, "Pomander of Sight: this floor's traps are shown."),
+            (FontAwesomeIcon.Coins, "Affluence", Theme.Gold, fx.Contains("Affluence"), "floor", 1f, "Pomander of Affluence (last floor): more coffers here."),
+            (FontAwesomeIcon.Feather, "Flight", Theme.Crystal, fx.Contains("Flight"), "floor", 1f, "Pomander of Flight (last floor): fewer monsters here."),
+            (FontAwesomeIcon.Gift, "Fortune", Theme.Gold, fx.Contains("Fortune"), "floor", 1f, "Pomander of Fortune: kills drop coffers."),
+            (FontAwesomeIcon.Dove, "Serenity", Theme.Good, fx.Contains("Serenity"), "floor", 1f, "Pomander of Serenity: the floor's enchantments are off."),
+            (FontAwesomeIcon.Gem, hoardKey, Theme.GoldBright, hoardOn, hoardOn ? "floor" : null, 1f,
+                hoardKey == "No hoard" ? "Intuition looked and found no Accursed Hoard on this floor." : "An Accursed Hoard on this floor (Intuition)."),
+            (FontAwesomeIcon.Map, "Map", Theme.Crystal, fx.Contains("Map"), "floor", 1f, "The whole map is known (Sight, or every room seen)."),
+        };
+        // Only the ones up, four to a row.
+        var up = cells.Where(c => c.On).ToList();
+        if (up.Count == 0) { Line("None up.", Theme.TextFaint); return; }
+        const int perRow = 4;
+        const float gap = 4f;
+        var cw = (W - gap * (perRow - 1)) / perRow;
+        for (var i = 0; i < up.Count; i++)
+        {
+            if (i % perRow != 0) ImGui.SameLine(0, gap);
+            else if (i > 0) ImGui.Dummy(new Vector2(0, 0));
+            var c = up[i];
+            Theme.BuffCell(c.Icon, c.Label, c.Color, cw, true, c.Value, c.F, c.Tip);
+        }
+    }
+
+    /// <summary>The monsters' timed moves on us (blow-ups, enrages, draw-ins, hornets' Final Sting) as countdown bars.</summary>
+    private static void Dangers(Runner runner)
+    {
+        Section("DANGER");
+        var timers = runner.SkillTimers.Take(3).ToList();
+        if (timers.Count == 0)
+        {
+            if (runner.DangerName is { } danger) Line($"A killer is close: {danger}", Theme.Bad);
+            else Line(GameActions.InCombat ? "No timed moves on us." : "Nothing on us.", Theme.TextFaint);
+            return;
+        }
+        foreach (var t in timers)
+        {
+            Theme.DangerBar(t.Skill, t.Monster, t.Left, Math.Max(t.Total, t.Left), t.Witched, W);
+            ImGui.Dummy(new Vector2(0, 0));
+        }
+    }
+
+    /// <summary>
+    /// What's happening, as a card: an icon for what we're doing, the step without its "Floor N:" (the badge has it),
+    /// and under it the plan as a small pill (amber when playing it safe) with the reason in muted text.
+    /// </summary>
+    private static void NowCard(Runner runner)
+    {
+        var step = System.Text.RegularExpressions.Regex.Replace(runner.Step ?? string.Empty, @"^Floor \d+:\s*", string.Empty);
+        if (step.Length > 0) step = char.ToUpperInvariant(step[0]) + step[1..];
+        var fighting = GameActions.InCombat;
+        var (icon, accent) = runner.Phase == Phase.Boss ? (FontAwesomeIcon.Skull, Theme.Warn)
+            : fighting ? (FontAwesomeIcon.FistRaised, Theme.Bad)
+            : runner.Snap.PassageActive ? (FontAwesomeIcon.DoorOpen, Theme.Good)
+            : (FontAwesomeIcon.Compass, Theme.Crystal);
+
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        var width = W;
+        var line = ImGui.GetTextLineHeight();
+        var plan = runner.Plan;
+        var h = line * (plan != null ? 2f : 1f) + 9f;
+        var max = new Vector2(p.X + width, p.Y + h);
+        dl.AddRectFilled(p, max, Theme.U32(Theme.Surface, 0.85f), Theme.Radius);
+        dl.AddRectFilledMultiColor(p + new Vector2(3, 0), new Vector2(p.X + width * 0.5f, max.Y),
+            Theme.U32(accent, 0.12f), Theme.U32(accent, 0f), Theme.U32(accent, 0f), Theme.U32(accent, 0.12f));
+        dl.AddRectFilled(p, new Vector2(p.X + 3, max.Y), Theme.U32(accent, 0.9f), Theme.Radius, ImDrawFlags.RoundCornersLeft);
+
+        ImGui.PushFont(UiBuilder.IconFont);
+        var iconText = icon.ToIconString();
+        var isz = ImGui.CalcTextSize(iconText);
+        dl.AddText(new Vector2(p.X + 10, p.Y + (h - isz.Y) * 0.5f), Theme.U32(accent), iconText);
+        ImGui.PopFont();
+
+        var x = p.X + 10 + isz.X + 8;
+        Theme.ClipText(dl, new Vector2(x, p.Y + 4), max.X - x - 6, step, Theme.U32(Theme.Text));
+        if (plan != null)
+        {
+            var careful = plan.Caution || runner.Caution;
+            var name = plan.Arm.Label.Split(':')[0];
+            var pc = careful ? Theme.Warn : Theme.Crystal;
+            ImGui.SetWindowFontScale(0.85f);
+            var ns = ImGui.CalcTextSize(name);
+            var y = p.Y + 5 + line;
+            var pill = new Vector2(x, y);
+            var pillMax = new Vector2(x + ns.X + 10, y + ns.Y + 2);
+            dl.AddRectFilled(pill, pillMax, Theme.U32(pc, 0.18f), (pillMax.Y - pill.Y) * 0.5f);
+            dl.AddRect(pill, pillMax, Theme.U32(pc, 0.55f), (pillMax.Y - pill.Y) * 0.5f, ImDrawFlags.None, 1f);
+            dl.AddText(new Vector2(x + 5, y + 1), Theme.U32(Theme.Lighten(pc, 0.3f)), name);
+            Theme.ClipText(dl, new Vector2(pillMax.X + 6, y + 1), max.X - pillMax.X - 12, plan.Why, Theme.U32(Theme.TextMuted));
+            ImGui.SetWindowFontScale(1f);
+        }
+        ImGui.Dummy(new Vector2(width, h));
+    }
+
+    private static void Centered(string text, Vector4 color)
+    {
+        var cw = ImGui.GetContentRegionAvail().X;
+        var tw = ImGui.CalcTextSize(text).X;
+        ImGui.SetCursorPosX(ImGui.GetCursorPosX() + Math.Max(0, (cw - tw) * 0.5f));
+        ImGui.TextColored(color, text);
+    }
+
+    private static void Learning(Runner runner)
+    {
+        var brain = runner.Brain;
+        Section("LEARNING");
+
+        // How the current way of playing has gone in this set, the emergency line, and the title so far.
+        if (runner.Snap.InPalace && runner.Plan is { } plan)
+        {
+            var s = brain.Stats(Brain.Context(GameActions.Role, runner.Snap.Bracket), plan.Arm.Id);
+            var name = plan.Arm.Label.Split(':')[0];
+            var set = $"{runner.Snap.Bracket * 10 + 1}-{runner.Snap.Bracket * 10 + 10}";
+            var emergency = brain.EmergencyHp(runner.Snap.Bracket);
+            var t = runner.TitleState;
+            var tiles = new List<Action<float>>
+            {
+                w => Theme.Tile(FontAwesomeIcon.Brain, name, s.N < 0.5 ? $"{set} · first try" : $"{set} · {s.N:F0} fl · {s.Deaths:F0} KO",
+                    s.Deaths >= 0.5 ? Theme.Bad : Theme.Crystal, w, meter: s.N < 0.5 ? null : (float)s.AvgMinHp,
+                    tip: s.N < 0.5 ? $"{name}: not played on {set} yet." : $"{name} on {set}: {s.N:F0} floors, lowest HP {s.AvgMinHp:P0} on average (the bar), {s.Deaths:F0} KO."),
+                w => Theme.Tile(FontAwesomeIcon.Heartbeat, $"{emergency:P0}", "emergency HP", Theme.Warn, w, meter: (float)emergency,
+                    tip: "Emergency pomanders go up below this HP: learned per set on your runs, blended with what other players learned."),
+            };
+            if (runner.Run?.Kind == RunKind.Title && t.Active)
+                tiles.Add(w => Theme.Tile(FontAwesomeIcon.Trophy, $"{runner.Floor}/200", $"attempt {t.Attempts} · best {t.BestFloor}",
+                    runner.Floor >= t.BestFloor ? Theme.GoldBright : Theme.Gold, w, meter: runner.Floor / 200f,
+                    tip: $"The Necromancer title: floor {runner.Floor} of 200, attempt {t.Attempts}, best floor so far {t.BestFloor}."));
+            TileRow([.. tiles]);
+        }
+
+        // What the brain changed lately, newest first.
+        var lessons = brain.Lessons.Take(3).ToList();
+        if (lessons.Count > 0)
+        {
+            ImGui.Dummy(new Vector2(0, 1));
+            var now = DateTime.UtcNow;
+            foreach (var (text, at) in lessons)
+            {
+                var age = now - at;
+                var ago = age.TotalMinutes < 1 ? "now" : age.TotalHours < 1 ? $"{age.TotalMinutes:0}m" : $"{age.TotalHours:0}h";
+                Theme.LessonRow(text, ago, age.TotalSeconds < 30, W);
+            }
+        }
+        else if (!string.IsNullOrEmpty(brain.LastLesson))
+            Theme.LessonRow(brain.LastLesson, "", false, W);
+    }
+
+    private void Footer(Runner runner, Models.Configuration cfg)
+    {
+        if (runner.StopPending)
+            Theme.Badge(runner.StopAtFloor > 0 ? $"Stops after floor {runner.StopAtFloor}" : "Stops after this set", Theme.Warn, filled: true);
+        // The run plan: where it stands, and what comes at its end.
+        if (runner.PlanProgress is { } plan)
+        {
+            if (runner.StopPending) ImGui.SameLine(0, 6);
+            var end = cfg.PlanEnd switch
+            {
+                Models.AfterDeathAction.ShutDownPc => "then PC off",
+                Models.AfterDeathAction.CloseGame => "then game closed",
+                _ => "then wait",
+            };
+            Theme.Badge($"Plan: {plan} · {end}", Theme.Crystal);
+            if (ImGui.IsItemHovered())
+                Theme.Tooltip("Your run plan (Settings > After a lost title run): each lost run counts one, the next job's gear set "
+                              + "goes on when a line is done, and the last step comes after the last run.");
+        }
+        Theme.HairLine();
+        ImGui.Dummy(new Vector2(0, 2));
+        if (Theme.DangerButton("Stop")) runner.Stop("you pressed Stop");
+        ImGui.SameLine();
+        if (runner.StopPending)
+        {
+            if (Theme.GhostButton("Keep going")) runner.CancelStopAfterSet();
+        }
+        else if (Theme.GhostButton("After this set")) runner.StopAfterSet();
+        ImGui.SameLine();
+        if (Theme.GhostButton("Settings")) plugin.MainWindow.IsOpen = true;
+        // Bottom right: each job's three best runs (plugin only, not on the site).
+        const string lb = "Leaderboards";
+        var lbWidth = ImGui.CalcTextSize(lb).X + ImGui.GetStyle().FramePadding.X * 2f;
+        ImGui.SameLine();
+        var right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - lbWidth;
+        if (right > ImGui.GetCursorPosX()) ImGui.SetCursorPosX(right);
+        if (Theme.GhostButton(lb, tint: Theme.Gold)) plugin.LeaderboardWindow.Show();
+    }
+}

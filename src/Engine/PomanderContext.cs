@@ -1,0 +1,54 @@
+using System;
+using System.Collections.Generic;
+using AutoPalace.Game;
+using AutoPalace.Models;
+
+namespace AutoPalace.Engine;
+
+/// <summary>What the pomander policy needs to know about the moment.</summary>
+public sealed class PomanderContext
+{
+    public required PalaceSnapshot Palace;
+    public required Configuration Config;
+    public required RunKind Kind;
+    public required FloorPlan Plan;
+    public bool InCombat;
+    public float HpRatio;
+    public int Aggro;
+    public bool DangerNear;
+    public bool FloorStartDone;
+    public bool BossBuffsDone;
+    public bool DangerBuffsDone;
+    public bool BossEngaged;
+    /// <summary>A Raising is on us already (taken by the game, not used up by a KO yet).</summary>
+    public bool RaisingArmed;
+    /// <summary>A tank taking packs on purpose (Runner.TankPacks): three on us is the plan, not an emergency.</summary>
+    public bool TankPacks;
+    /// <summary>How long since our last Witching (MaxValue if never).</summary>
+    public TimeSpan SinceWitching = TimeSpan.MaxValue;
+    /// <summary>Enemies on us that the last Witching didn't catch (a new pack).</summary>
+    public int FreshAggro;
+    public HashSet<Pomander> UsedThisFloor = [];
+    /// <summary>The game said "You sense the Accursed Hoard calling you..." on entering this floor.</summary>
+    public bool HoardSensed;
+    /// <summary>The set clock runs late: behind schedule, or past 100 more than 4.2 minutes a floor so far.</summary>
+    public bool SetLate;
+    /// <summary>25 minutes or less left in the set with floors still to go, or behind schedule: Rage for the kills.</summary>
+    public bool RageForTime;
+
+    // What the character has on it, read from the game by the Runner, so the rules below are pure and testable.
+    /// <summary>Transformed by Rage, Lust or Resolution.</summary>
+    public bool Transfigured;
+    /// <summary>Item Penalty: no pomanders or potions.</summary>
+    public bool ItemPenalty;
+    /// <summary>Knockback disabled, which leaves Rage doing nothing.</summary>
+    public bool KnockbackPenalty;
+    public bool Pox;
+    public bool Amnesia;
+    /// <summary>One of the floor enchantments Serenity is worth spending on.</summary>
+    public bool BadEnchantment;
+    public bool Gloom;
+    /// <summary>Seconds left on Steel and Strength (0 when not up).</summary>
+    public float SteelLeft;
+    public float StrengthLeft;
+}

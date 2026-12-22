@@ -1,0 +1,775 @@
+using AutoPalace.Dungeons;
+using System;
+using System.Linq;
+using System.Numerics;
+using System.Text;
+using AutoPalace.Engine;
+using AutoPalace.Game;
+using AutoPalace.Learning;
+using AutoPalace.Models;
+using AutoPalace.UI;
+using Dalamud.Bindings.ImGui;
+using Dalamud.Interface;
+
+namespace AutoPalace.Windows;
+
+/// <summary>Everything in one window: the run, what the brain knows, settings and diagnostics.</summary>
+public sealed class MainWindow : Window
+{
+    private readonly Plugin plugin;
+    private int tab;
+    private bool confirmSlots;
+    private bool confirmResetTitle;
+    private bool confirmJobSwitch;
+    private bool confirmResetBrain;
+    private DateTime lastEdit = DateTime.MinValue;
+
+    private Configuration Config => plugin.Configuration;
+    private Runner Runner => plugin.Runner;
+
+    public MainWindow(Plugin plugin) : base("AutoPalace###AutoPalaceMain")
+    {
+        this.plugin = plugin;
+        Size = new Vector2(640, 620);
+        SizeConstraintMin = new Vector2(520, 420);
+        SizeConstraintMax = new Vector2(1200, 1400);
+    }
+
+    /// <summary>Start, after the one-time agreement about save slots.</summary>
+    public void RequestStart()
+    {
+        // The guide first: before the very first run, and whenever a plugin is missing or in the way.
+        Runner.Deps.Refresh(force: true);
+        if (!Config.SetupDone || !Runner.Deps.ReadyToStart)
+        {
+            plugin.SetupWindow.IsOpen = true;
+            return;
+        }
+        if (!Config.SlotsConfirmed)
+        {
+            IsOpen = true;
+            tab = 0;
+            confirmSlots = true;
+            return;
+        }
+        if (Runner.JobSwitchQuestion() != null)
+        {
+            IsOpen = true;
+            tab = 0;
+            confirmJobSwitch = true;
+            return;
+        }
+        Runner.Start();
+        if (Runner.Running && Config.HideWindowWhileRunning) IsOpen = false;
+    }
+
+    protected override void DrawContents()
+    {
+        Theme.WindowHeader(FontAwesomeIcon.Dungeon, Dungeon.Current.PluginName, Dungeon.Current.Tagline);
+        Theme.TabStrip("tabs", ref tab,
+            (FontAwesomeIcon.Play, "Run"),
+            (FontAwesomeIcon.Brain, "Brain"),
+            (FontAwesomeIcon.Cog, "Settings"),
+            (FontAwesomeIcon.Stethoscope, "Diagnostics"));
+        ImGui.Spacing();
+
+        using var region = Theme.Region("body", Vector2.Zero);
+        if (!region) return;
+        switch (tab)
+        {
+            case 0: DrawRun(); break;
+            case 1: DrawBrain(); break;
+            case 2: DrawSettings(); break;
+            case 3: DrawDiagnostics(); break;
+        }
+
+        if (lastEdit != DateTime.MinValue && DateTime.UtcNow - lastEdit > TimeSpan.FromSeconds(1))
+        {
+            Config.Sanitize();
+            plugin.ConfigService.Save();
+            lastEdit = DateTime.MinValue;
+        }
+    }
+
+    private void Changed() => lastEdit = DateTime.UtcNow;
+
+    // ------------------------------------------------------------------ Run
+
+    private void DrawRun()
+    {
+        var running = Runner.Running;
+        Theme.UpdateBanner(plugin.Updates.NewerVersion);
+
+        if (confirmSlots && !Config.SlotsConfirmed)
+        {
+            Theme.Callout(FontAwesomeIcon.ExclamationTriangle, $"Save slot {Config.TitleSlot + 1} is AutoPalace's",
+                $"Slot {Config.TitleSlot + 1} holds the title run. AutoPalace resets it when a new attempt starts, so anything "
+                + "saved there now will be lost. You can pick the other slot in Settings.", Theme.Warn);
+            if (Theme.PrimaryButton("I understand, start"))
+            {
+                Config.SlotsConfirmed = true;
+                plugin.ConfigService.Save();
+                confirmSlots = false;
+                RequestStart();
+            }
+            ImGui.SameLine();
+            if (Theme.GhostButton("Not now")) confirmSlots = false;
+            Theme.Rule();
+        }
+
+        // A job change would throw away the other job's title run: ask first.
+        if (confirmJobSwitch)
+        {
+            var question = Runner.JobSwitchQuestion();
+            if (question == null)
+                confirmJobSwitch = false;
+            else
+            {
+                Theme.Callout(FontAwesomeIcon.ExclamationTriangle, "Delete the title run to make room?", question, Theme.Warn);
+                if (Theme.DangerButton($"Delete it and start as {Game.GameActions.JobAbbreviation}"))
+                {
+                    confirmJobSwitch = false;
+                    Runner.Start(jobSwitchConfirmed: true);
+                    if (Runner.Running && Config.HideWindowWhileRunning) IsOpen = false;
+                }
+                ImGui.SameLine();
+                if (Theme.GhostButton("Keep it")) confirmJobSwitch = false;
+                Theme.Rule();
+            }
+        }
+
+        var deps = Runner.Deps;
+        deps.Refresh();
+        if (!deps.RequiredOk)
+        {
+            Theme.Callout(FontAwesomeIcon.PuzzlePiece, "Missing plugins",
+                $"AutoPalace can't start without: {deps.MissingSummary}. Install or enable them below, then come back.", Theme.Bad);
+            ImGui.Spacing();
+        }
+
+        if (Runner.ClosingAt != DateTime.MinValue)
+        {
+            var left = Math.Max(0, (int)(Runner.ClosingAt - DateTime.UtcNow).TotalSeconds);
+            Theme.Callout(FontAwesomeIcon.PowerOff, "Title run lost",
+                Runner.ShuttingDownPc ? $"The game closes in {left}s, then the PC shuts down." : $"The game closes in {left}s.", Theme.Bad);
+            if (Theme.DangerButton("Cancel", new Vector2(120, 30))) Runner.CancelClosing();
+            Theme.Rule();
+        }
+
+        // Big button and state.
+        if (running)
+        {
+            if (Theme.DangerButton("Stop", new Vector2(120, 34))) Runner.Stop("you pressed Stop");
+            ImGui.SameLine();
+            if (Runner.StopPending)
+            {
+                if (Theme.GhostButton("Keep going", new Vector2(160, 34))) Runner.CancelStopAfterSet();
+            }
+            else if (Theme.GhostButton("Stop after this set", new Vector2(160, 34))) Runner.StopAfterSet();
+        }
+        else
+        {
+            ImGui.BeginDisabled(!deps.RequiredOk);
+            if (Theme.PrimaryButton("Start", new Vector2(120, 34)))
+                RequestStart();
+            ImGui.EndDisabled();
+        }
+        ImGui.SameLine();
+        var (label, color) = Runner.Phase switch
+        {
+            Phase.Error => ("Error", Theme.Bad),
+            Phase.Finished => ("Done", Theme.Good),
+            Phase.Dead => ("Knocked out", Theme.Bad),
+            _ when running => (Runner.Phase.ToString(), Theme.Crystal),
+            _ => ("Idle", Theme.TextMuted),
+        };
+        ImGui.AlignTextToFramePadding();
+        Theme.Badge(label, color, filled: running);
+        if (running && Runner.StopPending)
+        {
+            ImGui.SameLine();
+            Theme.Badge(Runner.StopAtFloor > 0 ? $"Stops after floor {Runner.StopAtFloor}" : "Stops after this set", Theme.Warn, filled: true);
+        }
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.Text, Runner.Step);
+
+        if (Runner.ErrorText is { } err && !running)
+            Theme.Callout(FontAwesomeIcon.TimesCircle, "Stopped", err, Theme.Bad);
+
+        Theme.Rule();
+
+        // Numbers.
+        var w = (ImGui.GetContentRegionAvail().X - 3 * 8) / 4;
+        var t = Config.TitleRun;
+        Theme.StatCard(FontAwesomeIcon.Flag, "Title run", t.Active ? $"Floor {t.NextFloor}" : "Not started", Theme.Gold, w,
+            $"Goal: floor {Config.GoalFloor} · best {t.BestFloor} · attempts {t.Attempts}");
+        ImGui.SameLine(0, 8);
+        Theme.StatCard(FontAwesomeIcon.Shield, "Aetherpool", $"+{Config.AetherpoolArm}/+{Config.AetherpoolArmor}", Theme.Crystal, w,
+            "Arm / armour, read inside the Palace");
+        ImGui.SameLine(0, 8);
+        var pots = GameActions.ItemCount(Dungeon.Current.PotionItem);
+        var sherds = PotionShop.Offer is { } po ? $"{PotionShop.Currency(po)} {po.CostItemName}" : "no exchange found";
+        Theme.StatCard(FontAwesomeIcon.Flask, "Sustaining Potions", pots.ToString(), pots < Config.MinSustainingPotions ? Theme.Warn : Theme.Good, w,
+            $"{sherds} to trade · {(Config.AutoBuyPotions ? $"auto-buys up to {Config.PotionTarget}" : "auto-buy off")}");
+        ImGui.SameLine(0, 8);
+        Theme.StatCard(FontAwesomeIcon.Brain, "Floors learned", Runner.Brain.Data.Floors.ToString(), Theme.GoldBright, w,
+            $"{Runner.Brain.Data.Deaths} knock-outs remembered");
+
+        ImGui.Spacing();
+        Theme.Meter(Math.Clamp((t.Active ? t.NextFloor - 1 : 0) / (float)Config.GoalFloor, 0, 1), ImGui.GetContentRegionAvail().X, 8, Theme.Gold,
+            $"Title progress {(t.Active ? t.NextFloor - 1 : 0)}/{Config.GoalFloor}");
+
+        Theme.Rule();
+        Theme.SectionHeader("Right now", FontAwesomeIcon.Eye);
+        if (Runner.Snap.InPalace)
+        {
+            ImGui.TextColored(Theme.Text, $"Floor {Runner.Floor} · {Runner.FloorTime:mm\\:ss} on this floor · {Runner.SetTime:mm\\:ss} into the set (60:00 max)");
+            if (Runner.Plan is { } plan)
+                ImGui.TextColored(plan.Caution ? Theme.Warn : Theme.TextMuted,
+                    $"Plan: {plan.Arm.Label} · VBM {plan.Clear}, pull {plan.MaxPull} · panic below {plan.EmergencyHp:P0} · {plan.Why}");
+            var held = Palace.All().Where(p => Runner.Snap.Count(p) > 0).Select(p => $"{p} {Runner.Snap.Count(p)}");
+            ImGui.TextColored(Theme.TextMuted, $"Pomanders: {string.Join(", ", held.DefaultIfEmpty("none"))}");
+        }
+        else if (Runner.Run is { } run)
+        {
+            ImGui.TextColored(Theme.Text, run.Reason);
+        }
+        else
+        {
+            var next = Campaign.Next(Config);
+            ImGui.TextColored(Theme.TextMuted, next == null ? "The campaign is complete." : $"Next: {next.Reason}");
+        }
+        ImGui.TextColored(Theme.TextFaint, $"This session: {Runner.SessionFloors} floors, {Runner.SessionSets} sets, {Runner.SessionDeaths} knock-outs");
+
+        Theme.Rule();
+        Theme.SectionHeader("What happened", FontAwesomeIcon.List);
+        // Fixed height, above the plugin list, so it's always on screen.
+        var logHeight = Math.Max(140f, ImGui.GetContentRegionAvail().Y - 60f);
+        using (var log = Theme.Region("events", new Vector2(0, logHeight)))
+        {
+            if (log)
+            {
+                if (Runner.Events.Count == 0)
+                    ImGui.TextColored(Theme.TextFaint, "Nothing yet: press Start.");
+                for (var i = Runner.Events.Count - 1; i >= 0 && i >= Runner.Events.Count - 80; i--)
+                {
+                    var (time, text) = Runner.Events[i];
+                    ImGui.TextColored(Theme.TextFaint, $"{time:HH:mm:ss}");
+                    ImGui.SameLine();
+                    ImGui.TextWrapped(text);
+                }
+            }
+        }
+
+        Theme.Rule();
+        DrawDependencies();
+    }
+
+    /// <summary>Opens the window on the Run tab, where the missing plugins are listed.</summary>
+    public void ShowDependencies()
+    {
+        IsOpen = true;
+        tab = 0;
+    }
+
+    private bool showPluginDetails;
+
+    private void DrawDependencies()
+    {
+        var deps = Runner.Deps;
+        var conflicts = deps.ActiveConflicts.ToList();
+
+        // All good: one line, details on demand.
+        if (deps.RequiredOk && !showPluginDetails)
+        {
+            Theme.Icon(FontAwesomeIcon.CheckCircle, Theme.Good);
+            ImGui.SameLine();
+            ImGui.TextColored(Theme.TextMuted, "Plugins ready: " + string.Join(" · ", deps.All.Where(d => d.Ok).Select(d => d.LoadedAs ?? d.Name)));
+            if (conflicts.Count > 0)
+            {
+                ImGui.SameLine();
+                Theme.Icon(FontAwesomeIcon.InfoCircle, Theme.TextFaint);
+                ImGui.SameLine();
+                ImGui.TextColored(Theme.TextFaint, $"{conflicts.Count} could interfere");
+                if (ImGui.IsItemHovered())
+                    Theme.Tooltip(string.Join("\n\n", conflicts.Select(c => $"{c.Name}: {c.Why}")));
+            }
+            ImGui.SameLine();
+            if (Theme.GhostButton("Details")) showPluginDetails = true;
+            ImGui.SameLine();
+            if (Theme.GhostButton("Setup guide")) plugin.SetupWindow.IsOpen = true;
+            return;
+        }
+
+        Theme.SectionHeader("Plugins it drives", FontAwesomeIcon.Plug);
+        ImGui.SameLine();
+        if (Theme.GhostButton("Setup guide")) plugin.SetupWindow.IsOpen = true;
+        if (deps.RequiredOk)
+        {
+            ImGui.SameLine();
+            if (Theme.GhostButton("Hide")) showPluginDetails = false;
+        }
+        foreach (var d in deps.All)
+        {
+            var (icon, color, state) = d.State switch
+            {
+                Ipc.DependencyState.Ready => (FontAwesomeIcon.CheckCircle, Theme.Good, d.Version != null ? $"v{d.Version}" : "ready"),
+                Ipc.DependencyState.NotResponding => (FontAwesomeIcon.ExclamationCircle, Theme.Warn, "loaded, not answering yet"),
+                _ when d.Required => (FontAwesomeIcon.TimesCircle, Theme.Bad, "missing"),
+                _ => (FontAwesomeIcon.MinusCircle, Theme.TextFaint, "not installed (optional)"),
+            };
+            ImGui.PushID(d.Name);
+            Theme.Icon(icon, color);
+            ImGui.SameLine();
+            ImGui.TextColored(Theme.Text, d.Name);
+            ImGui.SameLine();
+            ImGui.TextColored(color, state);
+            ImGui.Indent(24);
+            ImGui.TextColored(Theme.TextFaint, d.Required ? d.Why : $"Optional. {d.Why}");
+            if (!d.Ok)
+            {
+                if (Theme.GhostButton("Find in the plugin installer"))
+                    Ipc.Dependencies.OpenInstaller(d.InternalNames[0]);
+                if (d.RepoUrl != null)
+                {
+                    ImGui.SameLine();
+                    if (Theme.GhostButton("Copy its repository URL"))
+                        ImGui.SetClipboardText(d.RepoUrl);
+                    if (ImGui.IsItemHovered())
+                        Theme.Tooltip($"{d.RepoUrl}\nAdd it in /xlsettings > Experimental > Custom Plugin Repositories, save, then install from /xlplugins.");
+                }
+                if (d.State == Ipc.DependencyState.NotResponding)
+                    ImGui.TextColored(Theme.Warn, "If this lasts, disable and re-enable it in /xlplugins or update it.");
+            }
+            ImGui.Unindent(24);
+            ImGui.PopID();
+        }
+
+        if (conflicts.Count > 0)
+        {
+            ImGui.Spacing();
+            ImGui.TextColored(Theme.TextFaint, "Loaded and could interfere (hover for why):");
+            foreach (var c in conflicts)
+            {
+                ImGui.SameLine();
+                ImGui.TextColored(Theme.TextMuted, c.Name);
+                if (ImGui.IsItemHovered()) Theme.Tooltip(c.Why);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Brain
+
+    private void DrawBrain()
+    {
+        var brain = Runner.Brain;
+        ImGui.TextWrapped("AutoPalace learns from every floor it plays. It keeps to what has proven safe, and tries a faster "
+                          + "style only after a clean floor at full health, never on a boss floor. Anonymous figures (floors, deaths, "
+                          + "hits) are shared with every player unless you turn it off in Settings.");
+        ImGui.Spacing();
+
+        var role = GameActions.Role;
+        Theme.SectionHeader($"Play styles for {role}", FontAwesomeIcon.ChessKnight);
+        if (ImGui.BeginTable("arms", 2 + Brain.Arms.Length, ImGuiTableFlags.RowBg | ImGuiTableFlags.SizingStretchProp | ImGuiTableFlags.BordersInnerH))
+        {
+            ImGui.TableSetupColumn("Floors");
+            ImGui.TableSetupColumn("Panic HP");
+            foreach (var a in Brain.Arms) ImGui.TableSetupColumn(a.Id);
+            ImGui.TableHeadersRow();
+            for (var b = 0; b < 20; b++)
+            {
+                var ctx = Brain.Context(role, b);
+                var any = Brain.Arms.Any(a => brain.Stats(ctx, a.Id).N > 0);
+                if (!any && b > 0 && b != 5) continue;
+                ImGui.TableNextRow();
+                ImGui.TableNextColumn();
+                ImGui.TextColored(Theme.Text, $"{b * 10 + 1}-{b * 10 + 10}");
+                ImGui.TableNextColumn();
+                ImGui.TextColored(Theme.TextMuted, $"{brain.EmergencyHp(b):P0}");
+                foreach (var a in Brain.Arms)
+                {
+                    ImGui.TableNextColumn();
+                    var s = brain.Stats(ctx, a.Id);
+                    if (s.N == 0) { ImGui.TextColored(Theme.TextFaint, "-"); continue; }
+                    var c = s.Deaths > 0 ? Theme.Bad : s.Mean > 0.6 ? Theme.Good : Theme.Text;
+                    ImGui.TextColored(c, $"{s.Mean:+0.00;-0.00} ×{s.N}");
+                    if (ImGui.IsItemHovered())
+                        Theme.Tooltip($"{a.Label}\n{s.N} floors · {s.Deaths} knock-outs · {s.AvgSeconds:F0}s avg · lowest HP {s.AvgMinHp:P0} avg");
+                }
+            }
+            ImGui.EndTable();
+        }
+
+        Theme.Rule();
+        Theme.SectionHeader("Monsters to respect", FontAwesomeIcon.Skull);
+        var mobs = brain.Data.Mobs.Values.Where(m => m.Encounters > 0).OrderByDescending(m => m.Danger).Take(20).ToList();
+        if (mobs.Count == 0)
+            ImGui.TextColored(Theme.TextFaint, "Nothing yet. It fills up as AutoPalace plays.");
+        foreach (var m in mobs)
+        {
+            ImGui.TextColored(m.IsDangerous ? Theme.Bad : Theme.Text, m.Name);
+            ImGui.SameLine();
+            ImGui.TextColored(Theme.TextFaint, $"met {m.Encounters}× · knocked us out {m.Deaths}× · lowest HP {m.AvgMinHp:P0} avg · up to floor {m.MaxFloor}");
+        }
+
+        Theme.Rule();
+        Theme.SectionHeader("Last floors", FontAwesomeIcon.History);
+        foreach (var r in Runner.Telemetry.Recent.Reverse().Take(15))
+        {
+            ImGui.TextColored(r.Died ? Theme.Bad : Theme.TextMuted,
+                $"{r.Time.ToLocalTime():MM-dd HH:mm} · {r.Kind} · {r.Job} · floor {r.Floor} · {r.Arm} · {r.Seconds:F0}s · min HP {r.MinHp:P0}{(r.Died ? $" · KO {r.KilledBy}" : string.Empty)}");
+        }
+    }
+
+    // ------------------------------------------------------------------ Settings
+
+    private void DrawTomestones()
+    {
+        Theme.Rule();
+        Theme.SectionHeader("Tomestones", FontAwesomeIcon.Coins);
+        var ks = Runner.Knightshopper;
+        var spend = Config.SpendTomestones;
+        if (Theme.ToggleRow("Spend tomestones with Knightshopper", ref spend,
+                "Between runs, once out of the Palace, Knightshopper buys your saved tomestone list when Poetics, Mathematics or Mnemonics reach the line below, then AutoPalace goes back. "
+                + "In Knightshopper: turn both IPC switches on and add AutoPalace to the allowed plugins. Its \"Keep at least\" and IPC minimums still apply."))
+        { Config.SpendTomestones = spend; Changed(); }
+        if (!ks.Available)
+        {
+            ImGui.TextColored(Theme.TextFaint, "Knightshopper isn't loaded (puni.sh/api/repository/knightmore).");
+            return;
+        }
+        if (!Config.SpendTomestones) return;
+
+        var lists = ks.TomestoneLists();
+        var current = Array.FindIndex(lists, l => l.Id.ToString() == Config.TomestoneListId);
+        var label = current >= 0 ? lists[current].Name : "The list selected in Knightshopper";
+        ImGui.TextColored(Theme.TextMuted, "List");
+        ImGui.SameLine();
+        ImGui.SetNextItemWidth(260);
+        if (ImGui.BeginCombo("##tomelist", label))
+        {
+            if (ImGui.Selectable("The list selected in Knightshopper", current < 0)) { Config.TomestoneListId = string.Empty; Changed(); }
+            foreach (var l in lists)
+                if (ImGui.Selectable($"{l.Name}##{l.Id}", l.Id.ToString() == Config.TomestoneListId)) { Config.TomestoneListId = l.Id.ToString(); Changed(); }
+            ImGui.EndCombo();
+        }
+
+        foreach (var (name, have, _) in Runner.Tomestones())
+        {
+            var line = name switch { "Poetics" => Config.PoeticsSpendAt, "Mathematics" => Config.MathematicsSpendAt, _ => Config.MnemonicsSpendAt };
+            if (Theme.SliderInt($"{name}: shop at (have {have:N0}, 0 = never)", ref line, 0, 2000))
+            {
+                if (name == "Poetics") Config.PoeticsSpendAt = line;
+                else if (name == "Mathematics") Config.MathematicsSpendAt = line;
+                else Config.MnemonicsSpendAt = line;
+                Changed();
+            }
+        }
+    }
+
+    private void DrawSettings()
+    {
+        Theme.SectionHeader("Campaign", FontAwesomeIcon.Flag);
+        var goal = (int)Config.Goal;
+        ImGui.TextColored(Theme.TextMuted, "Goal");
+        ImGui.SameLine();
+        if (Theme.SegmentedControl("goal", ref goal, "Floor 100 · Lonely Explorer", "Floor 200 · The Necromancer"))
+        {
+            Config.Goal = (CampaignGoal)goal;
+            Changed();
+        }
+
+        var title = Config.TitleSlot;
+        ImGui.TextColored(Theme.TextMuted, "Title run slot");
+        ImGui.SameLine();
+        if (Theme.SegmentedControl("slot", ref title, "Slot 1", "Slot 2"))
+        {
+            Config.TitleSlot = title;
+            Config.FarmSlot = 1 - title;
+            Changed();
+        }
+
+        var dig = Config.DigHoard;
+        if (Theme.ToggleRow("Dig up the Accursed Hoard", ref dig,
+                "When a Pomander of Intuition shows the hoard, walk there (around the traps) and dig it up before the Cairn. Skipped with fewer than 3 free inventory slots, on boss floors, and after 45s."))
+        { Config.DigHoard = dig; Changed(); }
+        var sacks = Config.OpenSacks;
+        if (Theme.ToggleRow("Have the hoard sacks appraised", ref sacks,
+                "Between runs, at Quarrymill, the Expedition Bishop next to the captain appraises the Bronze/Iron/Silver/Gold-trimmed Sacks from the Accursed Hoard (they can't be opened any other way). Needs at least 2 free inventory slots."))
+        { Config.OpenSacks = sacks; Changed(); }
+
+        DrawTomestones();
+
+        Theme.Rule();
+        Theme.SectionHeader("Safety", FontAwesomeIcon.ShieldAlt);
+        var minPots = Config.MinSustainingPotions;
+        if (Theme.SliderInt("Warn below this many potions", ref minPots, 0, 99)) { Config.MinSustainingPotions = minPots; Changed(); }
+        var reqPots = Config.RequiredSustainingPotions;
+        if (Theme.SliderInt("Don't start a title set below", ref reqPots, 0, 99)) { Config.RequiredSustainingPotions = reqPots; Changed(); }
+        Toggle("Buy Sustaining Potions automatically", () => Config.AutoBuyPotions, v => Config.AutoBuyPotions = v,
+            "Trades Gelmorran Potsherds for potions at the vendor next to the captain whenever they run low.");
+        var target = Config.PotionTarget;
+        if (Theme.SliderInt("Buy up to this many potions", ref target, 20, 300)) { Config.PotionTarget = target; Changed(); }
+        var stuck = Config.StuckSeconds;
+        if (Theme.SliderInt("Seconds standing still before the watchdog acts", ref stuck, 8, 120)) { Config.StuckSeconds = stuck; Changed(); }
+        var stopAfter = Config.StopAfterSet;
+        if (Theme.ToggleRow("Stop after every set", ref stopAfter, "Plays one set of ten floors, then stops.")) { Config.StopAfterSet = stopAfter; Changed(); }
+        DrawAfterDeath();
+
+        Theme.Rule();
+        Theme.SectionHeader("Pomanders", FontAwesomeIcon.Magic);
+        Toggle("Use pomanders", () => Config.AutoPomanders, v => Config.AutoPomanders = v, "The whole policy. Off: VBM's own module only.");
+        Toggle("Raising before bosses (title run)", () => Config.PomanderRaisingOnBoss, v => Config.PomanderRaisingOnBoss = v);
+        Toggle("Steel and Strength before bosses", () => Config.PomanderBuffsOnBoss, v => Config.PomanderBuffsOnBoss = v);
+        Toggle("Serenity against bad enchantments", () => Config.PomanderSerenity, v => Config.PomanderSerenity = v);
+        Toggle("Purity against pox", () => Config.PomanderPurity, v => Config.PomanderPurity = v);
+        Toggle("Emergencies: Witching, Steel, Lust, Rage", () => Config.PomanderEmergency, v => Config.PomanderEmergency = v);
+        Toggle("Eat food (keeps Well Fed up)", () => Config.AutoFood, v => Config.AutoFood = v,
+            "Out of combat, when Well Fed is missing or under 5 minutes. HQ Vitality food is +10% HP. Uses the best Vitality meal in the bag unless an item id is set below.");
+        var foodId = (int)Config.FoodItemId;
+        if (ImGui.InputInt("Food item id (0 = best in the bag)", ref foodId) && foodId >= 0) { Config.FoodItemId = (uint)foodId; Changed(); }
+
+        Theme.Rule();
+        Theme.SectionHeader("Bosses the bot fights", FontAwesomeIcon.Dragon);
+        ImGui.TextWrapped("Ticked: the bot fights it. Unticked: it buffs up, stops in front of the boss and tells you it's your turn; once the boss is down it carries on by itself.");
+        if (ImGui.SmallButton("All")) { Config.ManualBossFloors.Clear(); Changed(); }
+        ImGui.SameLine();
+        if (ImGui.SmallButton("None")) { foreach (var (f, _) in Dungeon.Current.Bosses) Config.ManualBossFloors.Add(f); Changed(); }
+        if (ImGui.BeginTable("##bosses", 2))
+        {
+            foreach (var (f, name) in Dungeon.Current.Bosses)
+            {
+                ImGui.TableNextColumn();
+                var auto = !Config.ManualBossFloors.Contains(f);
+                if (ImGui.Checkbox($"{f}  {name}##boss{f}", ref auto))
+                {
+                    if (auto) Config.ManualBossFloors.Remove(f); else Config.ManualBossFloors.Add(f);
+                    Changed();
+                }
+            }
+            ImGui.EndTable();
+        }
+
+        Theme.Rule();
+        Theme.SectionHeader("BossMod and feedback", FontAwesomeIcon.Plug);
+        Toggle("VBM's Deep Dungeon minimap", () => Config.VbmMinimap, v => Config.VbmMinimap = v);
+        Toggle("Close the game's character info window on each floor", () => Config.HideNativeStatus, v => Config.HideNativeStatus = v);
+        Toggle("Messages in chat", () => Config.EchoToChat, v => Config.EchoToChat = v);
+        Toggle("Status overlay while running", () => Config.ShowOverlay, v => Config.ShowOverlay = v);
+        Toggle("Close this window when a run starts", () => Config.HideWindowWhileRunning, v => Config.HideWindowWhileRunning = v);
+        Toggle("Lock the overlay", () => Config.OverlayLocked, v => Config.OverlayLocked = v);
+        Toggle("Share anonymous stats", () => Config.ShareAnonymousStats, v => Config.ShareAnonymousStats = v,
+            "Sends each floor (job, floor, time, lowest HP, deaths and what caused them, pomanders) to the plugin site for the community records "
+            + "and to improve the bot. No character name, world or chat; a random id tells installations apart.");
+        ImGui.TextDisabled($"    {Runner.Community.LastResult}");
+
+        Theme.Rule();
+        Theme.SectionHeader("Start over", FontAwesomeIcon.Undo);
+        if (!confirmResetTitle)
+        {
+            if (Theme.GhostButton("Forget the title run")) confirmResetTitle = true;
+        }
+        else
+        {
+            ImGui.TextColored(Theme.Warn, "The next title run will reset its slot and start from floor 1.");
+            if (Theme.DangerButton("Forget it")) { Config.TitleRun = new TitleRunState(); confirmResetTitle = false; Changed(); }
+            ImGui.SameLine();
+            if (Theme.GhostButton("Keep it")) confirmResetTitle = false;
+        }
+        ImGui.SameLine();
+        if (!confirmResetBrain)
+        {
+            if (Theme.GhostButton("Forget everything learned")) confirmResetBrain = true;
+        }
+        else
+        {
+            if (Theme.DangerButton("Wipe the brain")) { Runner.Brain.Reset(); confirmResetBrain = false; }
+            ImGui.SameLine();
+            if (Theme.GhostButton("Keep it##brain")) confirmResetBrain = false;
+        }
+        ImGui.SameLine();
+        if (Theme.GhostButton("What's new")) plugin.ChangelogWindow.ShowAll();
+    }
+
+    private void Toggle(string label, Func<bool> get, Action<bool> set, string? help = null)
+    {
+        var v = get();
+        if (Theme.ToggleRow(label, ref v, help))
+        {
+            set(v);
+            Changed();
+        }
+    }
+
+    // ------------------------------------------------------------------ Diagnostics
+
+    private static readonly string[] AfterDeathLabels =
+    [
+        "Try again with the same job",
+        "Try again with another job",
+        "Stop and wait outside the Palace",
+        "Close the game",
+        "Close the game and shut down the PC",
+        "Follow my run plan",
+    ];
+
+    private static readonly string[] PlanEndLabels = ["Stop and wait outside", "Close the game", "Close the game and shut down the PC"];
+    private static readonly AfterDeathAction[] PlanEnds = [AfterDeathAction.StayOutside, AfterDeathAction.CloseGame, AfterDeathAction.ShutDownPc];
+
+    /// <summary>The run plan: job lines with their number of runs, in order, then what to do at the end.</summary>
+    private void DrawRunPlan()
+    {
+        var plan = Config.RunPlan;
+        var jobs = Runner.JobsWithGearsets();
+        var remove = -1;
+        for (var i = 0; i < plan.Count; i++)
+        {
+            var step = plan[i];
+            ImGui.PushID($"plan{i}");
+            var current = i == Config.PlanStepIndex;
+            ImGui.TextColored(current ? Theme.Gold : Theme.TextFaint, $"{i + 1}.");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(150);
+            if (ImGui.BeginCombo("##job", step.JobId == 0 ? "Pick a job" : Runner.JobLabel(step.JobId)))
+            {
+                foreach (var j in jobs)
+                    if (ImGui.Selectable(Runner.JobLabel(j), j == step.JobId)) { step.JobId = j; Changed(); }
+                ImGui.EndCombo();
+            }
+            ImGui.SameLine();
+            var runs = step.Runs;
+            ImGui.SetNextItemWidth(90);
+            if (ImGui.InputInt("##runs", ref runs)) { step.Runs = Math.Clamp(runs, 1, 99); Changed(); }
+            ImGui.SameLine();
+            ImGui.TextColored(Theme.TextMuted, step.Runs == 1 ? "run" : "runs");
+            ImGui.SameLine();
+            if (Theme.GhostButton("Remove")) remove = i;
+            if (current && Config.PlanRunsDone > 0)
+            {
+                ImGui.SameLine();
+                ImGui.TextColored(Theme.TextFaint, $"{Config.PlanRunsDone} played");
+            }
+            ImGui.PopID();
+        }
+        if (remove >= 0)
+        {
+            plan.RemoveAt(remove);
+            if (Config.PlanStepIndex > remove) Config.PlanStepIndex--;
+            else if (Config.PlanStepIndex == remove) Config.PlanRunsDone = 0;
+            Changed();
+        }
+        if (Theme.GhostButton("Add a job"))
+        {
+            plan.Add(new PlanStep { JobId = plan.Count == 0 ? Runner.CurrentJobId : 0, Runs = 1 });
+            Changed();
+        }
+        ImGui.SameLine();
+        if (Theme.GhostButton("Start the plan over"))
+        {
+            Config.PlanStepIndex = 0;
+            Config.PlanRunsDone = 0;
+            Changed();
+        }
+
+        ImGui.TextColored(Theme.TextMuted, "Then");
+        ImGui.SameLine();
+        var end = Math.Max(0, Array.IndexOf(PlanEnds, Config.PlanEnd));
+        ImGui.SetNextItemWidth(280);
+        if (ImGui.BeginCombo("##planend", PlanEndLabels[end]))
+        {
+            for (var i = 0; i < PlanEndLabels.Length; i++)
+                if (ImGui.Selectable(PlanEndLabels[i], i == end)) { Config.PlanEnd = PlanEnds[i]; Changed(); }
+            ImGui.EndCombo();
+        }
+        if (Runner.PlanProgress is { } progress)
+            ImGui.TextColored(Theme.Gold, $"Now: {progress}");
+        if (jobs.Count == 0) ImGui.TextColored(Theme.Warn, "No gear sets found: each job of the plan needs one.");
+    }
+
+    private void DrawAfterDeath()
+    {
+        ImGui.TextColored(Theme.TextMuted, "After a lost title run");
+        ImGui.SameLine();
+        var current = (int)Config.AfterDeath;
+        ImGui.SetNextItemWidth(280);
+        if (ImGui.BeginCombo("##afterdeath", AfterDeathLabels[current]))
+        {
+            for (var i = 0; i < AfterDeathLabels.Length; i++)
+                if (ImGui.Selectable(AfterDeathLabels[i], i == current)) { Config.AfterDeath = (AfterDeathAction)i; Changed(); }
+            ImGui.EndCombo();
+        }
+
+        if (Config.AfterDeath == AfterDeathAction.FollowPlan) DrawRunPlan();
+
+        if (Config.AfterDeath == AfterDeathAction.RetryOtherJob)
+        {
+            var jobs = Runner.JobsWithGearsets();
+            var label = Config.AfterDeathJobId == 0 ? "Pick a job" : Runner.JobLabel(Config.AfterDeathJobId);
+            ImGui.TextColored(Theme.TextMuted, "Next job");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(160);
+            if (ImGui.BeginCombo("##afterdeathjob", label))
+            {
+                foreach (var j in jobs)
+                    if (ImGui.Selectable(Runner.JobLabel(j), j == Config.AfterDeathJobId)) { Config.AfterDeathJobId = j; Changed(); }
+                ImGui.EndCombo();
+            }
+            ImGui.SameLine();
+            ImGui.TextColored(Theme.TextFaint, jobs.Count == 0 ? "no gear sets found" : "uses that job's gear set");
+        }
+
+        var help = Config.AfterDeath switch
+        {
+            AfterDeathAction.RetrySameJob => "A new attempt starts from floor 1 right away.",
+            AfterDeathAction.RetryOtherJob => "Back outside, changes gear set, then starts a new attempt from floor 1.",
+            AfterDeathAction.StayOutside => "Leaves the Palace and stops. Press Start for the next attempt.",
+            AfterDeathAction.CloseGame => "Leaves the Palace, then closes the game after 30 seconds (cancel button in this window).",
+            AfterDeathAction.FollowPlan => "The run in progress is the plan's current one. Each lost run counts one; when a line is done "
+                + "it changes to the next job's gear set and starts again from floor 1. After the last run, the step under 'Then'.",
+            _ => "Leaves the Palace, closes the game after 30 seconds and shuts Windows down after 90 (cancel button in this window, or 'shutdown /a').",
+        };
+        ImGui.TextColored(Theme.TextFaint, help);
+    }
+
+    private void DrawDiagnostics()
+    {
+        if (Theme.GhostButton("Copy report"))
+            ImGui.SetClipboardText(BuildReport());
+        ImGui.SameLine();
+        if (Theme.GhostButton("Clear log"))
+            Plugin.Log.Clear();
+        ImGui.SameLine();
+        ImGui.TextColored(Theme.TextFaint, $"{plugin.FrameErrors} frame errors · backend: {Runner.Vbm.BackendName} · preset: {Runner.Vbm.ActivePreset ?? "none"} · AI: {(Runner.Vbm.AiEnabled ? "on" : "off")}");
+
+        using var region = Theme.Region("log", Vector2.Zero);
+        if (!region) return;
+        foreach (var e in Plugin.Log.Snapshot().AsEnumerable().Reverse().Take(400))
+        {
+            var c = e.Level switch
+            {
+                Services.LogLevel.Error => Theme.Bad,
+                Services.LogLevel.Warning => Theme.Warn,
+                Services.LogLevel.Debug => Theme.TextFaint,
+                _ => Theme.TextMuted,
+            };
+            ImGui.TextColored(c, e.Format());
+        }
+    }
+
+    private string BuildReport()
+    {
+        var sb = new StringBuilder();
+        sb.AppendLine($"AutoPalace {Changelog.CurrentVersion}");
+        sb.AppendLine($"Job {GameActions.JobAbbreviation} ({GameActions.Role}) · territory {GameActions.Territory}");
+        sb.AppendLine($"Running {Runner.Running} · {Runner.Phase} · {Runner.Step}");
+        sb.AppendLine($"Floor {Runner.Snap.Floor} · passage {Runner.Snap.PassageProgress} · aetherpool +{Config.AetherpoolArm}/+{Config.AetherpoolArmor}");
+        sb.AppendLine($"Shared knowledge: {Learning.CommunityKnowledge.Summary}");
+        sb.AppendLine($"Title: active {Config.TitleRun.Active}, next {Config.TitleRun.NextFloor}, best {Config.TitleRun.BestFloor}, attempts {Config.TitleRun.Attempts}");
+        foreach (var d in Runner.Deps.All) sb.AppendLine($"{d.Name}: {d.State} {d.LoadedAs} {d.Version}");
+        foreach (var c in Runner.Deps.ActiveConflicts) sb.AppendLine($"Conflict loaded: {c.Name}");
+        if (PotionShop.Offer is { } offer) sb.AppendLine($"Potions: {GameActions.ItemCount(Dungeon.Current.PotionItem)} · {offer.CostItemName}: {PotionShop.Currency(offer)} · shop {offer.ShopName} ({offer.ShopId})");
+        sb.AppendLine("--- log ---");
+        foreach (var e in Plugin.Log.Snapshot().TakeLast(300)) sb.AppendLine(e.Format());
+        return sb.ToString();
+    }
+}
