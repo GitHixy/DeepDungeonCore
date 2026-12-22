@@ -1577,9 +1577,16 @@ public sealed unsafe partial class Runner
         bossActorId = boss.GameObjectId;
         bossBaseId = boss.BaseId;
         var dist = GameActions.DistanceTo(boss.Position);
+        // A path from before the pull (a step that ran on arrival) or one that stopped getting closer: a new one to the boss.
+        if (dist > 15 && Navmesh.Busy && (bossPullAt < floorStart || (now - bossPullAt > TimeSpan.FromSeconds(8) && dist > bossPullDist - 2f)))
+        {
+            Navmesh.Stop();
+            bossPullAt = DateTime.MinValue;
+        }
         if (dist > 15 && !Navmesh.Busy && now - bossPullAt > TimeSpan.FromSeconds(3))
         {
             bossPullAt = now;
+            bossPullDist = dist;
             Navmesh.MoveTo(boss.Position);
         }
         else if (dist <= 15 && Navmesh.Busy)
@@ -1590,6 +1597,7 @@ public sealed unsafe partial class Runner
 
     private ulong bossActorId;
     private uint bossBaseId;
+    private float bossPullDist = float.MaxValue;
     private DateTime noBossSince = DateTime.MinValue;
 
     // ------------------------------------------------------------ manual bosses
@@ -1633,8 +1641,12 @@ public sealed unsafe partial class Runner
         return bossActorId == 0 && NearestEnemy() != null;
     }
 
+    /// <summary>
+    /// The arena's exit has appeared. Within 100 y: right after the transfer the object list can still hold the
+    /// last floor's (Eureka Orthos's Pylon of Return is on every floor), 652 y away, and the bot set off for it.
+    /// </summary>
     private static bool BossExitVisible()
-        => GameActions.Nearest(Dungeon.Current.BossExitObject) != null;
+        => GameActions.Nearest(Dungeon.Current.BossExitObject) is { } exit && GameActions.DistanceTo(exit.Position) < 100f;
 
     private void UpdateBossExit(DateTime now)
     {
