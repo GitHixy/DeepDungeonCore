@@ -64,8 +64,16 @@ public sealed unsafe partial class Runner
                 HoldStill();
                 return;
             }
-            if (dodgeHeld && dodgeCaster == caster.GameObjectId && hideGoal is { } known)
+            if (dodgeHeld && dodgeCaster == caster.GameObjectId && hideGoal is { } known && dodgeRetries < 4)
                 goal = known;
+            else if (dodgeHeld && dodgeCaster == caster.GameObjectId && hideGoal != null)
+            {
+                // vnavmesh found no way to the spot (asked again and again, never walking): run where there's room.
+                Note($"Floor {floor}: no path to the spot behind the wall, running where there's room instead.");
+                hideGoal = null;
+                dodgeRetries = 0;
+                goal = RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
+            }
             else
             {
                 hideGoal = HideSpot(caster.Position, player.Position);
@@ -113,6 +121,8 @@ public sealed unsafe partial class Runner
         // Getting out of a wide one (the Palace Lion's Cry) went very slowly: a new path every tick restarted
         // the walk each frame (vnavmesh plans, takes a step, gets a new goal): one path, renewed only when the goal moves
         // or the walk stopped.
+        if (fresh) dodgeRetries = 0;
+        else if (!Navmesh.Busy && Vector3.Distance(goal, dodgeGoal) <= 2.5f && Vector3.Distance(player.Position, goal) > 2f) dodgeRetries++;
         if (fresh || !Navmesh.Busy || Vector3.Distance(goal, dodgeGoal) > 2.5f)
         {
             dodgeGoal = goal;
@@ -127,6 +137,8 @@ public sealed unsafe partial class Runner
 
     private Vector3? hideGoal;
     private ulong hiddenNoted;
+    /// <summary>Times the same dodge walk was asked for again because vnavmesh wasn't walking it.</summary>
+    private int dodgeRetries;
 
     /// <summary>A wall stands between the caster and the spot (at chest height, as the game checks sight).</summary>
     private static bool Hidden(Vector3 caster, Vector3 spot) => Walls.SightBlocked(caster, spot);
