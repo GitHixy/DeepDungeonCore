@@ -135,6 +135,7 @@ public sealed unsafe partial class Runner
         MeasureHits(now);
         SneakPastSoundAggro(now);
         if (GameActions.InCombat && !Snap.IsBossFloor) BraceForLearnedHits(now);
+        InstantPotion(now);
         LastDitchPotion(now);
         KeepFed(now);
         CloseLeftoverWindows(now);
@@ -605,6 +606,8 @@ public sealed unsafe partial class Runner
         // 20-40% each: from 50% there.
         var below = floor >= Dungeon.Current.DeepFloor ? 0.5f : Snap.IsBossFloor ? 0.45f : 0.3f;
         if (!GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= below) return;
+        // A Hyper-Potion just went in: give it a moment before spending a scarce regen on top of it.
+        if (ScarcePotions && now - lastInstantPotion < TimeSpan.FromSeconds(3)) return;
         TryPotion(now, Snap.IsBossFloor ? "boss fight" : "last ditch, in a fight");
     }
 
@@ -612,6 +615,23 @@ public sealed unsafe partial class Runner
     /// Drinks a Sustaining Potion when there's one, items aren't blocked and the game will take it.
     /// In fights VBM's Deep Dungeon module drinks them itself; this is for out of combat only.
     /// </summary>
+    private DateTime lastInstantPotion = DateTime.MinValue;
+
+    /// <summary>
+    /// The dungeon's instant potion (Eureka Orthos's Hyper-Potion, found in coffers): under half HP in a fight,
+    /// whenever one is in the bag and off its recast.
+    /// </summary>
+    private void InstantPotion(DateTime now)
+    {
+        var item = Dungeon.Current.InstantPotionItem;
+        if (item == 0 || !GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= 0.5f) return;
+        if (now - lastInstantPotion < TimeSpan.FromSeconds(3) || GameActions.ItemCount(item) <= 0 || GameActions.ItemsBlocked) return;
+        if (GameActions.ItemStatus(item) != 0 || !GameActions.FreeToUseItem()) return;
+        if (!GameActions.UseItem(item)) return;
+        lastInstantPotion = now;
+        Note($"Floor {floor}: {Dungeon.Current.InstantPotionName} at HP {GameActions.HpRatio:P0}.");
+    }
+
     private bool TryPotion(DateTime now, string why)
     {
         if (now - lastPotion < TimeSpan.FromSeconds(3)) return false;

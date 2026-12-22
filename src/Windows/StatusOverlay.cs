@@ -281,9 +281,11 @@ public sealed class StatusOverlay
                         tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag.");
                 else
                     // None to find down here: what's left and what went.
-                    Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"-{t.PotionsUsed} this attempt" : "potions",
+                    Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag",
+                        (t.Active ? $"-{t.PotionsUsed} this attempt" : "potions")
+                        + (Dungeon.Current.InstantPotionItem != 0 ? $" · {AutoPalace.Game.GameActions.ItemCount(Dungeon.Current.InstantPotionItem)} {Dungeon.Current.InstantPotionName}" : ""),
                         bag >= cfg.MinSustainingPotions ? Theme.Good : Theme.Warn, w,
-                        tip: $"{Dungeon.Current.PotionName}s: none are found down here, they're bought outside. What's in the bag and what was drunk this attempt.");
+                        tip: $"{Dungeon.Current.PotionName}s: none are found down here, they're bought outside. What's in the bag, what was drunk this attempt, and the instant potions found in coffers (drunk under half HP).");
             },
             w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
                 valueColor: t.HoardFound > 0 ? Theme.GoldBright : Theme.Text, tip: "Pieces of the Accursed Hoard dug up this attempt."),

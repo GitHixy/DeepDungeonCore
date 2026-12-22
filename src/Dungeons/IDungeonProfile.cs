@@ -116,6 +116,13 @@ public interface IDungeonProfile
     /// <summary>A new install's potion settings: warn below, don't start a title set below, buy up to.</summary>
     (int WarnBelow, int Required, int BuyUpTo) PotionDefaults { get; }
 
+    /// <summary>
+    /// A potion that heals at once, found in the dungeon's coffers (Eureka Orthos: the Hyper-Potion), drunk freely
+    /// under half HP in a fight. 0: none.
+    /// </summary>
+    uint InstantPotionItem => 0;
+    string InstantPotionName => "";
+
     /// <summary>Potions turn up in the dungeon's coffers (the Palace's); false: only bought (Eureka Orthos's).</summary>
     bool PotionsDrop => true;
 
