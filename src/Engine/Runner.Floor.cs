@@ -509,8 +509,9 @@ public sealed unsafe partial class Runner
         {
             if (!GameActions.NoNaturalRegen && !recoveryUseless)
                 why = $"HP {GameActions.HpRatio:P0}";
-            // Auto-heal Penalty: waiting gets nothing back. A potion, or carry on.
-            else if (TryPotion(now, "no natural regen on this floor") || now - lastPotion < TimeSpan.FromSeconds(4))
+            // Auto-heal Penalty: waiting gets nothing back. A potion, or carry on (scarce potions: only when low).
+            else if ((!ScarcePotions || GameActions.HpRatio < 0.5f)
+                     && (TryPotion(now, "no natural regen on this floor") || now - lastPotion < TimeSpan.FromSeconds(4)))
                 why = "a potion";
         }
 

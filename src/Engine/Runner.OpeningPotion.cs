@@ -24,6 +24,16 @@ public sealed partial class Runner
     private const uint PotionRegen = 648;
 
     private static bool PotionRegenOn => GameActions.HasStatus(PotionRegen) || GameActions.HasStatusNamed("Rehabilitation");
+
+    /// <summary>
+    /// Potions that only come from the vendor (Eureka Orthos: 20 a fragment, none in coffers): the optional ones,
+    /// opening a fight and keeping a regen up, wait until the fight has really hurt. The last ditch and the brace
+    /// before a known big hit don't change.
+    /// </summary>
+    private static bool ScarcePotions => !Dungeon.Current.PotionsDrop;
+
+    /// <summary>The HP line under which an optional potion goes in: the Palace's, or the scarce one.</summary>
+    private static float PotionLine(float palace, float scarce) => ScarcePotions ? scarce : palace;
     private readonly HashSet<ulong> openedWithPotion = [];
     private DateTime lastOpeningCheck = DateTime.MinValue;
 
@@ -40,7 +50,7 @@ public sealed partial class Runner
         // fight, with nothing to drink when HP really went.
         if (Snap.IsBossFloor && bossEngaged)
         {
-            if (!PotionRegenOn && GameActions.HpRatio < 0.8f && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
+            if (!PotionRegenOn && GameActions.HpRatio < PotionLine(0.8f, 0.6f) && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
                 TryPotion(now, "boss fight, regen worn off");
             return;
         }
@@ -53,13 +63,16 @@ public sealed partial class Runner
 
         // Three or more on us: like a boss, the regen kept running for as long as the pack lasts.
         // Two: the same once they've taken a tenth off us (floors 40-49: 45 found, 4 drunk; plenty).
-        if (onUs.Count >= 3 || (onUs.Count == 2 && GameActions.HpRatio < 0.9f))
+        if ((onUs.Count >= 3 && GameActions.HpRatio < PotionLine(1.01f, 0.7f))
+            || (onUs.Count == 2 && GameActions.HpRatio < PotionLine(0.9f, 0.55f)))
         {
             if (!PotionRegenOn && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
                 TryPotion(now, $"{onUs.Count} enemies on us, regen worn off");
             return;
         }
 
+        // Opening on a dangerous one at full HP: only where potions are plentiful; scarce, once it has hurt.
+        if (GameActions.HpRatio >= PotionLine(1.01f, 0.7f)) return;
         var dangerous = onUs.FirstOrDefault(n => !openedWithPotion.Contains(n.GameObjectId)
                                                  && (Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor)));
         if (dangerous == null) return;
