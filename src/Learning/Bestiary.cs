@@ -281,6 +281,12 @@ public static class Bestiary
         lock (Gate) return abilities.GetValueOrDefault(actionId);
     }
 
+    /// <summary>Every move the bestiary knows (one entry per action id).</summary>
+    public static List<BeastAbility> AllAbilities()
+    {
+        lock (Gate) return [.. abilities.Values];
+    }
+
     /// <summary>Share of max HP a move takes by the book ("70% of max HP"), 0 when unknown.</summary>
     public static double ExpectedShare(uint actionId) => Ability(actionId)?.MaxHpShare ?? 0;
 }

@@ -34,6 +34,22 @@ public sealed unsafe partial class Runner
         return BossGazeNames.Any(w => name.Equals(w, StringComparison.OrdinalIgnoreCase));
     }
 
+    private static HashSet<string>? bestiaryGazeNames;
+
+    /// <summary>English names of the moves the bestiary tags "gaze".</summary>
+    private static HashSet<string> BestiaryGazeNames()
+    {
+        if (bestiaryGazeNames is { Count: > 0 } known) return known;
+        var sheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>(Dalamud.Game.ClientLanguage.English);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var a in Learning.Bestiary.AllAbilities().Where(a => a.Gaze))
+        {
+            var n = sheet.GetRowOrDefault(a.ActionId)?.Name.ExtractText();
+            if (!string.IsNullOrEmpty(n)) names.Add(n);
+        }
+        return bestiaryGazeNames = names;
+    }
+
     private bool lookingAway;
     private DateTime lookAwayUntil = DateTime.MinValue;
     private ulong gazeCaster;
@@ -48,7 +64,10 @@ public sealed unsafe partial class Runner
         // Hypnotize (Deepeye, 151-155) and Foregone Gleam (Diplocaulus, 166-169) say nothing of a gaze in
         // their names: the bestiary's "gaze" warning catches them.
         var gaze = GazeWords.Any(w => name.Contains(w, StringComparison.OrdinalIgnoreCase))
-                   || (Learning.Bestiary.Ability(actionId)?.Gaze ?? false);
+                   || (Learning.Bestiary.Ability(actionId)?.Gaze ?? false)
+                   // The cast can carry another id than the bestiary's for the same move (the Orthos Mirrorknight's
+                   // Knowing Gleam, a 20 s stun): the name settles it.
+                   || (name.Length > 0 && BestiaryGazeNames().Contains(name));
         gazeCache[actionId] = gaze;
         return gaze;
     }
