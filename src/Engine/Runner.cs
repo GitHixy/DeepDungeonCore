@@ -153,7 +153,7 @@ public sealed partial class Runner : IDisposable
 
     /// <summary>A different job while the title run is still in its first set: nothing to lose.</summary>
     private static string JobName(uint jobId)
-        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>().GetRowOrDefault(jobId)?.Abbreviation.ExtractText() is { Length: > 0 } a
+        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>(Dalamud.Game.ClientLanguage.English).GetRowOrDefault(jobId)?.Abbreviation.ExtractText() is { Length: > 0 } a
             ? a : $"job {jobId}";
 
     /// <summary>

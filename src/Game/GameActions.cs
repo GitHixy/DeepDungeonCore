@@ -465,14 +465,30 @@ public static unsafe class GameActions
         return am->UseAction(ActionType.Item, id, 0xE0000000, 65535);
     }
 
+    /// <summary>
+    /// The English abbreviation (WAR, not the German KRG), whatever the client's language: the
+    /// job tables and the community reports are keyed by it.
+    /// </summary>
     public static string JobAbbreviation
     {
         get
         {
             var p = Player;
-            return p == null ? "?" : p.ClassJob.Value.Abbreviation.ExtractText();
+            if (p == null) return "?";
+            var id = p.ClassJob.RowId;
+            if (id != abbreviationJob)
+            {
+                abbreviation = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.ClassJob>(Dalamud.Game.ClientLanguage.English)
+                                   .GetRowOrDefault(id)?.Abbreviation.ExtractText() is { Length: > 0 } en
+                               ? en : p.ClassJob.Value.Abbreviation.ExtractText();
+                abbreviationJob = id;
+            }
+            return abbreviation;
         }
     }
+
+    private static uint abbreviationJob = uint.MaxValue;
+    private static string abbreviation = "?";
 
     public static uint JobId => Player?.ClassJob.RowId ?? 0;
 
