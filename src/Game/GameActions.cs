@@ -448,7 +448,10 @@ public static unsafe class GameActions
     {
         var agent = FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentInventoryContext.Instance();
         if (agent == null) return false;
-        agent->UseItem(itemId);
+        // Only the HQ one in the bag: asked for by the plain id the game answers "You do not have that item."
+        var hq = itemId < 1_000_000 && InventoryManager.Instance()->GetInventoryItemCount(itemId) == 0
+                 && InventoryManager.Instance()->GetInventoryItemCount(itemId, true) > 0;
+        agent->UseItem(hq ? itemId + 1_000_000 : itemId);
         return true;
     }
 
