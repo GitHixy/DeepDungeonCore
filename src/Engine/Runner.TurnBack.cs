@@ -15,7 +15,7 @@ namespace AutoPalace.Engine;
 public sealed unsafe partial class Runner
 {
     /// <summary>How far from a sleeper's reach we turn round, and how far from it the new spot is.</summary>
-    private const float TurnBackAt = 3f, TurnBackTo = 6f;
+    private const float TurnBackAt = 5f, TurnBackTo = 8f;
 
     private StepSearch? turnBack;
     private bool turnedBack;
