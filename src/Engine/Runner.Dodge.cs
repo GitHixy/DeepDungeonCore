@@ -327,8 +327,10 @@ public sealed unsafe partial class Runner
 
     /// <summary>
     /// Another monster's area is on us and this dodge isn't walking us out of it (hidden already, stalled, or the spot
-    /// is inside it too): VBM gets the movement back until we're clear. The Huwasi's Boulder Toss does three times a tank's
-    /// HP and lands on whoever stands still behind a wall.
+    /// is inside it too): out of it, to a spot that is still safe from the cast being dodged if there is one. Failing that,
+    /// cover from a cast to hide from is only left when there's time to come back to it: Quake kills as surely as the area
+    /// does, and VBM walks straight out into it. For any other dodge VBM gets the movement back.
+    /// Once out, we wait for the area to land rather than walk back through it.
     /// </summary>
     private bool YieldToArea(IBattleNpc dodged, Vector3 at, DateTime now)
     {
@@ -340,19 +342,63 @@ public sealed unsafe partial class Runner
                 && (!Navmesh.Busy || stalled || AreaCovers(n, dodgeGoal)));
             if (circle != null)
             {
-                if (!dodgeYielded)
+                if (dodgeYielded && (yieldExit == null || (Navmesh.Busy && !stalled && !AreaCovers(circle, yieldExit.Value)))) return true;
+                if (now < noExitUntil) return false;
+                yieldExit = dodgeYielded && stalled ? null : AreaExit(dodged, circle, at);
+                if (yieldExit == null && (Bestiary.Ability(dodged.CastActionId)?.HideFrom ?? false))
                 {
-                    dodgeYielded = true;
+                    // Looked for again a few times a second, not every frame.
+                    noExitUntil = now + TimeSpan.FromSeconds(0.25);
+                    dodgeYielded = false;
+                    return false;
+                }
+                if (yieldExit is { } exit) Navmesh.MoveTo(exit);
+                else
+                {
                     Navmesh.Stop();
                     Vbm.Set("AIConfig", "ForbidMovement", "false");
-                    Note($"Floor {floor}: {ActionName(circle.CastActionId)} from the {circle.En()} is on us, out of that first.");
                 }
+                if (!dodgeYielded)
+                    Note($"Floor {floor}: {ActionName(circle.CastActionId)} from the {circle.En()} is on us, out of that first{(yieldExit == null ? " (VBM)" : "")}.");
+                dodgeYielded = true;
+                return true;
+            }
+            if (dodgeYielded && yieldExit != null && OtherAreas(dodged).Any(a => !a.Zone.Safe(dodgeGoal)))
+            {
+                if (Navmesh.Busy && GameActions.FlatDistance(at, yieldExit.Value) < 0.5f) Navmesh.Stop();
                 return true;
             }
         }
         if (dodgeYielded && dodgeHeld) Vbm.Set("AIConfig", "ForbidMovement", "true");
         dodgeYielded = false;
+        yieldExit = null;
         return false;
+    }
+
+    /// <summary>Where we walk ourselves to leave another monster's area; null: VBM does it.</summary>
+    private Vector3? yieldExit;
+    private DateTime noExitUntil = DateTime.MinValue;
+
+    /// <summary>
+    /// The nearest spot out of every other monster's area that we reach before <paramref name="area"/> lands: safe from the
+    /// dodged cast too, or, failing that, not (from a cast to hide from only with time to get back into cover).
+    /// </summary>
+    private Vector3? AreaExit(IBattleNpc dodged, IBattleNpc area, Vector3 at)
+    {
+        var left = area.TotalCastTime - area.CurrentCastTime;
+        var reach = left * RunSpeed;
+        var zones = OtherAreas(dodged).ConvertAll(a => a.Zone);
+        var traps = TrapsMatter ? TrapSpots() : [];
+        var hide = Bestiary.Ability(dodged.CastActionId)?.HideFrom ?? false;
+        var blast = hide ? 0f : BlastRadius(dodged, 0f);
+        var both = DodgeSpot.Among(at, zones, traps, TrapClearance, s => Walkable(s) && SafeFromDodged(s));
+        if (both != null || (hide && dodged.TotalCastTime - dodged.CurrentCastTime < left + 2f)) return both;
+        return DodgeSpot.Among(at, zones, traps, TrapClearance, Walkable)
+               ?? DodgeSpot.Among(at, zones, [], TrapClearance, Walkable);
+
+        bool Walkable(Vector3 s) => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s);
+        bool SafeFromDodged(Vector3 s) => hide ? OutOfItsWay(dodged.Position, s, dodged.CastActionId)
+            : GameActions.FlatDistance(s, dodged.Position) >= blast;
     }
 
     /// <summary>What the monster is casting (on the ground, around itself or in front of it) reaches the spot; not one known to be mild.</summary>
@@ -536,6 +582,7 @@ public sealed unsafe partial class Runner
         wayCheck = null;
         roomGoal = null;
         dodgeYielded = false;
+        yieldExit = null;
         Navmesh.Stop();
         if (!Halted && DungeonMovementHold() == null && !dragHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }

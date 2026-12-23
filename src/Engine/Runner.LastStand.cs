@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using Dalamud.Game.ClientState.Objects.Types;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using FFXIVClientStructs.FFXIV.Client.Game;
 
@@ -66,7 +67,7 @@ public sealed unsafe partial class Runner
         if (Learning.Bestiary.Ability(castId) is { HideFrom: true } && GameActions.Player is { } me)
         {
             if (OutOfItsWay(caster.Position, me.Position, castId)) return false;
-            share = Math.Max(share, Brain.WorstHit(castName));
+            share = Math.Max(share, floor >= Dungeon.Current.AreasKillFrom ? 1.5 : Brain.WorstHit(castName));
         }
         // Rampart (20%) and the big one (30-40%) already up take their share off first: often a defensive is enough.
         var player = GameActions.Player;

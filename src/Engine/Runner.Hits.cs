@@ -21,6 +21,11 @@ public sealed unsafe partial class Runner
     private DateTime lastHitScan = DateTime.MinValue;
     private float lastScanHp = -1f;
 
+    /// <summary>Someone standing there is in what the monster is casting. False too when the game's data doesn't say.</summary>
+    private static bool Reaches(IBattleNpc n, Vector3 spot)
+        => Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true } ? !OutOfItsWay(n.Position, spot, n.CastActionId)
+            : AreaOf(n) is { } area && !area.Safe(spot);
+
     private void MeasureHits(DateTime now)
     {
         if (now - lastHitScan < TimeSpan.FromSeconds(0.1)) return;
@@ -60,7 +65,7 @@ public sealed unsafe partial class Runner
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
             if (Vector3.Distance(n.Position, player.Position) > 40f) continue;
             stillCasting.Add(n.GameObjectId);
-            castsSeen[n.GameObjectId] = (n.CastActionId, ActionName(n.CastActionId), n.En(), AreaOf(n) is { } area && !area.Safe(player.Position));
+            castsSeen[n.GameObjectId] = (n.CastActionId, ActionName(n.CastActionId), n.En(), Reaches(n, player.Position));
         }
 
         endedCasts.RemoveAll(c => deadSince == DateTime.MinValue && now - c.At > TimeSpan.FromSeconds(5));
