@@ -756,6 +756,7 @@ public sealed unsafe partial class Runner
     /// <summary>
     /// Three or more asleep within 25y: one monster at a time, whatever the plan says. With two allowed, VBM picks a
     /// second one out of the same room mid-fight (its sleeping neighbours count as targets while we're under the cap).
+    /// The same on a floor without potions.
     /// </summary>
     private void LimitPullsInCrowds(DateTime now)
     {
@@ -777,7 +778,8 @@ public sealed unsafe partial class Runner
         }
         var crowded = !TankPacks && Plan.MaxPull != 0 && SleepersAround(player.Position, 25f).Count >= 3;
         var pull = TankPacks && Plan.MaxPull != 0 ? TankPullNow() : Plan.MaxPull;
-        Vbm.Set("AutoDDConfig", "MaxPull", (crowded || tooManyWraiths ? 0 : pull).ToString());
+        var noPotions = !TankPacks && (GameActions.ItemsBlocked || GameActions.HasStatus(Ids.ItemPenalty));
+        Vbm.Set("AutoDDConfig", "MaxPull", (crowded || tooManyWraiths || noPotions ? 0 : pull).ToString());
     }
 
     private bool wraithCapped;
