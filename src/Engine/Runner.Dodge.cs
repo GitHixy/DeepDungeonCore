@@ -134,7 +134,9 @@ public sealed unsafe partial class Runner
             var safe = caster.HitboxRadius + (move.DrawsIn ? 6f : HugeGetOut(caster, move) ? 13f : 9f);
             // The game's own radius when its row has one: a guess on top of it walked twice as far as a Headspin needs.
             if (!move.DrawsIn && BlastRadius(caster, 0f) is > 0f and var known) safe = known + 1f;
-            if (len >= safe) { HoldStill(); return; }
+            // Once there, a slip back over the margin isn't back in the blast: setting off again each time rocked us on the edge.
+            var there = dodgeHeld && dodgeCaster == caster.GameObjectId && !Navmesh.Busy;
+            if (len >= (there ? safe - 0.7f : safe)) { HoldStill(); return; }
             if (!dodgeHeld || dodgeCaster != caster.GameObjectId)
             {
                 blockedHides.Clear();
