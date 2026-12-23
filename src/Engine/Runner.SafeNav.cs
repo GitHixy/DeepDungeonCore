@@ -176,6 +176,7 @@ public sealed unsafe partial class Runner
                     continue;
                 }
                 usedThisFloor.Remove(p);
+                pomanderLastUsed.Remove(p);   // not used after all
                 pomanderFailures[p] = pomanderFailures.GetValueOrDefault(p) + 1;
                 var asked = pomanderAsked.GetValueOrDefault(p);
                 var statusSheet = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English);

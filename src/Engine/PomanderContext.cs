@@ -26,6 +26,7 @@ public sealed class PomanderContext
     public bool TankPacks;
     /// <summary>How long since our last Witching (MaxValue if never).</summary>
     public TimeSpan SinceWitching = TimeSpan.MaxValue;
+    public TimeSpan SinceStorms = TimeSpan.MaxValue;
     /// <summary>Enemies on us that the last Witching didn't catch (a new pack).</summary>
     public int FreshAggro;
     public HashSet<Pomander> UsedThisFloor = [];

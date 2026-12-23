@@ -1810,6 +1810,7 @@ public sealed unsafe partial class Runner
             TankPacks = TankPacks,
             FreshAggro = freshAggro,
             SinceWitching = pomanderLastUsed.TryGetValue(Pomander.Witching, out var wAt) ? now - wAt : TimeSpan.MaxValue,
+            SinceStorms = pomanderLastUsed.TryGetValue(Pomander.Storms, out var sAt) ? now - sAt : TimeSpan.MaxValue,
             UsedThisFloor = usedThisFloor,
             SetLate = behindSchedule || (floor >= Dungeon.Current.DeepFloor && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2)),
             // 25 minutes left in the set (Rage for the kills), on any floor, with two or more floors still before the boss.
