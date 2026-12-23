@@ -90,8 +90,8 @@ public sealed unsafe class MapRecorder
     /// <summary>The room we're in, -1 when unknown.</summary>
     public int Room => lastRoom;
 
-    /// <summary>Roughly the middle of a room, measured from where the floor began. Null in the first seconds.</summary>
-    public Vector2? Middle(int room) => home is { } h ? CairnGrid.Estimate(h.At, room, h.Room) : null;
+    /// <summary>The middle of a room, or roughly, measured from where the floor began. Null in the first seconds.</summary>
+    public Vector2? Middle(int room) => ClosedCorridors.Middle(room) is { } exact ? exact : home is { } h ? CairnGrid.Estimate(h.At, room, h.Room) : null;
 
     /// <summary>The 5x5 grid as text: each room's doors (NSWE), P = Passage, R = Return, H = Home, * = revealed.</summary>
     public static string Describe(IReadOnlyList<int> rooms)
