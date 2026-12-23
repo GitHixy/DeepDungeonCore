@@ -392,7 +392,10 @@ public sealed unsafe partial class Runner
         combatWalks++;
         if (TrapsMatter)
         {
-            if (!SafeMoveTo(target.Position, target.En(), now, optional: true, fewTrapsOk: combatWalks >= 2)) return false;
+            // Above the deep floors a possible trap or two costs less than waiting for a second try at the same map.
+            // With Sight up the spots are real traps: the second try only.
+            var atOnce = floor < Dungeon.Current.DeepFloor && !pomanderTookEffect.Contains(Pomander.Sight);
+            if (!SafeMoveTo(target.Position, target.En(), now, optional: true, fewTrapsOk: combatWalks >= 2 || atOnce)) return false;
             combatWalkUntil = now + TimeSpan.FromSeconds(6);
             combatWalkStarted = now;
             Halt("combat-walk", true);

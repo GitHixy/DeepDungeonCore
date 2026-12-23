@@ -438,7 +438,7 @@ public sealed unsafe partial class Runner
             if (safeTask != null) return;
         }
 
-        // Allowed to (the way round a monster we're stuck on, a second time): past a few possible traps, healthy and
+        // Allowed to (the way round to a monster we're stuck on): past a few possible traps, healthy and
         // up to 100, rather than refusing walk after walk.
         if (safeOptional && safeFewTrapsOk && bestHits <= BearableTraps)
         {
