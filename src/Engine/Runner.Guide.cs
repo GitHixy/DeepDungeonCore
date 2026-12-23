@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using AutoPalace.Learning;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -73,29 +74,47 @@ public sealed unsafe partial class Runner
         return null;
     }
 
-    /// <summary>Arm's Length or Surecast just before a timed draw-in they stop (the Wisent's, 30s in).</summary>
+    /// <summary>Arm's Length or Surecast just before a boss's push or a timed draw-in they stop (the Wisent's, 30s in).</summary>
     private void KnockbackGuard(DateTime now)
     {
         var player = GameActions.Player;
-        if (player == null || GameActions.IsDead || !GameActions.InCombat || Snap.IsBossFloor
+        if (player == null || GameActions.IsDead || !GameActions.InCombat
             || GameActions.HasStatus(Ids.Transfigured) || GameActions.HasStatus(Ids.KnockbackPenalty)
             || now - lastKnockbackGuard < TimeSpan.FromSeconds(1)) return;
+        if (Snap.IsBossFloor)
+        {
+            // Both last 6s: late enough to cover the push, early enough that VBM doesn't walk off to a spot for it.
+            var push = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && n.IsCasting
+                && Dungeon.Current.KnockbackCasts.Contains(n.CastActionId) && n.TotalCastTime - n.CurrentCastTime is > 0.2f and <= 4.8f);
+            if (push != null && !ImmuneFor(push.TotalCastTime - push.CurrentCastTime + 1f)) StandFirm(push, push.CastActionId, now, player);
+            return;
+        }
         foreach (var n in TrackFightTimes(now, player))
         {
             var pull = Bestiary.Get(n.NameId, floor)?.Abilities.FirstOrDefault(StoppedByKnockbackImmunity);
             if (pull == null) continue;
             var into = SecondsInFight(n, now);
             if (into < pull.AfterPullSeconds - 3 || into > pull.AfterPullSeconds + 0.5) continue;
-            var am = ActionManager.Instance();
-            if (am == null) return;
-            foreach (var id in new uint[] { 7548, 7559 }) // Arm's Length, Surecast
-            {
-                if (am->GetActionStatus(ActionType.Action, id, player.GameObjectId) != 0) continue;
-                lastKnockbackGuard = now;
-                if (am->UseAction(ActionType.Action, id, player.GameObjectId))
-                    Note($"Floor {floor}: {n.En()}'s {ActionName(pull.ActionId)} is due, {(id == 7548 ? "Arm's Length" : "Surecast")} up.");
-                return;
-            }
+            StandFirm(n, pull.ActionId, now, player);
+            return;
+        }
+    }
+
+    /// <summary>Inner Release's own immunity still up that long from now: Arm's Length keeps for the next one.</summary>
+    private static bool ImmuneFor(float seconds)
+        => GameActions.Player?.StatusList.Any(s => s.StatusId == Ids.InnerStrength && s.RemainingTime >= seconds) ?? false;
+
+    private void StandFirm(IBattleNpc caster, uint cast, DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        var am = ActionManager.Instance();
+        if (am == null || am->AnimationLock > 0.05f) return;
+        foreach (var id in new uint[] { 7548, 7559 }) // Arm's Length, Surecast
+        {
+            if (am->GetActionStatus(ActionType.Action, id, player.GameObjectId) != 0) continue;
+            lastKnockbackGuard = now;
+            if (am->UseAction(ActionType.Action, id, player.GameObjectId))
+                Note($"Floor {floor}: {caster.En()}'s {ActionName(cast)} is due, {(id == 7548 ? "Arm's Length" : "Surecast")} up.");
+            return;
         }
     }
 
