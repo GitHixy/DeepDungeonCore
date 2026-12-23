@@ -1,5 +1,6 @@
 using AutoPalace.Dungeons;
 using System;
+using System.Numerics;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.Types;
 
@@ -20,12 +21,18 @@ public sealed unsafe partial class Runner
     private bool hoardActive;
     private int hoardDigs;
 
+    /// <summary>Where we stood when every way to the hoard passed a possible trap: looked for again from elsewhere.</summary>
+    private Vector3? hoardNoWayFrom;
+    private int hoardNoWays;
+
     private void ResetHoard()
     {
         hoardSince = DateTime.MinValue;
         hoardDone = false;
         hoardActive = false;
         hoardDigs = 0;
+        hoardNoWayFrom = null;
+        hoardNoWays = 0;
     }
 
     private static IGameObject? FindHoard()
@@ -49,7 +56,7 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>Shown, not dug up nor given up, and we're going for it.</summary>
-    private bool HoardAhead => !hoardDone && Config.DigHoard && !Snap.IsBossFloor && !behindSchedule && hoardDugAt < floorStart
+    private bool HoardAhead => !hoardDone && hoardNoWayFrom == null && Config.DigHoard && !Snap.IsBossFloor && !behindSchedule && hoardDugAt < floorStart
                                && pomanderTookEffect.Contains(Pomander.Intuition) && FindHoard() != null;
 
     /// <summary>Out of combat, before the Cairn: true while busy with the hoard.</summary>
@@ -86,6 +93,15 @@ public sealed unsafe partial class Runner
             return EndHoard();
         }
 
+        // The floor's kills take us round it: the way may be clear from another side.
+        if (hoardNoWayFrom is { } from)
+        {
+            if (GameActions.FlatDistance(from, GameActions.Player!.Position) < 20f) return EndHoard();
+            hoardNoWayFrom = null;
+            safeOptionalFailed = false;   // another walk's, since then
+            hoardSince = now;
+        }
+
         if (hoardSince == DateTime.MinValue)
         {
             hoardSince = now;
@@ -102,8 +118,10 @@ public sealed unsafe partial class Runner
         if (safeOptionalFailed)
         {
             safeOptionalFailed = false;
-            Note($"Floor {floor}: no trap-free way to the Accursed Hoard, leaving it.");
-            hoardDone = true;
+            hoardDone = ++hoardNoWays >= 5;
+            hoardNoWayFrom = GameActions.Player!.Position;
+            if (hoardDone) Note($"Floor {floor}: no trap-free way to the Accursed Hoard from anywhere we've been, leaving it.");
+            else if (hoardNoWays == 1) Note($"Floor {floor}: no trap-free way to the Accursed Hoard from here, looking again on the way.");
             return EndHoard();
         }
         if (now - hoardSince > TimeSpan.FromSeconds(45) || hoardDigs >= 3)
