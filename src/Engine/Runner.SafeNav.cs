@@ -302,6 +302,7 @@ public sealed unsafe partial class Runner
         safeGoal = goal;
         safeWhat = what;
         safeTries = 0;
+        bumpTries = 0;
         bestPath = null;
         bestHits = int.MaxValue;
         cleanPath = null;
@@ -323,6 +324,8 @@ public sealed unsafe partial class Runner
         UpdatePomanderConfirm(now);
         // Waiting for the Safety to land: stand still, the traps are still armed.
         if (safeWaitFor != null && Navmesh.Busy) Navmesh.Stop();
+        if (safeTask == null) WatchWalk(now);
+        JumpWhenStopped(now);
         if (safeTask == null) return;
         if (GameActions.InCombat)
         {
@@ -351,6 +354,15 @@ public sealed unsafe partial class Runner
             if (safeOptional) safeOptionalFailed = true;
             else selfWalkBlockedUntil = now + TimeSpan.FromSeconds(20);
             return;
+        }
+
+        // Where something solid the navmesh doesn't have stopped us before: round it, wider each time.
+        if (BumpOnPath(player.Position, path) is { } bump && bumpTries < 3)
+        {
+            bumpTries++;
+            var radius = 1.5f * (bumpTries + bumpRounds);
+            safeTask = Navmesh.Pathfind(player.Position, safeGoal, bump.At + bump.Heading * (radius + 0.8f), radius);
+            if (safeTask != null) return;
         }
 
         var hits = TrapsMatter ? TrapsOnPath(player.Position, path, safeGoal) : [];
@@ -383,7 +395,7 @@ public sealed unsafe partial class Runner
             else if (aggroTries > 0)
                 Plugin.Log.Debug("Floor {Floor}: path to {What} goes round the sleeping monsters ({Tries} re-plans)", floor, safeWhat, aggroTries);
             Plugin.Log.Debug("Floor {Floor}: trap-free path to {What} ({Count} waypoints, {Tries} re-plans)", floor, safeWhat, walk.Count, safeTries);
-            Navmesh.Follow(walk);
+            WalkPath(walk, now);
             return;
         }
 
@@ -391,7 +403,7 @@ public sealed unsafe partial class Runner
         if (cleanPath != null)
         {
             Plugin.Log.Debug("Floor {Floor}: going round a monster crossed a trap spot; trap-free path to {What} waking {Count}", floor, safeWhat, cleanAggro);
-            Navmesh.Follow(cleanPath);
+            WalkPath(cleanPath, now);
             return;
         }
 
@@ -487,7 +499,98 @@ public sealed unsafe partial class Runner
 
     private void WalkBest()
     {
-        if (bestPath is { Count: > 0 } best) Navmesh.Follow(best);
+        if (bestPath is { Count: > 0 } best) WalkPath(best, DateTime.UtcNow);
         else Navmesh.MoveTo(safeGoal);
+    }
+
+    private List<Vector3>? walked;
+    private Vector3 walkedAt;
+    private DateTime walkedMoved;
+    private int bumpTries;
+    private int bumpRounds;
+    private Vector3 jumpFrom;
+    private DateTime jumpStill;
+    private int jumps;
+
+    /// <summary>
+    /// A walk of ours that has stopped for most of a second against something low: over it, twice, before looking for a
+    /// way round (the walk goes on, so the jump carries us forward).
+    /// </summary>
+    private void JumpWhenStopped(DateTime now)
+    {
+        var player = GameActions.Player;
+        if (player == null || !Navmesh.Following || GameActions.Occupied || GameActions.Incapacitated
+            || GameActions.FlatDistance(player.Position, jumpFrom) > 0.4f)
+        {
+            if (player != null && GameActions.FlatDistance(player.Position, jumpFrom) > 2f) jumps = 0;
+            jumpFrom = player?.Position ?? default;
+            jumpStill = now;
+            return;
+        }
+        if (jumps >= 2 || now - jumpStill < TimeSpan.FromSeconds(0.6)) return;
+        var ahead = new Vector3(MathF.Sin(player.Rotation), 0, MathF.Cos(player.Rotation));
+        if (!Walls.LowObstacle(player.Position, ahead)) return;
+        jumps++;
+        jumpStill = now;
+        // The jump takes about this long: no verdict on the walk before it's over.
+        walkedMoved = now + TimeSpan.FromSeconds(0.3);
+        GameActions.Jump();
+        Note($"Floor {floor}: something low in the way, jumping over it.");
+    }
+
+    private void WalkPath(List<Vector3> path, DateTime now)
+    {
+        walked = path;
+        walkedAt = GameActions.Player?.Position ?? default;
+        walkedMoved = now;
+        Navmesh.Follow(path);
+    }
+
+    /// <summary>
+    /// The walk under way has stood still for over a second: something solid the navmesh doesn't have. The place is kept
+    /// for the floor and the walk planned again round it, instead of the same path again and again.
+    /// </summary>
+    private void WatchWalk(DateTime now)
+    {
+        if (walked == null) return;
+        var player = GameActions.Player;
+        if (player == null || GameActions.InCombat || dodgeHeld || lookingAway || !Navmesh.Following)
+        {
+            walked = null;
+            return;
+        }
+        if (GameActions.FlatDistance(player.Position, walkedAt) > 0.4f || GameActions.Occupied || GameActions.Incapacitated)
+        {
+            walkedAt = player.Position;
+            walkedMoved = now;
+            return;
+        }
+        if (now - walkedMoved < TimeSpan.FromSeconds(1.2) || GameActions.FlatDistance(player.Position, safeGoal) < 2f) return;
+        // Stopped again by one we went round: wider this time, and after a few rounds it's the stuck handling's turn.
+        var known = bumpsFloor == floor && bumps.Any(b => GameActions.FlatDistance(b.At, player.Position) < 1f);
+        bumpRounds = known ? bumpRounds + 1 : 0;
+        if (!known) RememberBump(player.Position, walked);
+        walked = null;
+        if (bumpRounds > 4) { bumpRounds = 0; return; }
+        bumpTries = 0;
+        safeSince = now;
+        Navmesh.Stop();
+        safeTask = Navmesh.Pathfind(player.Position, safeGoal);
+        Note($"Floor {floor}: something solid on the way to {safeWhat}, looking for a way round it.");
+    }
+
+    private DodgeSpot.Bump? BumpOnPath(Vector3 from, List<Vector3> path)
+    {
+        if (bumpsFloor != floor) return null;
+        foreach (var b in bumps)
+        {
+            var at = from;
+            foreach (var next in path)
+            {
+                if (DodgeSpot.IntoBump(at, next, [b])) return b;
+                at = next;
+            }
+        }
+        return null;
     }
 }

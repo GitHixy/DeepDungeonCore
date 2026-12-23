@@ -62,6 +62,20 @@ public static class Walls
         return max;
     }
 
+    /// <summary>Something low right ahead (a step, the foot of a staircase) with nothing at chest height: a jump gets over it.</summary>
+    public static bool LowObstacle(Vector3 from, Vector3 dir)
+    {
+        try
+        {
+            return new[] { 0.2f, 0.4f, 0.7f }.Any(h => Cast(from + new Vector3(0, h, 0), dir, 1.2f, Sight | Body, sweep: false, out _))
+                   && Clearance(from, dir, 2.5f) >= 2.5f;
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
     /// <summary>
     /// Like <see cref="Clearance"/>, but a sphere swept along the way instead of a thin ray: it also catches the
     /// edge of a pillar or a door frame the ray slips past while the character's body doesn't. Falls back to the ray.
