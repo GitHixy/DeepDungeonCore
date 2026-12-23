@@ -633,11 +633,11 @@ public sealed unsafe partial class Runner
         var item = Dungeon.Current.InstantPotionItem;
         if (item == 0 || !GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= 0.8f) return;
         var bag = GameActions.ItemCount(item);
-        if (GameActions.HpRatio < 0.3f && now - lastInstantLog > TimeSpan.FromSeconds(15))
+        if (GameActions.HpRatio < 0.5f && bag > 0 && GameActions.ItemStatus(item) != 0 && now - lastInstantLog > TimeSpan.FromSeconds(15))
         {
             lastInstantLog = now;
-            Plugin.Log.Info("Floor {Floor}: HP {Hp:P0}, {Count} {Potion}(s) in the bag, recast status {Status}, blocked {Blocked}", floor,
-                GameActions.HpRatio, bag, Dungeon.Current.InstantPotionName, GameActions.ItemStatus(item), GameActions.ItemsBlocked);
+            Plugin.Log.Info("Floor {Floor}: no {Potion} at HP {Hp:P0}, {Count} in the bag: status {Status}, {Recast}, blocked {Blocked}", floor,
+                Dungeon.Current.InstantPotionName, GameActions.HpRatio, bag, GameActions.ItemStatus(item), GameActions.ItemRecastInfo(item), GameActions.ItemsBlocked);
         }
         var me = GameActions.Player?.GameObjectId ?? 0;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && InFight(n) && n.TargetObjectId == me);
