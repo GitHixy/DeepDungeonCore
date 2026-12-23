@@ -107,12 +107,11 @@ public static class Walls
     /// The spot on the surface the character stands on there, found from above. The navmesh can have a floor yalms under
     /// a mound, and seen from inside the mound everything is covered. As given when nothing is found.
     /// </summary>
-    public static Vector3 Standing(Vector3 spot)
+    public static Vector3 Standing(Vector3 spot, float above)
     {
-        const float Above = 5f;
         try
         {
-            if (Cast(spot + new Vector3(0, Above, 0), -Vector3.UnitY, Above + 1f, Sight | Body, sweep: false, out var point))
+            if (Cast(spot + new Vector3(0, above, 0), -Vector3.UnitY, above + 1f, Sight | Body, sweep: false, out var point))
                 return spot with { Y = point.Y };
         }
         catch
@@ -189,37 +188,31 @@ public static class Walls
     public static bool WalkBlocked(Vector3 from, Vector3 to) => Between(from, to, Sight | Body) || ClosedCorridors.Between(from, to, ClosedCorridors.Current);
 
     /// <summary>
-    /// A straight walk that follows the ground: a mound the navmesh runs under blocks the straight line and not the
-    /// character. Steps of 3 y, each no steeper than the character climbs and with no wall in it.
+    /// What a short step costs per yalm: 1, or 3 where the character's shoulders or knees touch something. Null when
+    /// something solid is in the way anywhere on it, up to just past its end.
     /// </summary>
-    public static bool ClearOverGround(Vector3 from, Vector3 to)
+    public static float? StepCost(Vector3 from, Vector3 to)
     {
-        if (ClosedCorridors.Between(from, to, ClosedCorridors.Current)) return false;
-        var steps = Math.Max(1, (int)MathF.Ceiling(Vector3.Distance(from, to) / 3f));
-        var at = Standing(from);
-        for (var i = 1; i <= steps; i++)
+        const float Shoulder = 0.4f, Knee = 0.5f;
+        if (ClosedCorridors.Between(from, to, ClosedCorridors.Current)) return null;
+        var d = to - from;
+        var len = d.Length();
+        if (len < 0.01f) return 1f;
+        d /= len;
+        var side = new Vector3(-d.Z, 0, d.X) * Shoulder;
+        try
         {
-            var next = Standing(Vector3.Lerp(from, to, i / (float)steps));
-            if (Math.Abs(next.Y - at.Y) > 1.8f || (Hits(at, next, Chest) && Hits(at, next, Chest + 1.5f))) return false;
-            at = next;
+            if (Hits(Vector3.Zero, Chest)) return null;
+            return Hits(side, Chest) || Hits(-side, Chest) || Hits(Vector3.Zero, Knee) ? 3f : 1f;
         }
-        return true;
+        catch
+        {
+            // No collision data: nothing known, nothing blocked.
+            return 1f;
+        }
 
-        // Anything at all on the way: a step that ends inside a wall would start the next one behind it.
-        static bool Hits(Vector3 a, Vector3 b, float height)
-        {
-            var d = b - a;
-            var len = d.Length();
-            if (len < 0.01f) return false;
-            try
-            {
-                return Cast(a + new Vector3(0, height, 0), d / len, len, Sight | Body, sweep: false, out _);
-            }
-            catch
-            {
-                return false;
-            }
-        }
+        bool Hits(Vector3 aside, float height)
+            => Cast(from + aside + new Vector3(0, height, 0), d, len + Shoulder, Sight | Body, sweep: false, out _);
     }
 
     /// <summary>The tighter of the ray and the sweep.</summary>

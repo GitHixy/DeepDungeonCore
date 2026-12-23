@@ -167,33 +167,6 @@ public static class DodgeSpot
     }
 
     /// <summary>
-    /// The shortest walk with one turn, within <paramref name="reach"/> yalms, to any of the goals: past no trap, and with
-    /// both legs <paramref name="open"/>. Null when there's none.
-    /// </summary>
-    public static (Vector3 Turn, Vector3 Goal)? OneTurn(Vector3 from, IReadOnlyCollection<Vector3> goals, float reach,
-        IReadOnlyCollection<Vector3> traps, float clearance, Func<Vector3, Vector3, bool> open)
-    {
-        var turns = new List<Vector3>();
-        foreach (var r in new[] { 3f, 6f, 9f, 13f })
-            for (var i = 0; i < 24; i++)
-            {
-                var (sin, cos) = MathF.SinCos(i * MathF.PI / 12f);
-                turns.Add(from + new Vector3(sin, 0, cos) * r);
-            }
-        // Asking about the walls costs far more than the distances: the first leg once per turn, the second only for the shortest.
-        var firstLeg = new Dictionary<Vector3, bool>();
-        foreach (var (turn, goal, _) in turns.Where(t => !Crosses(from, t, traps, clearance))
-                     .SelectMany(t => goals.Select(g => (Turn: t, Goal: g, Length: Flat(from, t) + Flat(t, g))))
-                     .Where(w => w.Length <= reach).OrderBy(w => w.Length))
-        {
-            if (Crosses(turn, goal, traps, clearance)) continue;
-            if (!firstLeg.TryGetValue(turn, out var clear)) firstLeg[turn] = clear = open(from, turn);
-            if (clear && open(turn, goal)) return (turn, goal);
-        }
-        return null;
-    }
-
-    /// <summary>
     /// The navmesh's path goes to the spot, and about straight. One that stops short or makes a detour means a wall
     /// between, whatever the rays say: some block the character and no ray.
     /// </summary>
@@ -208,34 +181,6 @@ public static class DodgeSpot
             at = next;
         }
         return length <= Flat(from, spot) * 1.3f + 1f;
-    }
-
-    /// <summary>
-    /// The spot with the shortest walk among those whose every leg <paramref name="open"/> accepts: the navmesh has no idea
-    /// of some walls, and its path to a spot behind one goes straight through. Null when no walk holds, or none is under
-    /// <paramref name="reach"/> yalms.
-    /// </summary>
-    public static Vector3? Reachable(Vector3 from, IEnumerable<(Vector3 Spot, IReadOnlyList<Vector3> Path)> walks, float reach, Func<Vector3, Vector3, bool> open)
-    {
-        Vector3? best = null;
-        var shortest = reach;
-        foreach (var (spot, path) in walks)
-        {
-            if (path.Count == 0 || Flat(path[^1], spot) > 1.5f) continue;
-            var length = 0f;
-            var at = from;
-            var holds = true;
-            foreach (var next in path)
-            {
-                length += Vector3.Distance(at, next);
-                if (length >= shortest || !open(at, next)) { holds = false; break; }
-                at = next;
-            }
-            if (!holds) continue;
-            shortest = length;
-            best = spot;
-        }
-        return best;
     }
 
     /// <summary>The angle in a cone marker's name ("gl_fan120_1bxf"). Null when it's no cone's.</summary>
@@ -263,6 +208,19 @@ public static class DodgeSpot
         return bumps.Any(b => Vector3.Dot(way, b.Heading) > 0.7f && SegmentDistance(b.At, from, to) < 1f
                               && Vector3.Dot(to - b.At, way) > 1f);
     }
+
+    /// <summary>The step goes through what stopped a walk: taken for a wall <paramref name="wide"/> yalms wide, just ahead of the bump.</summary>
+    public static bool ThroughBump(Vector3 from, Vector3 to, IEnumerable<Bump> bumps, float wide = 2.4f)
+        => bumps.Any(b =>
+        {
+            var middle = b.At + b.Heading * 0.6f;
+            Vector3 along = new(-b.Heading.Z, 0, b.Heading.X);
+            float Ahead(Vector3 p) => Vector3.Dot(p - middle, b.Heading);
+            float Aside(Vector3 p) => Vector3.Dot(p - middle, along);
+            float before = Ahead(from), after = Ahead(to);
+            if (before >= 0 || after < 0) return false;
+            return MathF.Abs(Aside(Vector3.Lerp(from, to, before / (before - after)))) <= wide / 2;
+        });
 
     /// <summary>The way a walk along the path heads at this point, from the leg nearest to it. Zero without a path.</summary>
     public static Vector3 Heading(Vector3 at, IReadOnlyList<Vector3> path)

@@ -353,11 +353,11 @@ public static unsafe class GameActions
     /// <summary>Sprint (action 3), out of combat unless a dodge asks for it, when it's off cooldown and not already running.</summary>
     public static bool Sprint(bool inFight = false)
     {
-        var am = ActionManager.Instance();
-        if (am == null || (InCombat && !inFight) || HasStatus(Ids.Sprinting)) return false;
-        if (am->GetActionStatus(ActionType.Action, 3) != 0) return false;
-        return am->UseAction(ActionType.Action, 3);
+        if ((InCombat && !inFight) || HasStatus(Ids.Sprinting) || !SprintReady) return false;
+        return ActionManager.Instance()->UseAction(ActionType.Action, 3);
     }
+
+    public static bool SprintReady => ActionManager.Instance() is var am && am != null && am->GetActionStatus(ActionType.Action, 3) == 0;
 
     /// <summary>
     /// Statuses that leave the character unable to fight properly, by English name (so it works
