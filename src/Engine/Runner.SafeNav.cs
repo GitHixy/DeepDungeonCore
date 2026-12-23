@@ -311,6 +311,7 @@ public sealed unsafe partial class Runner
         safeWhat = what;
         safeTries = 0;
         bumpTries = 0;
+        trapsRounded = false;
         bestPath = null;
         bestHits = int.MaxValue;
         cleanPath = null;
@@ -443,6 +444,22 @@ public sealed unsafe partial class Runner
             if (safeTask != null) return;
         }
 
+        // After a Sight these are traps, not places where one may be: a way between them step by step.
+        if (pomanderTookEffect.Contains(Pomander.Sight) && !trapsRounded)
+        {
+            trapsRounded = true;
+            GoRoundWalls(player.Position, roundTraps: true);
+            return;
+        }
+        NoCleanWay(now);
+    }
+
+    /// <summary>This walk has already looked for a way step by step between the traps a Sight showed.</summary>
+    private bool trapsRounded;
+
+    /// <summary>Every way there passes a trap, possible or real.</summary>
+    private void NoCleanWay(DateTime now)
+    {
         // Allowed to (the way round to a monster we're stuck on): past a few possible traps, healthy and
         // up to 100, rather than refusing walk after walk.
         if (safeOptional && safeFewTrapsOk && bestHits <= BearableTraps)
@@ -473,7 +490,9 @@ public sealed unsafe partial class Runner
     {
         // Healthy and above the deep floors: at once. Handing over to VBM first costs about a minute, and the same way is
         // taken after that anyway.
-        if (floor < Dungeon.Current.DeepFloor && GameActions.HpRatio >= 0.8f && bestHits <= BearableTraps)
+        // Not over a trap a Sight has shown: it goes off for certain, and VBM may still find the way round.
+        if (floor < Dungeon.Current.DeepFloor && GameActions.HpRatio >= 0.8f && bestHits <= BearableTraps
+            && !pomanderTookEffect.Contains(Pomander.Sight))
         {
             Note($"Floor {floor}: no trap-free way to {safeWhat}; taking the path past the fewest possible traps ({bestHits}).");
             WalkBest();
@@ -616,11 +635,16 @@ public sealed unsafe partial class Runner
 
     private StepSearch? roundWalls;
 
-    private void GoRoundWalls(Vector3 from)
+    /// <summary>The search under way is for a way between shown traps, since then. Null for one round walls.</summary>
+    private DateTime? roundTrapsSince;
+
+    private void GoRoundWalls(Vector3 from, bool roundTraps = false)
     {
+        roundTrapsSince = roundTraps ? DateTime.UtcNow : null;
         var reach = 60f + 2f * GameActions.FlatDistance(from, safeGoal);
         var goal = safeGoal;
-        roundWalls = new(from, reach, StepsFrom(from, reach), spot => GameActions.FlatDistance(spot, goal) < 2.5f, goal);
+        var shut = roundTraps ? TrapSpots().Where(t => GameActions.FlatDistance(t, goal) >= 2.5f).ToList() : null;
+        roundWalls = new(from, reach, StepsFrom(from, reach, shut), spot => GameActions.FlatDistance(spot, goal) < 2.5f, goal);
     }
 
     /// <summary>Goes on looking for the way round; the navmesh's circles are next when there's none.</summary>
@@ -629,11 +653,18 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player == null || GameActions.InCombat) { roundWalls = null; return; }
         var started = Stopwatch.GetTimestamp();
-        if (!roundWalls!.Run(() => Stopwatch.GetElapsedTime(started).TotalMilliseconds > 3)) return;
+        // Between traps, no longer than a few seconds: we stand still meanwhile.
+        var late = roundTrapsSince is { } since && now - since > TimeSpan.FromSeconds(6);
+        if (!roundWalls!.Run(() => Stopwatch.GetElapsedTime(started).TotalMilliseconds > 3) && !late) return;
         var (path, looked) = (roundWalls.Path, roundWalls.Looked);
         roundWalls = null;
-        Plugin.Log.Debug("Floor {Floor}: way round the walls to {What}: {Path} ({Cells} cells)", floor, safeWhat,
+        Plugin.Log.Debug("Floor {Floor}: way round the {Of} to {What}: {Path} ({Cells} cells)", floor, roundTrapsSince != null ? "traps shown" : "walls", safeWhat,
             path == null ? "none" : string.Join(" > ", path.Select(p => $"{p.X:F1}, {p.Z:F1}")), looked);
+        if (path == null && roundTrapsSince != null)
+        {
+            NoCleanWay(now);
+            return;
+        }
         if (path == null)
         {
             bumpTries = 1;

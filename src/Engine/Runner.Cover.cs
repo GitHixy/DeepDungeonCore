@@ -174,7 +174,8 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>The steps of a <see cref="StepSearch"/> here: past no wall and nothing that stopped us, dearer by a possible trap or a sleeping monster.</summary>
-    private Func<Vector3, Vector3, (Vector3 At, float Cost)?> StepsFrom(Vector3 at, float reach)
+    /// <param name="shut">Traps known to be there: no step over these at any price.</param>
+    private Func<Vector3, Vector3, (Vector3 At, float Cost)?> StepsFrom(Vector3 at, float reach, IReadOnlyList<Vector3>? shut = null)
     {
         const float TrapPenalty = 10f, SleeperPenalty = 3f, Climb = 1.8f;
         var traps = TrapsMatter ? TrapSpots() : [];
@@ -186,6 +187,7 @@ public sealed unsafe partial class Runner
             var to = Walls.Standing(ground, 2f);
             if (Math.Abs(to.Y - a.Y) > Climb || (bumpsFloor == floor && DodgeSpot.ThroughBump(a, to, bumps))) return null;
             if (Walls.StepCost(a, to) is not { } cost) return null;
+            if (shut != null && DodgeSpot.Crosses(a, to, shut, TrapClearance)) return null;
             if (DodgeSpot.Crosses(a, to, traps, TrapClearance)) cost += TrapPenalty;
             if (sleepers.Any(s => GameActions.FlatDistance(s, to) < AggroReach)) cost += SleeperPenalty;
             return (to, cost);
