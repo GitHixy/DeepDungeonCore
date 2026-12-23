@@ -751,7 +751,8 @@ public sealed unsafe partial class Runner
                 if (SleepingZones(player.Position, spot).Any(z => InZone(z, spot))) continue;
                 // Nor past one on the way there.
                 if (AggroOnPath(player.Position, [spot], spot).Count > 0) continue;
-                if (!Navmesh.OnMesh(spot)) continue;
+                // A straight walk past no wall and no possible trap: a mine takes more than the sleeper would.
+                if (!StraightLineClear(player.Position, spot) || !Walls.Clear(player.Position, spot) || !Navmesh.OnMesh(spot)) continue;
                 goal = spot;
                 break;
             }
