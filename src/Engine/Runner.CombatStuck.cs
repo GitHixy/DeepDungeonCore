@@ -184,6 +184,23 @@ public sealed unsafe partial class Runner
         if (rangedHoldSince != DateTime.MinValue && now - rangedHoldSince > TimeSpan.FromSeconds(2)) EndRangedHold();
         var inCombat = GameActions.InCombat;
 
+        // Standing clear of a cast isn't being stuck, and the way round leads back into it: no walk starts, and one under
+        // way gives the fight back to VBM with the movement still the dodge's.
+        if (dodgeHeld)
+        {
+            if (combatWalkUntil != DateTime.MinValue)
+            {
+                combatWalkUntil = DateTime.MinValue;
+                escapeWalk = false;
+                safeTask = null;
+                Halt("combat-walk", false);
+                Vbm.Set("AIConfig", "ForbidMovement", "true");
+            }
+            combatWatchSince = now;
+            combatWatchPos = player.Position;
+            return false;
+        }
+
         // Walking the route to the target: give it a few seconds, then VBM again.
         if (combatWalkUntil != DateTime.MinValue)
         {
