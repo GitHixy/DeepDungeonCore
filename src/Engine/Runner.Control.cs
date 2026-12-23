@@ -101,7 +101,8 @@ public sealed unsafe partial class Runner
     {
         if (!GameActions.Unlocked(action)) return false;
         var am = ActionManager.Instance();
-        if (am == null) return false;
+        // During another action's animation the game takes the call, says yes, and never does it.
+        if (am == null || am->AnimationLock > 0.05f) return false;
         // 0 = ready, in range, in sight. Cooldown, range or level: not this time.
         if (am->GetActionStatus(ActionType.Action, action, target.GameObjectId) != 0) return false;
         if (!am->UseAction(ActionType.Action, action, target.GameObjectId)) return false;

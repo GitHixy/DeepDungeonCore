@@ -47,6 +47,7 @@ public sealed unsafe partial class Runner
             move = a;
         }
         if (caster == null || move == null) { EndDodge(); return; }
+        if (YieldToCircle(caster, player.Position, now)) return;
 
         var to = player.Position - caster.Position;
         to.Y = 0;
@@ -75,9 +76,19 @@ public sealed unsafe partial class Runner
                 return;
             }
             var same = dodgeHeld && dodgeCaster == caster.GameObjectId;
-            if (!same) roomGoal = null;
+            if (!same) { roomGoal = null; blockedHides.Clear(); }
             if (same && roomGoal is { } room)
                 goal = room;
+            else if (same && hideGoal is { } blocked && DodgeStalled(player.Position, now))
+            {
+                // Walking against a wall the navmesh doesn't have: another spot, twice, then the open room.
+                blockedHides.Add(blocked);
+                dodgeMovedAt = now;
+                hideGoal = blockedHides.Count <= 2 ? HideSpot(caster.Position, player.Position) : null;
+                Note($"Floor {floor}: a wall in the way to the hiding spot, {(hideGoal != null ? "trying another" : "running where there's room instead")}.");
+                goal = hideGoal ?? RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
+                if (hideGoal == null) roomGoal = goal;
+            }
             else if (same && hideGoal is { } known && dodgeRetries < 4)
                 goal = known;
             else if (same && hideGoal != null)
@@ -139,6 +150,8 @@ public sealed unsafe partial class Runner
         {
             dodgeHeld = true;
             dodgeCaster = caster.GameObjectId;
+            dodgeMovedFrom = player.Position;
+            dodgeMovedAt = now;
             Vbm.Set("AIConfig", "ForbidMovement", "true");
             Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {how}.");
             // A wide one to run out of (Cry): Sprint, if it's off cooldown.
@@ -219,6 +232,69 @@ public sealed unsafe partial class Runner
             : unknown > 0 ? caster.HitboxRadius + unknown : 0f;
     }
 
+    private Vector3 dodgeMovedFrom;
+    private DateTime dodgeMovedAt;
+    private bool dodgeYielded;
+    private readonly List<Vector3> blockedHides = [];
+
+    /// <summary>A dodge walk under way that hasn't moved us for a while: something solid is in the way.</summary>
+    private bool DodgeStalled(Vector3 at, DateTime now)
+    {
+        if (GameActions.FlatDistance(at, dodgeMovedFrom) > 0.4f || !Navmesh.Busy || GameActions.Incapacitated)
+        {
+            dodgeMovedFrom = at;
+            dodgeMovedAt = now;
+            return false;
+        }
+        return now - dodgeMovedAt > TimeSpan.FromSeconds(0.7) && GameActions.FlatDistance(at, dodgeGoal) > 1.5f;
+    }
+
+    /// <summary>
+    /// Another monster's circle is on us and this dodge isn't walking us out of it (hidden already, stalled, or the spot
+    /// is inside it too): VBM gets the movement back until we're clear. The Huwasi's Boulder Toss does three times a tank's
+    /// HP and lands on whoever stands still behind a wall.
+    /// </summary>
+    private bool YieldToCircle(IBattleNpc dodged, Vector3 at, DateTime now)
+    {
+        if (dodgeHeld && !Halted && DungeonMovementHold() == null)
+        {
+            var stalled = DodgeStalled(at, now);
+            var circle = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId != dodged.GameObjectId
+                && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && CircleCovers(n, at)
+                && (!Navmesh.Busy || stalled || CircleCovers(n, dodgeGoal)));
+            if (circle != null)
+            {
+                if (!dodgeYielded)
+                {
+                    dodgeYielded = true;
+                    Navmesh.Stop();
+                    Vbm.Set("AIConfig", "ForbidMovement", "false");
+                    Note($"Floor {floor}: {ActionName(circle.CastActionId)} from the {circle.En()} is on us, out of that first.");
+                }
+                return true;
+            }
+        }
+        if (dodgeYielded && dodgeHeld) Vbm.Set("AIConfig", "ForbidMovement", "true");
+        dodgeYielded = false;
+        return false;
+    }
+
+    /// <summary>The caster's circle (placed on the ground, or around itself) reaches the spot; not one known to be mild.</summary>
+    private bool CircleCovers(IBattleNpc n, Vector3 spot)
+    {
+        if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId)
+            is not { CastType: 2, EffectRange: > 0 and <= 15 } a) return false;
+        if (Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15) return false;
+        var center = n.Position;
+        if (a.Range != 0)
+        {
+            var cast = ((FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara*)n.Address)->GetCastInfo();
+            if (cast == null) return false;
+            center = cast->TargetLocation;
+        }
+        return GameActions.FlatDistance(center, spot) < a.EffectRange + 0.5f;
+    }
+
     private Vector3? hideGoal;
     /// <summary>The open-room goal taken after the hide spot proved unreachable, kept for the rest of the cast.</summary>
     private Vector3? roomGoal;
@@ -247,7 +323,7 @@ public sealed unsafe partial class Runner
             {
                 var a = i * MathF.PI * 2 / 24;
                 var spot = from + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * r;
-                if (!Hidden(caster, spot)) continue;
+                if (!Hidden(caster, spot) || blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f)) continue;
                 // A little past the corner, not on it: the cast's edge reaches round a wall's end.
                 var away = spot - caster;
                 away.Y = 0;
@@ -282,6 +358,7 @@ public sealed unsafe partial class Runner
         dodgeCaster = 0;
         hideGoal = null;
         roomGoal = null;
+        dodgeYielded = false;
         Navmesh.Stop();
         if (!Halted && DungeonMovementHold() == null && !dragHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }
