@@ -40,7 +40,7 @@ public sealed unsafe partial class Runner
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
             if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             // One to hide from reaches across the room.
-            if (Vector3.Distance(n.Position, player.Position) > n.HitboxRadius + (a.HideFrom ? 40f : 15f)) continue;
+            if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : n.HitboxRadius + 15f)) continue;
             if (a.GetOut && !a.HideFrom) zones.Add(new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
             else if (a.GetIn) zones.Add(new(n.Position, DonutMiddle - 1f, StayIn: true));
             if (caster != null) continue;
@@ -65,8 +65,8 @@ public sealed unsafe partial class Runner
         }
         else if (move.HideFrom)
         {
-            // Out of its sight already (a wall between us): stay there until the cast is over.
-            if (Hidden(caster.Position, player.Position))
+            // Out of its sight already (a wall between us) or out of its range: stay there until the cast is over.
+            if (OutOfItsWay(caster.Position, player.Position, caster.CastActionId))
             {
                 if (hiddenNoted != caster.GameObjectId)
                 {
@@ -87,14 +87,14 @@ public sealed unsafe partial class Runner
                 // Walking against a wall the navmesh doesn't have: another spot, twice, then the open room.
                 blockedHides.Add(blocked);
                 dodgeMovedAt = now;
-                hideGoal = blockedHides.Count <= 2 ? PickHide(caster.Position, player.Position) : null;
+                hideGoal = blockedHides.Count <= 2 ? PickHide(caster, player.Position) : null;
                 Note($"Floor {floor}: a wall in the way to the hiding spot, {(hideGoal != null ? "trying another" : "running where there's room instead")}.");
                 goal = hideGoal ?? RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
                 if (hideGoal == null) roomGoal = goal;
             }
             else if (same && hideGoal is { } known && dodgeRetries < 4)
             {
-                if (ReachableHide() is { } reachable) hideGoal = known = reachable;
+                if (ReachableHide(caster) is { } reachable) hideGoal = known = reachable;
                 goal = known;
             }
             else if (same && hideGoal != null)
@@ -108,7 +108,7 @@ public sealed unsafe partial class Runner
             }
             else
             {
-                hideGoal = PickHide(caster.Position, player.Position);
+                hideGoal = PickHide(caster, player.Position);
                 goal = hideGoal ?? RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
             }
             how = hideGoal != null ? "hiding behind a wall" : "no wall to hide behind, running where there's room";
@@ -161,7 +161,7 @@ public sealed unsafe partial class Runner
             Vbm.Set("AIConfig", "ForbidMovement", "true");
             Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {how}.");
             // A wide one to run out of (Cry): Sprint, if it's off cooldown.
-            if (move.GetOut && HugeGetOut(caster, move) && GameActions.Sprint())
+            if (move.GetOut && HugeGetOut(caster, move) && GameActions.Sprint(inFight: true))
                 Plugin.Log.Debug("Floor {Floor}: sprint out of {Move}", floor, ActionName(caster.CastActionId));
         }
         // Getting out of a wide one (the Palace Lion's Cry) went very slowly: a new path every tick restarted
@@ -319,6 +319,27 @@ public sealed unsafe partial class Runner
     /// <summary>A wall stands between the caster and the spot (at chest height, as the game checks sight).</summary>
     private static bool Hidden(Vector3 caster, Vector3 spot) => Walls.SightBlocked(caster, spot);
 
+    /// <summary>
+    /// Out of its sight with a yalm to spare on either side. On the edge of a wall one line is blocked and the game's own
+    /// still gets through: Ecliptic Meteor took 88% from someone hidden by that one line.
+    /// </summary>
+    private static bool Covered(Vector3 caster, Vector3 spot)
+    {
+        var line = spot - caster;
+        var side = new Vector3(-line.Z, 0, line.X);
+        if (side.LengthSquared() < 0.01f) return false;
+        side = Vector3.Normalize(side);
+        return Hidden(caster, spot) && Hidden(caster, spot + side) && Hidden(caster, spot - side);
+    }
+
+    /// <summary>How far a cast to hide from reaches; the usual 40 y when its row doesn't say.</summary>
+    private static float HideRadius(uint castId)
+        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(castId) is { CastType: 2, EffectRange: > 0 } a ? a.EffectRange : 40f;
+
+    /// <summary>A spot a cast to hide from doesn't hit: well behind a wall, or farther than it reaches.</summary>
+    private static bool OutOfItsWay(Vector3 caster, Vector3 spot, uint castId)
+        => GameActions.FlatDistance(caster, spot) >= HideRadius(castId) + 0.5f || Covered(caster, spot);
+
     /// <summary>One we don't pull in as an extra: it hurt us before, or the bestiary flags it (enrages, huge hits).</summary>
     private bool Feared(IBattleNpc n) => Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor);
 
@@ -327,27 +348,42 @@ public sealed unsafe partial class Runner
     private Vector3 hideWalksFrom;
 
     /// <summary>The nearest hiding spot to set off for at once; <see cref="ReachableHide"/> corrects it when the walks are known.</summary>
-    private Vector3? PickHide(Vector3 caster, Vector3 from)
+    private Vector3? PickHide(IBattleNpc caster, Vector3 from)
     {
-        var spots = HideSpots(caster, from);
+        var spots = HideSpots(caster.Position, from);
+        spots.AddRange(FarSpots(caster.Position, from, HideRadius(caster.CastActionId) + 1.5f));
         hideWalksFrom = from;
         hideWalks = [.. spots.Select(s => (Spot: s, Path: Navmesh.Pathfind(from, s))).Where(w => w.Path != null).Select(w => (w.Spot, w.Path!))];
         return spots.Count > 0 ? spots[0] : null;
     }
 
     /// <summary>Once, when vnavmesh has answered for every spot: the one with the shortest walk that no wall stops.</summary>
-    private Vector3? ReachableHide()
+    private Vector3? ReachableHide(IBattleNpc caster)
     {
         if (hideWalks.Count == 0 || hideWalks.Any(w => !w.Path.IsCompleted)) return null;
         var walks = hideWalks.Where(w => w.Path.IsCompletedSuccessfully).Select(w => (w.Spot, (IReadOnlyList<Vector3>)w.Path.Result)).ToList();
         var traps = TrapsMatter ? TrapSpots() : [];
         // Past no possible trap if one of them is; a trap that may be there still beats a wall that is.
-        var spot = DodgeSpot.Reachable(hideWalksFrom, walks, (a, b) => !Walls.SightBlocked(a, b) && !DodgeSpot.Crosses(a, b, traps, TrapClearance))
-                   ?? DodgeSpot.Reachable(hideWalksFrom, walks, (a, b) => !Walls.SightBlocked(a, b));
-        Plugin.Log.Debug("Hiding: {Count} spots, {Chosen}", hideWalks.Count, spot is { } s ? $"walk clear to {s.X:F1}, {s.Z:F1}" : "every walk goes through a wall");
+        // What a run covers before the cast ends, with a second to spare.
+        var reach = Math.Max(0f, caster.TotalCastTime - caster.CurrentCastTime - 1f) * RunSpeed;
+        var spot = DodgeSpot.Reachable(hideWalksFrom, walks, reach, (a, b) => !Walls.SightBlocked(a, b) && !DodgeSpot.Crosses(a, b, traps, TrapClearance))
+                   ?? DodgeSpot.Reachable(hideWalksFrom, walks, reach, (a, b) => !Walls.SightBlocked(a, b));
+        Plugin.Log.Debug("Hiding: {Count} spots, {Chosen}", hideWalks.Count, spot is { } s ? $"walk clear to {s.X:F1}, {s.Z:F1}" : "no walk holds in time");
         hideWalks = [];
+        if (spot is { } far && GameActions.FlatDistance(hideWalksFrom, far) > 20f) GameActions.Sprint(inFight: true);
         return spot;
     }
+
+    /// <summary>Yalms a second on foot, without Sprint.</summary>
+    private const float RunSpeed = 6f;
+
+    /// <summary>The nearest few spots on the navmesh just out of the cast's range.</summary>
+    private List<Vector3> FarSpots(Vector3 caster, Vector3 from, float radius)
+        => [.. Enumerable.Range(0, 36)
+            .Select(i => caster + new Vector3(MathF.Sin(i * MathF.PI / 18f), 0, MathF.Cos(i * MathF.PI / 18f)) * radius)
+            .Where(s => blockedHides.All(b => GameActions.FlatDistance(b, s) >= 3f) && Navmesh.OnMesh(s))
+            .OrderBy(s => GameActions.FlatDistance(s, from))
+            .Take(8)];
 
     /// <summary>
     /// Spots out of the caster's sight: rings of 24 directions from 4 to 28 y, on the navmesh, a wall between them and
@@ -363,7 +399,7 @@ public sealed unsafe partial class Runner
             {
                 var a = i * MathF.PI * 2 / 24;
                 var spot = from + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * r;
-                if (!Hidden(caster, spot) || blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f)) continue;
+                if (!Covered(caster, spot) || blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f)) continue;
                 // A little past the corner, not on it: the cast's edge reaches round a wall's end.
                 var away = spot - caster;
                 away.Y = 0;

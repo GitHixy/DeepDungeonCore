@@ -350,11 +350,11 @@ public static unsafe class GameActions
         return am->UseAction(ActionType.GeneralAction, 23);
     }
 
-    /// <summary>Sprint (action 3), out of combat, when it's off cooldown and not already running.</summary>
-    public static bool Sprint()
+    /// <summary>Sprint (action 3), out of combat unless a dodge asks for it, when it's off cooldown and not already running.</summary>
+    public static bool Sprint(bool inFight = false)
     {
         var am = ActionManager.Instance();
-        if (am == null || InCombat || HasStatus(Ids.Sprinting)) return false;
+        if (am == null || (InCombat && !inFight) || HasStatus(Ids.Sprinting)) return false;
         if (am->GetActionStatus(ActionType.Action, 3) != 0) return false;
         return am->UseAction(ActionType.Action, 3);
     }

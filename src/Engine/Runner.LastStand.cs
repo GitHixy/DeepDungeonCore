@@ -62,10 +62,10 @@ public sealed unsafe partial class Runner
         var hp = GameActions.HpRatio;
         var share = Math.Max(Brain.ExpectedHit(castName), Learning.Bestiary.ExpectedShare(castId));
         if (floor > 100 && castName.Equals("Final Sting", StringComparison.OrdinalIgnoreCase)) share = Math.Max(share, 0.7);
-        // One to hide from does nothing behind a wall and all of it in the open: the average of the two fits neither.
+        // One to hide from does nothing behind a wall or out of range, and all of it in the open: the average of the two fits neither.
         if (Learning.Bestiary.Ability(castId) is { HideFrom: true } && GameActions.Player is { } me)
         {
-            if (Hidden(caster.Position, me.Position)) return false;
+            if (OutOfItsWay(caster.Position, me.Position, castId)) return false;
             share = Math.Max(share, Brain.WorstHit(castName));
         }
         // Rampart (20%) and the big one (30-40%) already up take their share off first: often a defensive is enough.

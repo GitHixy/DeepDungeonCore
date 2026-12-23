@@ -54,12 +54,13 @@ public static class DodgeSpot
 
     /// <summary>
     /// The spot with the shortest walk among those whose every leg <paramref name="open"/> accepts: the navmesh has no idea
-    /// of some walls, and its path to a spot behind one goes straight through. Null when no walk holds.
+    /// of some walls, and its path to a spot behind one goes straight through. Null when no walk holds, or none is under
+    /// <paramref name="reach"/> yalms.
     /// </summary>
-    public static Vector3? Reachable(Vector3 from, IEnumerable<(Vector3 Spot, IReadOnlyList<Vector3> Path)> walks, Func<Vector3, Vector3, bool> open)
+    public static Vector3? Reachable(Vector3 from, IEnumerable<(Vector3 Spot, IReadOnlyList<Vector3> Path)> walks, float reach, Func<Vector3, Vector3, bool> open)
     {
         Vector3? best = null;
-        var shortest = float.MaxValue;
+        var shortest = reach;
         foreach (var (spot, path) in walks)
         {
             if (path.Count == 0) continue;
