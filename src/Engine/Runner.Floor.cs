@@ -752,6 +752,7 @@ public sealed unsafe partial class Runner
         if (hoardActive)
         {
             Vbm.Set("AutoDDConfig", "AutoClear", nameof(ClearMode.Passage));
+            DropIdleTarget();
             return;
         }
         if (!Snap.PassageActive)
@@ -763,6 +764,7 @@ public sealed unsafe partial class Runner
         if (Plan.Clear == ClearMode.Passage || Plan.Clear == ClearMode.None)
         {
             Vbm.Set("AutoDDConfig", "AutoClear", Plan.Clear.ToString());
+            DropIdleTarget();
             return;
         }
         var level = GameActions.Player?.Level ?? 0;
@@ -771,6 +773,19 @@ public sealed unsafe partial class Runner
         var early = passageWaitSince == DateTime.MinValue || now - passageWaitSince < TimeSpan.FromSeconds(12);
         var keepHunting = early && !cairnCommitted && level < wanted && !Plan.Caution && GameActions.HpRatio >= 0.8f;
         Vbm.Set("AutoDDConfig", "AutoClear", keepHunting ? Plan.Clear.ToString() : nameof(ClearMode.Passage));
+        if (!keepHunting) DropIdleTarget();
+    }
+
+    /// <summary>
+    /// A fight runs with the module on "All", so the moment its last monster dies VBM already targets the next one,
+    /// asleep or not, and attacks it even after the switch to "Passage". With nothing left to kill, let it go.
+    /// </summary>
+    private void DropIdleTarget()
+    {
+        if (Plugin.TargetManager.Target is not IBattleNpc n || !GameActions.IsEnemy(n)) return;
+        if (InFight(n) || n.TargetObjectId == GameActions.Player?.GameObjectId) return;
+        Plugin.Log.Debug("Floor {Floor}: not starting on {Name} ({Dist:F0} y), heading out", floor, n.En(), GameActions.DistanceTo(n.Position));
+        ClearTarget();
     }
 
     /// <summary>
