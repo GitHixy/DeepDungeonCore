@@ -339,9 +339,11 @@ public sealed unsafe partial class Runner
     private Vector3? ReachableHide()
     {
         if (hideWalks.Count == 0 || hideWalks.Any(w => !w.Path.IsCompleted)) return null;
-        var spot = DodgeSpot.Reachable(hideWalksFrom,
-            hideWalks.Where(w => w.Path.IsCompletedSuccessfully).Select(w => (w.Spot, (IReadOnlyList<Vector3>)w.Path.Result)),
-            (a, b) => !Walls.SightBlocked(a, b));
+        var walks = hideWalks.Where(w => w.Path.IsCompletedSuccessfully).Select(w => (w.Spot, (IReadOnlyList<Vector3>)w.Path.Result)).ToList();
+        var traps = TrapsMatter ? TrapSpots() : [];
+        // Past no possible trap if one of them is; a trap that may be there still beats a wall that is.
+        var spot = DodgeSpot.Reachable(hideWalksFrom, walks, (a, b) => !Walls.SightBlocked(a, b) && !DodgeSpot.Crosses(a, b, traps, TrapClearance))
+                   ?? DodgeSpot.Reachable(hideWalksFrom, walks, (a, b) => !Walls.SightBlocked(a, b));
         Plugin.Log.Debug("Hiding: {Count} spots, {Chosen}", hideWalks.Count, spot is { } s ? $"walk clear to {s.X:F1}, {s.Z:F1}" : "every walk goes through a wall");
         hideWalks = [];
         return spot;
