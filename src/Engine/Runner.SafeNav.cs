@@ -471,6 +471,14 @@ public sealed unsafe partial class Runner
 
     private void SafeNavFallback(DateTime now)
     {
+        // Healthy and above the deep floors: at once. Handing over to VBM first costs about a minute, and the same way is
+        // taken after that anyway.
+        if (floor < Dungeon.Current.DeepFloor && GameActions.HpRatio >= 0.8f && bestHits <= BearableTraps)
+        {
+            Note($"Floor {floor}: no trap-free way to {safeWhat}; taking the path past the fewest possible traps ({bestHits}).");
+            WalkBest();
+            return;
+        }
         safeFallbackLevel++;
 
         // 1. Safety: stand still until the game takes it, then walk (UpdatePomanderConfirm).
