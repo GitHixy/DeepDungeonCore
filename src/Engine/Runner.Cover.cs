@@ -15,8 +15,8 @@ public sealed unsafe partial class Runner
     private const int CoverTries = 6;
 
     /// <summary>
-    /// Seconds left on a cast when we go for cover: as many as Ecliptic Meteor lasts. Self-detonate takes 30, and its
-    /// caster is nearly dead: until then we go on hitting it.
+    /// Seconds left on a cast when we go for cover: as many as Ecliptic Meteor lasts. Lethargy makes casts three times as
+    /// long (Self-detonate 30 s instead of 10): until then we go on hitting the caster.
     /// </summary>
     private const float CoverLead = 12.5f;
 
