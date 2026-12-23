@@ -72,19 +72,22 @@ public sealed class Navmesh
     /// The spot is walkable: the navmesh has a point within 1.5y of it (not inside a wall or over a drop).
     /// Unknown (no answer from vnavmesh) counts as walkable, the walk itself will tell.
     /// </summary>
-    public bool OnMesh(Vector3 spot)
+    public bool OnMesh(Vector3 spot) => Ground(spot) != null;
+
+    /// <summary>The spot at the height of the ground there; null off the mesh. As given when vnavmesh can't say.</summary>
+    public Vector3? Ground(Vector3 spot)
     {
         try
         {
             var p = nearestPoint.InvokeFunc(spot, 1.5f, 3f);
-            if (p is not { } q) return false;
+            if (p is not { } q) return null;
             var d = q - spot;
             d.Y = 0;
-            return d.Length() < 1.5f;
+            return d.Length() < 1.5f ? spot with { Y = q.Y } : null;
         }
         catch
         {
-            return true;
+            return spot;
         }
     }
 

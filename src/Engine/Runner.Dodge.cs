@@ -83,14 +83,17 @@ public sealed unsafe partial class Runner
             if (!same) { roomGoal = null; blockedHides.Clear(); }
             if (same && roomGoal is { } room)
                 goal = room;
-            else if (same && hideGoal is { } blocked && DodgeStalled(player.Position, now))
+            else if (same && hideGoal is { } blocked
+                     && (DodgeStalled(player.Position, now) || (!Navmesh.Busy && GameActions.FlatDistance(player.Position, blocked) < 0.5f)))
             {
-                // Walking against a wall the navmesh doesn't have: another spot, twice, then the open room.
+                // Walking against a wall the navmesh doesn't have, or there and still in its sight: another spot, twice,
+                // then the open room.
+                var there = GameActions.FlatDistance(player.Position, blocked) < 0.5f;
                 blockedHides.Add(blocked);
-                RememberBump(player.Position, hidePath);
+                if (!there) RememberBump(player.Position, hidePath);
                 dodgeMovedAt = now;
                 hideGoal = blockedHides.Count <= 2 ? PickHide(caster, player.Position) : null;
-                Note($"Floor {floor}: a wall in the way to the hiding spot, {(hideGoal != null ? "trying another" : "running where there's room instead")}.");
+                Note($"Floor {floor}: {(there ? "no cover at" : "a wall in the way to")} the hiding spot, {(hideGoal != null ? "trying another" : "running where there's room instead")}.");
                 goal = hideGoal ?? RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
                 if (hideGoal == null) roomGoal = goal;
             }
@@ -190,9 +193,10 @@ public sealed unsafe partial class Runner
         // the walk each frame (vnavmesh plans, takes a step, gets a new goal): one path, renewed only when the goal moves
         // or the walk stopped.
         if (fresh) dodgeRetries = 0;
-        else if (!Navmesh.Busy && Vector3.Distance(goal, dodgeGoal) <= 2.5f && Vector3.Distance(player.Position, goal) > 2f) dodgeRetries++;
+        else if (!Navmesh.Busy && GameActions.FlatDistance(goal, dodgeGoal) <= 2.5f && GameActions.FlatDistance(player.Position, goal) > 2f) dodgeRetries++;
         if (goal == player.Position) { dodgeGoal = goal; HoldStill(); return; }
-        if (fresh || !Navmesh.Busy || Vector3.Distance(goal, dodgeGoal) > 2.5f)
+        if (!fresh && GameActions.FlatDistance(player.Position, goal) < 0.5f) { dodgeGoal = goal; HoldStill(); return; }
+        if (fresh || !Navmesh.Busy || GameActions.FlatDistance(goal, dodgeGoal) > 2.5f)
         {
             dodgeGoal = goal;
             BossMoveTo(goal, 2f);
@@ -545,12 +549,15 @@ public sealed unsafe partial class Runner
             {
                 var a = i * MathF.PI * 2 / 24;
                 var spot = from + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * r;
-                if (!Covered(caster, spot) || BehindClosed(from, spot) || blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f)) continue;
+                if (BehindClosed(from, spot) || blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f)) continue;
+                // On a slope a wall can cover the height we stand at now and not the ground over there.
+                if (Navmesh.Ground(spot) is not { } ground || !Covered(caster, ground)) continue;
+                spot = ground;
                 // A little past the corner, not on it: the cast's edge reaches round a wall's end.
                 var away = spot - caster;
                 away.Y = 0;
                 if (Hidden(caster, spot + Vector3.Normalize(away) * 2f) is false) continue;
-                if (found.Any(f => GameActions.FlatDistance(f.Spot, spot) < 3f) || !Navmesh.OnMesh(spot)) continue;
+                if (found.Any(f => GameActions.FlatDistance(f.Spot, spot) < 3f)) continue;
                 found.Add((spot, r * (Walls.Clear(from, spot) ? 1f : 1.6f)));
             }
             if (found.Count >= Most) break;
