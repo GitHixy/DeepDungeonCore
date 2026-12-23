@@ -27,6 +27,13 @@ public sealed class BeastAbility
     public string Warning { get; init; } = string.Empty;
     /// <summary>"untelegraphed conal AoE - don't stand in front": a move to dodge by getting behind the caster.</summary>
     public bool Directional => Warning.Equals("directional", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// A cone out of its back, cast at whoever stands behind (Elbow Drop, 88% of a tank's HP on floor 41): dodged from
+    /// the front. Not a front one followed by a back one, which starts from behind like the others.
+    /// </summary>
+    public bool Backward => Directional && Note.Contains("backward", StringComparison.OrdinalIgnoreCase)
+                            && !Note.Contains("frontal", StringComparison.OrdinalIgnoreCase)
+                            && !Note.Contains("forward", StringComparison.OrdinalIgnoreCase);
     public bool Gaze => Warning.Equals("gaze", StringComparison.OrdinalIgnoreCase);
     /// <summary>An AoE around the caster to get out of ("get away", "get OUT", Tremblor after the draw-in).</summary>
     public bool GetOut => Warning.Equals("pointblank", StringComparison.OrdinalIgnoreCase)

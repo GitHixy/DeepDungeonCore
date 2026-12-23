@@ -1907,6 +1907,8 @@ public sealed unsafe partial class Runner
             // Left a boss floor whose boss we beat: the set is banked even without a floor change.
             if (Dungeon.Current.IsBossFloor(floor) && bossDefeated && !setCleared)
                 OnSetCleared(floor);
+            // Left with the boss still up: not a floor done, and kept without a KO it would read as a kill.
+            if (Dungeon.Current.IsBossFloor(floor) && !bossDefeated && !deathRecorded) record = null;
             FinishFloor(died: deathRecorded);
         }
 

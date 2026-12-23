@@ -98,8 +98,9 @@ public sealed unsafe partial class Runner
         }
         else if (move.Directional)
         {
-            var facing = new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
-            // Already well beside or behind it (more than 75° off its nose): stay and keep hitting.
+            // Where the cone goes: out of its nose, or out of its back.
+            var facing = new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation)) * (move.Backward ? -1f : 1f);
+            // Already well out of it (more than 75° off its middle): stay and keep hitting.
             if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
             if (PastTraps(-facing, caster.HitboxRadius + 1.5f) is { } behind) goal = behind;
             else
@@ -107,7 +108,7 @@ public sealed unsafe partial class Runner
                 goal = caster.Position - facing * (caster.HitboxRadius + 1.5f);
                 if (BetterTaken(goal)) { TakeIt(); return; }
             }
-            how = "getting behind it";
+            how = move.Backward ? "getting in front of it" : "getting behind it";
         }
         else if (move.GetOut || move.DrawsIn)
         {
