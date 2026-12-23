@@ -1,4 +1,8 @@
 <Project>
+  <!-- Major.minor by hand; the site adds the number of commits as the last figure. -->
+  <PropertyGroup>
+    <DeepDungeonCoreVersion>1.0</DeepDungeonCoreVersion>
+  </PropertyGroup>
   <!--
     The deep dungeon core, compiled into the plugin that imports this file. Shared source, not a DLL: the runner is
     one partial class over many files, and the plugin adds its own dungeon's parts to it.
