@@ -53,6 +53,23 @@ public static class DodgeSpot
     }
 
     /// <summary>
+    /// The navmesh's path goes to the spot, and about straight. One that stops short or makes a detour means a wall
+    /// between, whatever the rays say: some block the character and no ray.
+    /// </summary>
+    public static bool Straight(Vector3 from, Vector3 spot, IReadOnlyList<Vector3> path)
+    {
+        if (path.Count == 0 || Flat(path[^1], spot) > 1f) return false;
+        var length = 0f;
+        var at = from;
+        foreach (var next in path)
+        {
+            length += Flat(at, next);
+            at = next;
+        }
+        return length <= Flat(from, spot) * 1.3f + 1f;
+    }
+
+    /// <summary>
     /// The spot with the shortest walk among those whose every leg <paramref name="open"/> accepts: the navmesh has no idea
     /// of some walls, and its path to a spot behind one goes straight through. Null when no walk holds, or none is under
     /// <paramref name="reach"/> yalms.
@@ -63,7 +80,7 @@ public static class DodgeSpot
         var shortest = reach;
         foreach (var (spot, path) in walks)
         {
-            if (path.Count == 0) continue;
+            if (path.Count == 0 || Flat(path[^1], spot) > 1.5f) continue;
             var length = 0f;
             var at = from;
             var holds = true;

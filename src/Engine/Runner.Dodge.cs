@@ -134,7 +134,16 @@ public sealed unsafe partial class Runner
             // The game's own radius when its row has one: a guess on top of it walked twice as far as a Headspin needs.
             if (!move.DrawsIn && BlastRadius(caster, 0f) is > 0f and var known) safe = known + 1f;
             if (len >= safe) { HoldStill(); return; }
-            if (!dodgeHeld || dodgeCaster != caster.GameObjectId) blockedHides.Clear();
+            if (!dodgeHeld || dodgeCaster != caster.GameObjectId)
+            {
+                blockedHides.Clear();
+                wayCheck = null;
+            }
+            else if (WayRefused() is { } refused)
+            {
+                blockedHides.Add(refused);
+                Plugin.Log.Debug("Floor {Floor}: no straight way to {X:F1}, {Z:F1} out of {Move}, another one", floor, refused.X, refused.Z, ActionName(caster.CastActionId));
+            }
             else if (DodgeStalled(player.Position, now))
             {
                 blockedHides.Add(dodgeGoal);
@@ -149,6 +158,7 @@ public sealed unsafe partial class Runner
                 if (BetterTaken(goal)) { TakeIt(); return; }
             }
             how = "getting out of it";
+            if ((!dodgeHeld || goal != dodgeGoal) && Navmesh.Pathfind(player.Position, goal) is { } path) wayCheck = (player.Position, goal, path);
         }
         else
         {
@@ -330,6 +340,17 @@ public sealed unsafe partial class Runner
         return GameActions.FlatDistance(center, spot) < a.EffectRange + 0.5f;
     }
 
+    /// <summary>The navmesh's own path to the way out just chosen, to check that it is one.</summary>
+    private (Vector3 From, Vector3 Goal, Task<List<Vector3>> Path)? wayCheck;
+
+    /// <summary>The way out being walked, once, if the navmesh turns out to have no straight path to it.</summary>
+    private Vector3? WayRefused()
+    {
+        if (wayCheck is not { Path.IsCompleted: true } check) return null;
+        wayCheck = null;
+        return check.Path.IsCompletedSuccessfully && !DodgeSpot.Straight(check.From, check.Goal, check.Path.Result) ? check.Goal : null;
+    }
+
     private Vector3? hideGoal;
     /// <summary>The open-room goal taken after the hide spot proved unreachable, kept for the rest of the cast.</summary>
     private Vector3? roomGoal;
@@ -455,6 +476,7 @@ public sealed unsafe partial class Runner
         dodgeCaster = 0;
         hideGoal = null;
         hideWalks = [];
+        wayCheck = null;
         roomGoal = null;
         dodgeYielded = false;
         Navmesh.Stop();
