@@ -89,7 +89,8 @@ public sealed unsafe partial class Runner
         stuckRepeats = again ? stuckRepeats + 1 : 0;
         lastStuckAt = now;
         lastStuckAnchor = pos;
-        if (stuckRepeats >= 1 && WalkToAnotherMonster(now, pos))
+        if ((stuckRepeats >= 1 && WalkToAnotherMonster(now, pos))
+            || ((stuckRepeats >= 1 || !AnyMonsterNear(pos)) && WalkToAnotherRoom(now, pos)))
         {
             areaSince = now;
             areaAnchor = pos;
@@ -161,6 +162,42 @@ public sealed unsafe partial class Runner
     }
 
     private bool escapeWalk;
+    private int roomsTriedFloor;
+    private readonly System.Collections.Generic.HashSet<int> roomsTried = [];
+
+    private static bool AnyMonsterNear(Vector3 pos)
+        => Plugin.ObjectTable.OfType<IBattleNpc>().Any(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable
+                                                           && Vector3.Distance(n.Position, pos) < 80f);
+
+    /// <summary>
+    /// The passage still closed and nothing left to kill around here: the monsters that open it are in a room out of
+    /// sight. A different one each time, until something wakes on the way.
+    /// </summary>
+    private bool WalkToAnotherRoom(DateTime now, Vector3 pos)
+    {
+        if (Snap.PassageActive || mapRecorder.Room is not (>= 0 and < 25 and var mine)) return false;
+        if (roomsTriedFloor != floor) { roomsTriedFloor = floor; roomsTried.Clear(); }
+        if (CairnGrid.NextRoom(mapRecorder.Rooms, mine, roomsTried) is not { } room)
+        {
+            roomsTried.Clear();
+            return false;
+        }
+        roomsTried.Add(room);
+        if (mapRecorder.Middle(room) is not { } middle || Navmesh.Near(new Vector3(middle.X, pos.Y, middle.Y), 25f) is not { } goal) return false;
+        Halt("combat-walk", true);
+        combatWalkUntil = now + TimeSpan.FromSeconds(40);
+        combatWalkStarted = now;
+        escapeWalk = true;
+        if (!SafeMoveTo(goal, $"room {room}", now, fewTrapsOk: true))
+        {
+            combatWalkUntil = DateTime.MinValue;
+            escapeWalk = false;
+            Halt("combat-walk", false);
+            return false;
+        }
+        Note($"Floor {floor}: nothing left to fight here and the {Dungeon.Current.PassageName} still closed, on to room {room}, {CairnGrid.Describe(room, mine)}.");
+        return true;
+    }
 
     private void ResetCombatStuck()
     {

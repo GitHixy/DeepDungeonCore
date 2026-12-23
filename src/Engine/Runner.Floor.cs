@@ -1508,7 +1508,8 @@ public sealed unsafe partial class Runner
     private Vector3? PickNudgeTarget(Vector3 from)
     {
         foreach (var id in new[] { Dungeon.Current.PassageObject, Dungeon.Current.GoldCoffer, Dungeon.Current.SilverCoffer })
-            if (GameActions.Nearest(id, targetableOnly: false) is { } o && Vector3.Distance(o.Position, from) > 8)
+            if ((id != Dungeon.Current.PassageObject || Snap.PassageActive)
+                && GameActions.Nearest(id, targetableOnly: false) is { } o && Vector3.Distance(o.Position, from) > 8)
                 return o.Position;
         // Nothing to walk to: the nearest monster still alive. VBM idle with nothing it wants to do (every room
         // "explored", the Cairn still closed) gets something to fight, and kills open the Cairn.

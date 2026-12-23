@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.Enums;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -77,9 +78,20 @@ public sealed unsafe class MapRecorder
         fightSince = null;
         joinNotes.Clear();
         graphLogged = false;
+        home = null;
     }
 
     private bool graphLogged;
+    private (int Room, Vector2 At)? home;
+
+    /// <summary>The 25 rooms' flags as seen so far.</summary>
+    public IReadOnlyList<int> Rooms => flags;
+
+    /// <summary>The room we're in, -1 when unknown.</summary>
+    public int Room => lastRoom;
+
+    /// <summary>Roughly the middle of a room, measured from where the floor began. Null in the first seconds.</summary>
+    public Vector2? Middle(int room) => home is { } h ? CairnGrid.Estimate(h.At, room, h.Room) : null;
 
     /// <summary>The 5x5 grid as text: each room's doors (NSWE), P = Passage, R = Return, H = Home, * = revealed.</summary>
     public static string Describe(IReadOnlyList<int> rooms)
@@ -124,6 +136,7 @@ public sealed unsafe class MapRecorder
             if (!graphLogged && sec > 2f && flags.Any(f => f != 0))
             {
                 graphLogged = true;
+                if (room is >= 0 and < 25) home = (room, new Vector2(player.Position.X, player.Position.Z));
                 map.G = rooms.ToArray().Select(f => (int)f).ToList();
                 Plugin.Log.Info("Floor graph at {Sec:F0}s: {Graph}; we're in room {Room} at {X:F0},{Z:F0}", sec, Describe(flags), room, player.Position.X, player.Position.Z);
             }

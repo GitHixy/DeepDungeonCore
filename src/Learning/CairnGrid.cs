@@ -31,6 +31,26 @@ public static class CairnGrid
         return (snapped ? near[0] : estimate, snapped);
     }
 
+    /// <summary>
+    /// The room to look in when the one we're in has nothing left: the fewest doors away among those never seen, or, with
+    /// all of them seen, the farthest. Null when every room we can get to is in <paramref name="skip"/>.
+    /// </summary>
+    /// <param name="rooms">The 25 rooms' flags as the director has them: doors N 1, S 2, W 4, E 8; 128 once seen.</param>
+    public static int? NextRoom(IReadOnlyList<int> rooms, int from, IReadOnlySet<int> skip)
+    {
+        var order = new List<int> { from };
+        for (var i = 0; i < order.Count; i++)
+        {
+            var r = order[i];
+            foreach (var (door, open, to) in new[] { (1, r >= 5, r - 5), (2, r < 20, r + 5), (4, r % 5 > 0, r - 1), (8, r % 5 < 4, r + 1) })
+                if ((rooms[r] & door) != 0 && open && rooms[to] != 0 && !order.Contains(to)) order.Add(to);
+        }
+        var left = order.Skip(1).Where(r => !skip.Contains(r)).ToList();
+        if (left.Count == 0) return null;
+        var unseen = left.Where(r => (rooms[r] & 128) == 0).ToList();
+        return unseen.Count > 0 ? unseen[0] : left[^1];
+    }
+
     /// <summary>"2 rooms south and 1 room east", or "this room".</summary>
     public static string Describe(int to, int from)
     {

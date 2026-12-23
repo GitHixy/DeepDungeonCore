@@ -97,6 +97,9 @@ public sealed class Navmesh
     /// </summary>
     public bool OnMesh(Vector3 spot) => Ground(spot) != null;
 
+    /// <summary>The walkable point nearest to a rough spot, up to <paramref name="reach"/> yalms from it.</summary>
+    public Vector3? Near(Vector3 spot, float reach) => Try(() => nearestPoint.InvokeFunc(spot, reach, 10f), null);
+
     /// <summary>The spot at the height of the ground there; null off the mesh. As given when vnavmesh can't say.</summary>
     public Vector3? Ground(Vector3 spot)
     {
