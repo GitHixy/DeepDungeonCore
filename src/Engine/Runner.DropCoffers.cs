@@ -151,6 +151,10 @@ public sealed partial class Runner
         dropInteracts = 0;
         Note($"Floor {floor}: a coffer {Vector3.Distance(left.Position, player.Position):F0} y away with no monster around, opening it.");
         Halt("dropped coffer", true);
+        // The walk to the way out would go on, and the one to the coffer never start.
+        Navmesh.Stop();
+        safeTask = null;
+        roundWalls = null;
         return true;
 
         // The way out open, and we're not standing on it already.

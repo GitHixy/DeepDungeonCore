@@ -53,8 +53,12 @@ public sealed partial class Runner
     private enum LureState { Busy, Failed }
 
     private static bool IsCoffer(IGameObject o)
-        => o.IsTargetable && (o.ObjectKind == ObjectKind.Treasure
+        => o.IsTargetable && (o.ObjectKind == ObjectKind.Treasure && !OpenedAlready(o)
                               || o.ObjectKind == ObjectKind.EventObj && (o.BaseId == Dungeon.Current.SilverCoffer || o.BaseId == Dungeon.Current.GoldCoffer));
+
+    /// <summary>A bronze coffer can still be targeted once it's open. The gold and silver ones can't.</summary>
+    private static unsafe bool OpenedAlready(IGameObject o)
+        => ((FFXIVClientStructs.FFXIV.Client.Game.Object.Treasure*)o.Address)->Flags != 0;
 
     private static bool CanPullFromRange(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
         => player.ClassJob.Value.Role is 3 or 4;
