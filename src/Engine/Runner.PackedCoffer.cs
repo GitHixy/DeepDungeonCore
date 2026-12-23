@@ -79,6 +79,8 @@ public sealed partial class Runner
             BlockChests(true);
             return false;
         }
+        // VBM opens coffers mid-fight too, and a silver one can blow up for 70% of max HP: that one waits for the fight's end.
+        if (player != null && GameActions.InCombat && !Snap.IsBossFloor && SilverNear(player.Position)) BlockChests(true);
         // The Cairn's coffer walk has its own way there (and skips guarded coffers): not both at once.
         if (player == null || Snap.IsBossFloor || GameActions.HasStatus(Ids.Transfigured) || GameActions.InCombat || cairnCoffer != 0)
         {
@@ -294,6 +296,9 @@ public sealed partial class Runner
     private bool SilverUseless(IGameObject o)
         => o.BaseId == Dungeon.Current.SilverCoffer && Snap.WeaponLevel >= 99 && Snap.ArmorLevel >= 99;
 
+    private static bool SilverNear(Vector3 at)
+        => Plugin.ObjectTable.Any(o => o.BaseId == Dungeon.Current.SilverCoffer && o.IsTargetable && Vector3.Distance(o.Position, at) < 40f);
+
     private List<IBattleNpc> SleepersAround(Vector3 at, float radius)
         => Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !InFight(n)
@@ -306,7 +311,7 @@ public sealed partial class Runner
         Vbm.SetChests(!on && (Plan?.OpenChests ?? false));
         if (chestsBlocked == on) return;
         chestsBlocked = on;
-        Plugin.Log.Debug("Floor {Floor}: coffers {State}", floor, on ? "off (a pack guards the nearest)" : "back on");
+        Plugin.Log.Debug("Floor {Floor}: coffers {State}", floor, on ? "off for now" : "back on");
     }
 
     private void EndLure()
