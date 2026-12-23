@@ -272,41 +272,50 @@ public sealed class StatusOverlay
         var net = t.PotionsFound - t.PotionsUsed;
         var pace = t.Active ? runner.RunPace() : default;
         var good = pace.Floors > 0 && pace.Stuck == 0 && pace.AvgSeconds < 120;
-        TileRow(
-            w =>
-            {
-                if (Dungeon.Current.PotionsDrop)
-                    Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"+{t.PotionsFound} / -{t.PotionsUsed} ({(net >= 0 ? "+" : "")}{net})" : "potions",
-                        !t.Active || net >= 0 ? Theme.Good : Theme.Warn, w,
-                        tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag.");
-                else
-                    // None to find down here: what's left and what went.
-                    Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag",
-                        (t.Active ? $"-{t.PotionsUsed} this attempt" : "potions")
-                        + (Dungeon.Current.InstantPotionItem != 0 ? $" · {AutoPalace.Game.GameActions.ItemCount(Dungeon.Current.InstantPotionItem)} {Dungeon.Current.InstantPotionName}" : ""),
-                        bag >= cfg.MinSustainingPotions ? Theme.Good : Theme.Warn, w,
-                        tip: $"{Dungeon.Current.PotionName}s: none are found down here, they're bought outside. What's in the bag, what was drunk this attempt, and the instant potions found in coffers (drunk under half HP, sooner the more there are in the bag).");
-            },
-            w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
+        var instant = Dungeon.Current.InstantPotionItem;
+        var tiles = new List<Action<float>>();
+        if (Dungeon.Current.PotionsDrop)
+            tiles.Add(w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"+{t.PotionsFound} / -{t.PotionsUsed} ({(net >= 0 ? "+" : "")}{net})" : "potions",
+                !t.Active || net >= 0 ? Theme.Good : Theme.Warn, w,
+                tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag."));
+        else
+            tiles.Add(w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag}", "regen", bag >= cfg.MinSustainingPotions ? Theme.Good : Theme.Warn, w,
+                tip: $"{Dungeon.Current.PotionName}s in the bag, a regen. None are found down here, they're bought outside."
+                     + (t.Active ? $" {t.PotionsUsed} drunk this attempt." : "")));
+        if (instant != 0)
+        {
+            var count = AutoPalace.Game.GameActions.ItemCount(instant);
+            tiles.Add(w => Theme.Tile(FontAwesomeIcon.Bolt, $"{count}", Dungeon.Current.InstantPotionName.Split('-')[0].ToLowerInvariant(),
+                count > 0 ? Theme.Crystal : Theme.TextMuted, w,
+                tip: $"{Dungeon.Current.InstantPotionName}s in the bag, found in coffers. They heal at once: drunk under half HP, sooner the more there are."));
+        }
+        tiles.AddRange([
+            w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", instant != 0 ? "hoard" : "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
                 valueColor: t.HoardFound > 0 ? Theme.GoldBright : Theme.Text, tip: "Pieces of the Accursed Hoard dug up this attempt."),
             w => Theme.Tile(FontAwesomeIcon.Stopwatch, $"{runner.FloorTime:m\\:ss}",
                 pace.Floors > 0 ? $"avg {TimeSpan.FromSeconds(pace.AvgSeconds):m\\:ss} · stuck {pace.Stuck}" : "this floor",
                 good ? Theme.Good : Theme.Crystal, w,
                 tip: pace.Floors > 0
                     ? $"This floor's time. The attempt: {TimeSpan.FromSeconds(pace.AvgSeconds):m\\:ss} a floor on average, slowest floor {pace.SlowestFloor} ({TimeSpan.FromSeconds(pace.Slowest):m\\:ss}), stuck {pace.Stuck} times."
-                    : "This floor's time."));
+                    : "This floor's time."),
+        ]);
+        // Two short numbers for the potions leave the room to the others.
+        TileRow([.. tiles], instant != 0 ? [2, 2, 2.6f, 3.4f] : null);
     }
 
-    /// <summary>Tiles side by side, sharing the width.</summary>
-    private static void TileRow(params Action<float>[] tiles)
+    /// <summary>Tiles side by side, sharing the width equally.</summary>
+    private static void TileRow(params Action<float>[] tiles) => TileRow(tiles, null);
+
+    /// <summary>Tiles side by side, sharing the width by <paramref name="shares"/> (equally without).</summary>
+    private static void TileRow(Action<float>[] tiles, float[]? shares)
     {
         const float gap = 5f;
-        var w = (W - gap * (tiles.Length - 1)) / tiles.Length;
+        var room = W - gap * (tiles.Length - 1);
         ImGui.Dummy(new Vector2(0, 1));
         for (var i = 0; i < tiles.Length; i++)
         {
             if (i > 0) ImGui.SameLine(0, gap);
-            tiles[i](w);
+            tiles[i](shares == null ? room / tiles.Length : room * shares[i] / shares.Sum());
         }
     }
 
