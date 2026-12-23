@@ -131,14 +131,15 @@ public sealed unsafe partial class Runner
         {
             // Radius unknown: "huge" ones get more room.
             var safe = caster.HitboxRadius + (move.DrawsIn ? 6f : HugeGetOut(caster, move) ? 13f : 9f);
-            if (!move.DrawsIn) safe = Math.Max(safe, BlastRadius(caster, 0f) + 1f);
+            // The game's own radius when its row has one: a guess on top of it walked twice as far as a Headspin needs.
+            if (!move.DrawsIn && BlastRadius(caster, 0f) is > 0f and var known) safe = known + 1f;
             if (len >= safe) { HoldStill(); return; }
-            if (PastTraps(dir, safe + 1f) is { } clear) goal = clear;
+            if (PastTraps(dir, safe + 0.5f) is { } clear) goal = clear;
             else
             {
-                goal = caster.Position + dir * (safe + 1f);
+                goal = caster.Position + dir * (safe + 0.5f);
                 // Straight away from it runs into a wall: the most open way that still leads away.
-                if (!Walls.Clear(player.Position, goal)) goal = RoomyWayOut(player.Position, dir, safe + 1f - len);
+                if (!Walls.Clear(player.Position, goal)) goal = RoomyWayOut(player.Position, dir, safe + 0.5f - len);
                 if (BetterTaken(goal)) { TakeIt(); return; }
             }
             how = "getting out of it";
