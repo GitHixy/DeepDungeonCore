@@ -9,8 +9,8 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// Gazes (Stone Gaze, Mysterious Light and the like) petrify whoever faces the caster when the
-/// cast ends. VBM's AI keeps facing its target to attack, so for the length of the cast it's held
-/// and we walk a few yards straight away from the caster: walking turns the character's back to it.
+/// cast ends. VBM's AI keeps facing its target to attack, so it fights on for most of the cast, then it's held
+/// and we take a step straight away from the caster: walking turns the character's back to it.
 /// </summary>
 public sealed unsafe partial class Runner
 {
@@ -33,6 +33,12 @@ public sealed unsafe partial class Runner
             .GetRowOrDefault(actionId)?.Name.ExtractText() ?? string.Empty;
         return BossGazeNames.Any(w => name.Equals(w, StringComparison.OrdinalIgnoreCase));
     }
+
+    /// <summary>
+    /// Seconds left on the cast when we turn: only the end counts. Room for the path, the step (a quarter of a second)
+    /// and a slow connection.
+    /// </summary>
+    private const double TurnAwayAt = 1.5;
 
     private bool lookingAway;
     private DateTime lookAwayUntil = DateTime.MinValue;
@@ -78,6 +84,12 @@ public sealed unsafe partial class Runner
         }
 
         var left = Math.Max(0, caster.TotalCastTime - caster.CurrentCastTime);
+        // Still time to fight. Not for a cone: getting behind the caster is a longer walk.
+        if (left > TurnAwayAt && !ConeNotGaze(caster.CastActionId))
+        {
+            if (lookingAway && now >= lookAwayUntil) EndLookAway();
+            return;
+        }
         lookAwayUntil = now + TimeSpan.FromSeconds(left + 0.6);
         if (lookingAway && gazeCaster == caster.GameObjectId) return;
 
