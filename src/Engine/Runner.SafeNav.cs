@@ -215,17 +215,6 @@ public sealed unsafe partial class Runner
         pomanderFailures.Clear();
     }
 
-    private static float FlatSegmentDistance(Vector3 p, Vector3 a, Vector3 b)
-    {
-        var p2 = new Vector2(p.X, p.Z);
-        var a2 = new Vector2(a.X, a.Z);
-        var b2 = new Vector2(b.X, b.Z);
-        var ab = b2 - a2;
-        var len = ab.LengthSquared();
-        var t = len < 1e-4f ? 0 : Math.Clamp(Vector2.Dot(p2 - a2, ab) / len, 0, 1);
-        return Vector2.Distance(p2, a2 + ab * t);
-    }
-
     /// <summary>Spots the path passes too close to. Spots right at the goal (a Cairn, a coffer) don't count.</summary>
     /// <summary>
     /// The part of a path before its first possible trap: the waypoints up to there, and the point just short of it.
@@ -266,7 +255,7 @@ public sealed unsafe partial class Runner
             var prev = from;
             foreach (var wp in path)
             {
-                if (FlatSegmentDistance(spot, prev, wp) < TrapClearance)
+                if (DodgeSpot.SegmentDistance(spot, prev, wp) < TrapClearance)
                 {
                     hits.Add(spot);
                     break;
@@ -279,7 +268,7 @@ public sealed unsafe partial class Runner
 
     /// <summary>True when a short straight line stays clear of every possible-trap spot.</summary>
     private bool StraightLineClear(Vector3 from, Vector3 to)
-        => !TrapsMatter || TrapSpots().All(s => FlatSegmentDistance(s, from, to) >= TrapClearance);
+        => !TrapsMatter || TrapSpots().All(s => DodgeSpot.SegmentDistance(s, from, to) >= TrapClearance);
 
     /// <summary>
     /// Set when a walk started with <c>optional: true</c> found no trap-free path: nothing worth

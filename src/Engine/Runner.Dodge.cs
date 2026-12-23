@@ -91,7 +91,7 @@ public sealed unsafe partial class Runner
             var facing = new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
             // Already well beside or behind it (more than 75° off its nose): stay and keep hitting.
             if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
-            goal = caster.Position - facing * (caster.HitboxRadius + 1.5f);
+            goal = PastTraps(-facing, caster.HitboxRadius + 1.5f) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
             how = "getting behind it";
         }
         else if (move.GetOut)
@@ -99,9 +99,13 @@ public sealed unsafe partial class Runner
             // Radius unknown: "huge" ones get more room.
             var safe = caster.HitboxRadius + (HugeGetOut(caster, move) ? 13f : 9f);
             if (len >= safe) { HoldStill(); return; }
-            goal = caster.Position + dir * (safe + 1f);
-            // Straight away from it runs into a wall: the most open way that still leads away.
-            if (!Walls.Clear(player.Position, goal)) goal = RoomyWayOut(player.Position, dir, safe + 1f - len);
+            if (PastTraps(dir, safe + 1f) is { } clear) goal = clear;
+            else
+            {
+                goal = caster.Position + dir * (safe + 1f);
+                // Straight away from it runs into a wall: the most open way that still leads away.
+                if (!Walls.Clear(player.Position, goal)) goal = RoomyWayOut(player.Position, dir, safe + 1f - len);
+            }
             how = "getting out of it";
         }
         else
@@ -137,6 +141,19 @@ public sealed unsafe partial class Runner
         void HoldStill()
         {
             if (dodgeHeld && Navmesh.Busy) Navmesh.Stop();
+        }
+
+        // A spot that way round the caster with no possible trap on the walk: a mine takes far more than most casts.
+        // The one we're already walking to stays the goal while it holds, so the walk doesn't start over.
+        Vector3? PastTraps(Vector3 toward, float radius)
+        {
+            var traps = TrapsMatter ? TrapSpots() : [];
+            if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy
+                && MathF.Abs(GameActions.FlatDistance(dodgeGoal, caster.Position) - radius) < 1f
+                && Vector3.Dot(Vector3.Normalize(dodgeGoal - caster.Position), toward) > 0.2f
+                && !DodgeSpot.Crosses(player.Position, dodgeGoal, traps, TrapClearance)) return dodgeGoal;
+            return DodgeSpot.Around(player.Position, caster.Position, toward, radius, traps, TrapClearance,
+                spot => Walls.Clear(player.Position, spot));
         }
     }
 
