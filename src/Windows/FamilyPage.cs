@@ -29,6 +29,28 @@ internal static class FamilyPage
         Theme.Rule();
         Theme.SectionHeader("The plugins", FontAwesomeIcon.Dungeon);
         foreach (var p in Family.All) Card(p);
+
+        Theme.Rule();
+        DrawSupport();
+    }
+
+    private static void DrawSupport()
+    {
+        Theme.SectionHeader("Keeping it going", FontAwesomeIcon.Heart);
+        ImGui.TextColored(Theme.Text, "Free and open source, every feature for everyone.");
+        ImGui.PushStyleColor(ImGuiCol.Text, Theme.TextMuted);
+        ImGui.TextWrapped("Behind the plugins there's a database with every floor players share, the site with its records and live counter, "
+            + "and many hours of test runs. Donations go towards the upkeep of all that and towards further development: "
+            + "more floors learned, better boss fights, the next dungeons.");
+        ImGui.TextWrapped("They're entirely optional and buy no advantage. Sharing your anonymous stats, reporting a bug or "
+            + "telling a friend helps just as much.");
+        ImGui.PopStyleColor();
+        ImGui.Spacing();
+        if (Theme.GhostButton("Support on Patreon", tint: Theme.PatreonCoral)) Links.Open(Plugin.PatreonUrl);
+        ImGui.Spacing();
+        ImGui.PushStyleColor(ImGuiCol.Text, Theme.TextFaint);
+        ImGui.TextWrapped("A fan project, not affiliated with or endorsed by Square Enix. FINAL FANTASY XIV is a trademark of Square Enix.");
+        ImGui.PopStyleColor();
     }
 
     private static void Card(FamilyPlugin p)
