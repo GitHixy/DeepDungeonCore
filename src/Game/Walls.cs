@@ -90,6 +90,42 @@ public static class Walls
         return true;
     }
 
+    /// <summary>
+    /// For the log: whatever is solid that way, of any material and layer. The other checks see one material only
+    /// (0x4000, the wrapper's own filter), and something that blocks the character may not have it.
+    /// </summary>
+    public static unsafe string Describe(Vector3 from, Vector3 dir, float max)
+    {
+        var found = new List<string>();
+        try
+        {
+            var module = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.Instance()->BGCollisionModule;
+            if (module == null) return "no data";
+            var any = stackalloc int[] { -1, -1, 0, 0 };
+            foreach (var height in new[] { 0.4f, Chest })
+            {
+                var origin = from + new Vector3(0, height, 0);
+                var walked = 0f;
+                for (var i = 0; i < 3 && walked < max; i++)
+                {
+                    var hit = new RaycastHit();
+                    if (!module->RaycastMaterialFilter(&hit, &origin, &dir, max - walked, -1, any)) break;
+                    walked += hit.Distance;
+                    var o = hit.Object;
+                    found.Add($"{walked:F1} y at {height:F1} up, material {hit.Material:X}"
+                              + (o == null ? "" : $", {o->GetColliderType()} {o->ObjectMaterialValue:X}/{o->ObjectMaterialMask:X} layer {o->LayerMask:X} flags {o->VisibilityFlags:X}"));
+                    origin = hit.Point + dir * 0.05f;
+                    walked += 0.05f;
+                }
+            }
+        }
+        catch (Exception ex)
+        {
+            return ex.Message;
+        }
+        return found.Count == 0 ? "nothing" : string.Join("; ", found);
+    }
+
     /// <summary>The tighter of the ray and the sweep.</summary>
     public static float BodyClearance(Vector3 from, Vector3 dir, float max) => Math.Min(Clearance(from, dir, max), SweepClearance(from, dir, max));
 

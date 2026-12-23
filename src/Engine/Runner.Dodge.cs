@@ -86,6 +86,7 @@ public sealed unsafe partial class Runner
             {
                 // Walking against a wall the navmesh doesn't have: another spot, twice, then the open room.
                 blockedHides.Add(blocked);
+                RememberBump(player.Position, hidePath);
                 dodgeMovedAt = now;
                 hideGoal = blockedHides.Count <= 2 ? PickHide(caster, player.Position) : null;
                 Note($"Floor {floor}: a wall in the way to the hiding spot, {(hideGoal != null ? "trying another" : "running where there's room instead")}.");
@@ -147,6 +148,7 @@ public sealed unsafe partial class Runner
             else if (DodgeStalled(player.Position, now))
             {
                 blockedHides.Add(dodgeGoal);
+                RememberBump(player.Position, []);
                 dodgeMovedAt = now;
                 Plugin.Log.Debug("Floor {Floor}: something solid on the way out of {Move}, another way", floor, ActionName(caster.CastActionId));
             }
@@ -229,7 +231,7 @@ public sealed unsafe partial class Runner
                 && GameActions.FlatDistance(dodgeGoal, caster.Position) >= radius - 0.5f
                 && !DodgeSpot.Crosses(player.Position, dodgeGoal, traps, TrapClearance)) return dodgeGoal;
             return DodgeSpot.Among(player.Position, [zone], traps, TrapClearance,
-                spot => !Blocked(spot) && Walls.Clear(player.Position, spot, 1f) && Navmesh.OnMesh(spot));
+                spot => !Blocked(spot) && !IntoBump(player.Position, spot) && Walls.Clear(player.Position, spot, 1f) && Navmesh.OnMesh(spot));
 
             bool Blocked(Vector3 spot) => blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f);
         }
@@ -280,6 +282,31 @@ public sealed unsafe partial class Runner
     private DateTime dodgeMovedAt;
     private bool dodgeYielded;
     private readonly List<Vector3> blockedHides = [];
+    /// <summary>The walk chosen by <see cref="ReachableHide"/>.</summary>
+    private IReadOnlyList<Vector3> hidePath = [];
+    private readonly List<DodgeSpot.Bump> bumps = [];
+    private int bumpsFloor;
+
+    /// <summary>
+    /// Keeps the place where a dodge ran into something solid for the rest of the floor: neither the navmesh nor the
+    /// rays may know of it, and the next spot picked would be behind the same wall.
+    /// </summary>
+    private void RememberBump(Vector3 at, IReadOnlyList<Vector3> path)
+    {
+        var heading = DodgeSpot.Heading(at, path);
+        if (heading == Vector3.Zero)
+        {
+            heading = new Vector3(dodgeGoal.X - at.X, 0, dodgeGoal.Z - at.Z);
+            if (heading.LengthSquared() < 0.01f) return;
+            heading = Vector3.Normalize(heading);
+        }
+        if (bumpsFloor != floor) { bumpsFloor = floor; bumps.Clear(); }
+        bumps.Add(new(at, heading));
+        Plugin.Log.Debug("Floor {Floor}: stopped at {X:F1}, {Z:F1} heading {Hx:F2}, {Hz:F2}; ray {Ray:F1} y, solid: {Solid}",
+            floor, at.X, at.Z, heading.X, heading.Z, Walls.BodyClearance(at, heading, 5f), Walls.Describe(at, heading, 5f));
+    }
+
+    private bool IntoBump(Vector3 from, Vector3 to) => bumpsFloor == floor && DodgeSpot.IntoBump(from, to, bumps);
 
     /// <summary>A dodge walk under way that hasn't moved us for a while: something solid is in the way.</summary>
     private bool DodgeStalled(Vector3 at, DateTime now)
@@ -397,7 +424,9 @@ public sealed unsafe partial class Runner
         spots.AddRange(FarSpots(caster.Position, from, HideRadius(caster.CastActionId) + 1.5f));
         hideWalksFrom = from;
         hideWalks = [.. spots.Select(s => (Spot: s, Path: Navmesh.Pathfind(from, s))).Where(w => w.Path != null).Select(w => (w.Spot, w.Path!))];
-        return spots.Count > 0 ? spots[0] : null;
+        hidePath = [];
+        // Off at once towards one that isn't past a wall we already ran into, if there is one.
+        return spots.Count > 0 ? spots.OrderBy(s => IntoBump(from, s)).First() : null;
     }
 
     /// <summary>Once, when vnavmesh has answered for every spot: the one with the shortest walk that no wall stops.</summary>
@@ -409,12 +438,15 @@ public sealed unsafe partial class Runner
         // Past no possible trap if one of them is; a trap that may be there still beats a wall that is.
         // What a run covers before the cast ends, with a second to spare.
         var reach = Math.Max(0f, caster.TotalCastTime - caster.CurrentCastTime - 1f) * RunSpeed;
-        var spot = DodgeSpot.Reachable(hideWalksFrom, walks, reach, (a, b) => !Walls.SightBlocked(a, b) && !DodgeSpot.Crosses(a, b, traps, TrapClearance))
-                   ?? DodgeSpot.Reachable(hideWalksFrom, walks, reach, (a, b) => !Walls.SightBlocked(a, b));
+        var spot = DodgeSpot.Reachable(hideWalksFrom, walks, reach, (a, b) => Open(a, b) && !DodgeSpot.Crosses(a, b, traps, TrapClearance))
+                   ?? DodgeSpot.Reachable(hideWalksFrom, walks, reach, Open);
         Plugin.Log.Debug("Hiding: {Count} spots, {Chosen}", hideWalks.Count, spot is { } s ? $"walk clear to {s.X:F1}, {s.Z:F1}" : "no walk holds in time");
         hideWalks = [];
+        if (spot is { } chosen) hidePath = walks.First(w => w.Spot == chosen).Item2;
         if (spot is { } far && GameActions.FlatDistance(hideWalksFrom, far) > 20f) GameActions.Sprint(inFight: true);
         return spot;
+
+        bool Open(Vector3 a, Vector3 b) => !Walls.SightBlocked(a, b) && !IntoBump(a, b);
     }
 
     /// <summary>Yalms a second on foot, without Sprint.</summary>

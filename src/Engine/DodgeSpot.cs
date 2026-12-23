@@ -97,6 +97,35 @@ public static class DodgeSpot
         return best;
     }
 
+    /// <summary>A place where something solid stopped a walk, and the way it was heading.</summary>
+    public readonly record struct Bump(Vector3 At, Vector3 Heading);
+
+    /// <summary>A straight walk that passes a known bump going about the same way, and on past it.</summary>
+    public static bool IntoBump(Vector3 from, Vector3 to, IEnumerable<Bump> bumps)
+    {
+        var way = new Vector3(to.X - from.X, 0, to.Z - from.Z);
+        if (way.LengthSquared() < 0.01f) return false;
+        way = Vector3.Normalize(way);
+        return bumps.Any(b => Vector3.Dot(way, b.Heading) > 0.7f && SegmentDistance(b.At, from, to) < 1f
+                              && Vector3.Dot(to - b.At, way) > 1f);
+    }
+
+    /// <summary>The way a walk along the path heads at this point, from the leg nearest to it. Zero without a path.</summary>
+    public static Vector3 Heading(Vector3 at, IReadOnlyList<Vector3> path)
+    {
+        var heading = Vector3.Zero;
+        var nearest = float.MaxValue;
+        for (var i = 1; i < path.Count; i++)
+        {
+            var leg = new Vector3(path[i].X - path[i - 1].X, 0, path[i].Z - path[i - 1].Z);
+            var d = SegmentDistance(at, path[i - 1], path[i]);
+            if (leg.LengthSquared() < 0.01f || d >= nearest) continue;
+            nearest = d;
+            heading = Vector3.Normalize(leg);
+        }
+        return heading;
+    }
+
     /// <summary>The walk comes too close to a trap. One we already stand next to only counts if the walk gets closer to it.</summary>
     public static bool Crosses(Vector3 from, Vector3 to, IEnumerable<Vector3> traps, float clearance)
         => traps.Any(t => SegmentDistance(t, from, to) is var d && d < clearance && d < Flat(t, from) - 0.1f);

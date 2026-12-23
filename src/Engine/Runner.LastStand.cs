@@ -89,7 +89,7 @@ public sealed unsafe partial class Runner
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
-            if (System.Numerics.Vector3.Distance(n.Position, player0.Position) > 40f) continue;
+            if (System.Numerics.Vector3.Distance(n.Position, player0.Position) > Math.Max(40f, HideRadius(n.CastActionId))) continue;
             // Just interrupted or stunned: the cast lingers a moment but won't land, and the invulnerability would go
             // for nothing.
             if (n.GameObjectId == lastControlledId && now - lastControl < TimeSpan.FromSeconds(2.5)) continue;
@@ -97,7 +97,9 @@ public sealed unsafe partial class Runner
             lastEnemyCastSeen = now;
             if (lastEnemyCastName.Length == 0 || !lastEnemyCastName.Equals(ActionName(n.CastActionId)))
                 lastEnemyCastName = ActionName(n.CastActionId);
+            // One to hide from counts whatever its average says: WorthInvuln asks for its worst.
             if ((Config.DeadlyCasts.ContainsKey(n.CastActionId) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
+                 || Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true }
                  || (Learning.Bestiary.ExpectedShare(n.CastActionId) is var book && book >= 0.5 && book >= GameActions.HpRatio - 0.02)) && n.TotalCastTime - n.CurrentCastTime < 2f
                 && WorthInvuln(n, n.CastActionId, lastEnemyCastName))
                 deadly = n;
