@@ -77,6 +77,7 @@ public sealed unsafe partial class Runner
         EndBackOff();
         backOffsInARow = 0;
         // Often it's VBM going for a coffer it can't reach: no more coffers on this floor.
+        coffersGivenUp = true;
         if (Plan is { OpenChests: true })
         {
             Plan = Plan with { OpenChests = false };

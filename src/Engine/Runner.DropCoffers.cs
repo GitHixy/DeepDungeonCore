@@ -50,13 +50,14 @@ public sealed partial class Runner
         var player = GameActions.Player;
         if (player == null || Snap.IsBossFloor || GameActions.InCombat || GameActions.IsDead
             || GameActions.HasStatus(Ids.Transfigured) || !GameActions.Ready
-            || behindSchedule || !(Plan?.OpenChests ?? false) || cairnCoffer != 0 || lureTarget != 0)
+            || behindSchedule || coffersGivenUp || !(floorOverdue || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
         {
             // Cut short (a monster jumped us on the way): not a try, it's gone back for after the fight.
             EndDrop(retry: true);
             return false;
         }
 
+        // Too long on this floor: VBM opens none any more, and we only take the ones right next to us or to the way out.
         var reach = Snap.Floor > 180 ? DropReachHigh : DropReach;
         // Only coffers a monster dropped: one that turns up close to us during a fight or in the seconds after it. The floor's own coffers are VBM's.
         foreach (var c in Plugin.ObjectTable.Where(IsCoffer))
@@ -69,7 +70,9 @@ public sealed partial class Runner
         }
         var coffers = Plugin.ObjectTable
             .Where(o => IsCoffer(o) && !SilverUseless(o) && Vector3.Distance(o.Position, player.Position) < reach
-                        && (droppedByMobs.Contains(o.GameObjectId) || o.GameObjectId == dropGoing || OnTheWayOut(o))
+                        && (o.GameObjectId == dropGoing || OnTheWayOut(o)
+                            || (droppedByMobs.Contains(o.GameObjectId)
+                                && (!floorOverdue || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
             .ToList();
         foreach (var c in coffers)
@@ -131,10 +134,11 @@ public sealed partial class Runner
         var left = coffers
             .Where(o => !dropTried.Contains(o.GameObjectId) && !packedCoffersLeft.Contains(o.GameObjectId)
                         // On the way out VBM has stopped opening them: no waiting to see whether it does.
-                        && (!droppedByMobs.Contains(o.GameObjectId)
+                        && (floorOverdue || !droppedByMobs.Contains(o.GameObjectId)
                             || (now - dropSeen[o.GameObjectId] > TimeSpan.FromSeconds(4)
                                 && now - dropCloser[o.GameObjectId].At > TimeSpan.FromSeconds(3)))
-                        && Vector3.Distance(o.Position, player.Position) >= 2.5f
+                        // Within reach already: VBM's to open, as long as it still opens them.
+                        && (floorOverdue || Snap.PassageActive || Vector3.Distance(o.Position, player.Position) >= 2.5f)
                         && SleepersAround(o.Position, GuardRadius).Count == 0
                         && !SleeperOnTheWay(player.Position, o.Position))
             .OrderBy(o => Vector3.Distance(o.Position, player.Position))

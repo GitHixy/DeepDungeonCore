@@ -19,6 +19,8 @@ public sealed partial class Runner
     private const float CofferReach = 2.5f;
 
     private readonly HashSet<ulong> cairnCoffersTried = [];
+    /// <summary>Stuck near the same spot, often on the way to a coffer: no more of them on this floor.</summary>
+    private bool coffersGivenUp;
     private ulong cairnCoffer;
     private DateTime cairnCofferSince = DateTime.MinValue;
     private DateTime cairnCofferInteract = DateTime.MinValue;
@@ -27,6 +29,7 @@ public sealed partial class Runner
     {
         EndCairnCoffer();
         cairnCoffersTried.Clear();
+        coffersGivenUp = false;
     }
 
     private void EndCairnCoffer()
