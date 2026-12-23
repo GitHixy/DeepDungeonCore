@@ -126,7 +126,7 @@ public sealed unsafe partial class Runner
             // What we measured, or the bestiary's "N% of max HP" the first time we meet it.
             var expect = Math.Max(Brain.ExpectedHit(name), Learning.Bestiary.ExpectedShare(n.CastActionId));
             if (expect < 0.15) continue;
-            if (hp - expect < 0.2f)
+            if (hp - expect < 0.2f && !(hp < 0.8f && DrinkInstant(now, $"{name} hits for about {expect:P0}")))
                 TryPotion(now, $"{name} hits for about {expect:P0}");
         }
     }
