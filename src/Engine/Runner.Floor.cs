@@ -1215,7 +1215,7 @@ public sealed unsafe partial class Runner
         {
             var index = (floor - 1) % 10;
             // Past 100 the boss takes far longer and needs time left for it: a tighter pace on the floors.
-            var boss = SetClock.BossSeconds(Telemetry.Recent, record?.Job ?? string.Empty, floor - index + 9);
+            var boss = SetClock.BossSeconds(Telemetry.Recent, record?.Job ?? string.Empty, floor - index + 9, Snap.Count(Pomander.Strength) > 0);
             var budget = (index + 1) * SetClock.PerFloor(TimeSpan.FromMinutes(floor >= Dungeon.Current.DeepFloor ? 4.6 : 5.4), boss);
             // The other installations' pace for this set: if the floors left plus the boss, at their usual
             // speed, don't fit in what's left of the hour (2 minutes spare), we're behind whatever the budget says.
