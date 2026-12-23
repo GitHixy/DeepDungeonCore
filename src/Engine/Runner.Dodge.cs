@@ -471,15 +471,16 @@ public sealed unsafe partial class Runner
             if (n.GameObjectId == caster.GameObjectId || !GameActions.IsEnemy(n) || n.IsDead) continue;
             if ((n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0) continue;
             if (Vector3.Distance(n.Position, player.Position) > 30f) continue;
-            if (Bestiary.Get(n.NameId, floor)?.Abilities.Any(DeadlyInterruptible) ?? false) return true;
+            if (Bestiary.Get(n.NameId, floor)?.Abilities.Any(a => a.KeepsInterrupt) ?? false) return true;
         }
         return false;
     }
 
-    private static bool DeadlyInterruptible(BeastAbility a)
-        => a.Interruptible && (a.MaxHpShare >= 0.5
-                               || a.Note.Contains("enrage", StringComparison.OrdinalIgnoreCase)
-                               || a.Note.Contains("paralysis", StringComparison.OrdinalIgnoreCase));
+    /// <summary>Two or more monsters within reach with a room-wide blast to interrupt: one interrupt can't stop both, so never both at once.</summary>
+    private bool TwoToInterrupt()
+        => GameActions.Player is { } player && Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && Vector3.Distance(n.Position, player.Position) < 35f)
+            .Count(n => Bestiary.Get(n.NameId, floor)?.Abilities.Any(a => a is { KeepsInterrupt: true, HideFrom: true }) ?? false) > 1;
 
     // ------------------------------------------------------------------ fight away from the pack
 
@@ -779,7 +780,7 @@ public sealed unsafe partial class Runner
         var crowded = !TankPacks && Plan.MaxPull != 0 && SleepersAround(player.Position, 25f).Count >= 3;
         var pull = TankPacks && Plan.MaxPull != 0 ? TankPullNow() : Plan.MaxPull;
         var noPotions = !TankPacks && (GameActions.ItemsBlocked || GameActions.HasStatus(Ids.ItemPenalty));
-        Vbm.Set("AutoDDConfig", "MaxPull", (crowded || tooManyWraiths || noPotions ? 0 : pull).ToString());
+        Vbm.Set("AutoDDConfig", "MaxPull", (crowded || tooManyWraiths || noPotions || (Plan.MaxPull != 0 && TwoToInterrupt()) ? 0 : pull).ToString());
     }
 
     private bool wraithCapped;

@@ -20,6 +20,13 @@ public sealed class BeastAbility
     /// <summary>"70% of max HP" and the like as a share (0.7); 0 when it's a plain potency.</summary>
     public double MaxHpShare { get; init; }
     public bool Interruptible { get; init; }
+    /// <summary>
+    /// The interrupt is kept for this one: most of max HP, an enrage, paralysis, or a blast over the whole room (the Orthos
+    /// Acheron's Quake, every 30 s like the interrupt itself: one Acheron never lands it, a second one does).
+    /// </summary>
+    public bool KeepsInterrupt => Interruptible && (MaxHpShare >= 0.5 || HideFrom
+                                                    || Note.Contains("enrage", StringComparison.OrdinalIgnoreCase)
+                                                    || Note.Contains("paralysis", StringComparison.OrdinalIgnoreCase));
     /// <summary>"used 37 seconds after pull": an enrage on a timer.</summary>
     public int AfterPullSeconds { get; init; }
     public string Note { get; init; } = string.Empty;

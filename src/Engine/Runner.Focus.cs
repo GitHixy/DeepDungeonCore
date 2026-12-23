@@ -148,7 +148,7 @@ public sealed partial class Runner
             var timed = beast.Abilities.Where(a => a.AfterPullSeconds > 0).Select(a => a.AfterPullSeconds - SecondsInFight(n, now))
                 .Where(l => l > -5).DefaultIfEmpty(double.MaxValue).Min();
             if (timed < 25) s += 60 - (float)Math.Max(0, timed);
-            if (beast.Abilities.Any(DeadlyInterruptible)) s += 15;
+            if (beast.Abilities.Any(a => a.KeepsInterrupt)) s += 15;
             s += beast.Danger * 12;
             if (beast.Dangerous) s += 10;
         }

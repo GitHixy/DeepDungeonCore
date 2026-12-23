@@ -146,8 +146,8 @@ public sealed unsafe partial class Runner
     private StepSearch NewCoverSearch(IBattleNpc caster, Vector3 at)
     {
         var cast = caster.CastActionId;
-        // A second to spare: the cast is checked when it ends, not when it lands.
-        var left = Math.Max(0f, CastLeft(caster) - 1f);
+        // Half a second to spare: Quake's 5 s are just enough to run out of its 30 y.
+        var left = Math.Max(0f, CastLeft(caster) - 0.5f);
         var reach = left * RunSpeed + (GameActions.SprintReady ? Math.Min(left, 10f) * RunSpeed * 0.3f : 0f);
         return new(at, reach, StepsFrom(at, reach), spot => blockedHides.All(b => GameActions.FlatDistance(b, spot) >= 1.5f) && InCover(caster.Position, spot, cast));
     }
@@ -155,7 +155,7 @@ public sealed unsafe partial class Runner
     /// <summary>A spot to wait the cast out: out of its range, or a little past the corner of a wall, the cast's edge reaches round its end.</summary>
     private static bool InCover(Vector3 caster, Vector3 spot, uint cast)
     {
-        if (GameActions.FlatDistance(caster, spot) >= HideRadius(cast) + 2f) return true;
+        if (GameActions.FlatDistance(caster, spot) >= HideRadius(cast) + 1f) return true;
         var away = new Vector3(spot.X - caster.X, 0, spot.Z - caster.Z);
         return away.LengthSquared() > 1f && Covered(caster, spot) && Hidden(caster, spot + Vector3.Normalize(away) * 2f);
     }
