@@ -1045,20 +1045,27 @@ public sealed unsafe partial class Runner
 
     private DateTime passageSince = DateTime.MinValue;
     private bool passageHold;
+    private bool passageFight;
 
     /// <summary>
-    /// Attacked on the Cairn: a fight doesn't stop the transference, stepping off does. We fight from the spot until it
-    /// takes us, except out of an area that lands before that. Longer than it ever takes, or HP low: a fight like any other.
+    /// Attacked on the Cairn with the transference well under way: it still takes us if we don't step off, so we fight from
+    /// the spot, except out of an area that lands before that. It never starts during a fight: attacked any earlier, longer
+    /// than it ever takes, or HP low, it's a fight like any other.
     /// </summary>
     private void HoldOnPassage(DateTime now)
     {
-        const double Transference = 7.5;
+        const double Transference = 7.5, UnderWay = 3;
         var player = GameActions.Player;
         var passage = player != null && Snap.PassageActive && !Snap.IsBossFloor
             ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) : null;
         var on = passage != null && GameActions.FlatDistance(passage.Position, player!.Position) < 2.2f;
         if (!on) passageSince = DateTime.MinValue;
-        else if (passageSince == DateTime.MinValue) passageSince = now;
+        else if (GameActions.InCombat)
+        {
+            if (!passageFight && (now - passageSince).TotalSeconds < UnderWay) passageSince = DateTime.MinValue;
+        }
+        else if (passageFight || passageSince == DateTime.MinValue) passageSince = now;
+        passageFight = on && GameActions.InCombat;
         var left = Transference - (now - passageSince).TotalSeconds;
         var hold = on && GameActions.InCombat && left > -1.5 && GameActions.HpRatio > 0.4f && !dodgeHeld
                    && !Plugin.ObjectTable.OfType<IBattleNpc>().Any(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting

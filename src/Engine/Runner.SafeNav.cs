@@ -1,6 +1,7 @@
 using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
@@ -217,6 +218,7 @@ public sealed unsafe partial class Runner
     private void ResetSafeNav()
     {
         safeTask = null;
+        roundWalls = null;
         bestPath = null;
         safeFallbackLevel = 0;
         selfWalkBlockedUntil = DateTime.MinValue;
@@ -291,7 +293,7 @@ public sealed unsafe partial class Runner
     /// <summary>Starts walking to <paramref name="goal"/>, planning around traps first. False if nothing was started.</summary>
     private bool SafeMoveTo(Vector3 goal, string what, DateTime now, bool optional = false, bool fewTrapsOk = false)
     {
-        if (safeTask != null || safeWaitFor != null) return true;
+        if (safeTask != null || safeWaitFor != null || roundWalls != null) return true;
         var player = GameActions.Player;
         if (player == null) return false;
 
@@ -328,6 +330,11 @@ public sealed unsafe partial class Runner
         UpdatePomanderConfirm(now);
         // Waiting for the Safety to land: stand still, the traps are still armed.
         if (safeWaitFor != null && Navmesh.Busy) Navmesh.Stop();
+        if (roundWalls != null)
+        {
+            SearchRoundWalls(now);
+            return;
+        }
         if (safeTask == null) WatchWalk(now);
         JumpWhenStopped(now);
         if (safeTask == null) return;
@@ -365,9 +372,15 @@ public sealed unsafe partial class Runner
             return;
         }
 
-        // Where something solid the navmesh doesn't have stopped us before: round it, wider each time.
+        // Where something solid the navmesh doesn't have stopped us before: step by step round it, or without such a way the
+        // navmesh's own round a circle there, wider each time.
         if (BumpOnPath(player.Position, path) is { } bump && bumpTries < 3)
         {
+            if (bumpTries == 0)
+            {
+                GoRoundWalls(player.Position);
+                return;
+            }
             bumpTries++;
             var radius = 1.5f * (bumpTries + bumpRounds);
             safeTask = Navmesh.Pathfind(player.Position, safeGoal, bump.At + bump.Heading * (radius + 0.8f), radius);
@@ -582,10 +595,40 @@ public sealed unsafe partial class Runner
         walked = null;
         if (bumpRounds > 4) { bumpRounds = 0; return; }
         bumpTries = 0;
-        safeSince = now;
         Navmesh.Stop();
-        safeTask = Navmesh.Pathfind(player.Position, safeGoal);
+        GoRoundWalls(player.Position);
         Note($"Floor {floor}: something solid on the way to {safeWhat}, looking for a way round it.");
+    }
+
+    private StepSearch? roundWalls;
+
+    private void GoRoundWalls(Vector3 from)
+    {
+        var reach = 60f + 2f * GameActions.FlatDistance(from, safeGoal);
+        var goal = safeGoal;
+        roundWalls = new(from, reach, StepsFrom(from, reach), spot => GameActions.FlatDistance(spot, goal) < 2.5f, goal);
+    }
+
+    /// <summary>Goes on looking for the way round; the navmesh's circles are next when there's none.</summary>
+    private void SearchRoundWalls(DateTime now)
+    {
+        var player = GameActions.Player;
+        if (player == null || GameActions.InCombat) { roundWalls = null; return; }
+        var started = Stopwatch.GetTimestamp();
+        if (!roundWalls!.Run(() => Stopwatch.GetElapsedTime(started).TotalMilliseconds > 3)) return;
+        var (path, looked) = (roundWalls.Path, roundWalls.Looked);
+        roundWalls = null;
+        Plugin.Log.Debug("Floor {Floor}: way round the walls to {What}: {Path} ({Cells} cells)", floor, safeWhat,
+            path == null ? "none" : string.Join(" > ", path.Select(p => $"{p.X:F1}, {p.Z:F1}")), looked);
+        if (path == null)
+        {
+            bumpTries = 1;
+            safeSince = now;
+            safeTask = Navmesh.Pathfind(player.Position, safeGoal);
+            return;
+        }
+        if (Walls.StepCost(path[^1], safeGoal) != null) path.Add(safeGoal);
+        WalkPath(path, now);
     }
 
     private DodgeSpot.Bump? BumpOnPath(Vector3 from, List<Vector3> path)

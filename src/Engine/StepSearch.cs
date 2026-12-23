@@ -5,13 +5,15 @@ using System.Numerics;
 namespace AutoPalace.Engine;
 
 /// <summary>
-/// The cheapest walk to cover, found step by step from where we stand: every step is checked against the walls, so a spot
-/// behind one is only reached by going round it. Runs in slices, a room is too many rays for one frame.
+/// The cheapest walk to a good spot, found step by step from where we stand: every step is checked against the walls, so a
+/// spot behind one is only reached by going round it. Runs in slices, a room is too many rays for one frame.
 /// </summary>
 /// <param name="reach">The longest walk, in yalms.</param>
 /// <param name="step">Where a step towards a rough spot ends on the ground and what it costs per yalm (1 for open ground); null when it can't be taken.</param>
-/// <param name="covered">Whether the cast doesn't reach a spot.</param>
-public sealed class CoverSearch(Vector3 from, float reach, Func<Vector3, Vector3, (Vector3 At, float Cost)?> step, Func<Vector3, bool> covered)
+/// <param name="good">Whether a spot will do.</param>
+/// <param name="toward">Where the good spots are, if that's known: looks that way first.</param>
+public sealed class StepSearch(Vector3 from, float reach, Func<Vector3, Vector3, (Vector3 At, float Cost)?> step, Func<Vector3, bool> good,
+    Vector3? toward = null)
 {
     private const float Cell = 2f;
 
@@ -34,7 +36,7 @@ public sealed class CoverSearch(Vector3 from, float reach, Func<Vector3, Vector3
         {
             var (cell, node) = next;
             if (!closed.Add(cell)) continue;
-            if (node.Before != null && covered(node.At)) Path = Straightened(node);
+            if (node.Before != null && good(node.At)) Path = Straightened(node);
             else Spread(cell, node);
             if (pause()) return Path != null;
         }
@@ -55,7 +57,7 @@ public sealed class CoverSearch(Vector3 from, float reach, Func<Vector3, Vector3
                 var cost = node.Cost + flat * taken.Cost;
                 if (best.TryGetValue(to, out known) && known <= cost) continue;
                 best[to] = cost;
-                open.Enqueue((to, new(taken.At, cost, node.Length + flat, node)), cost);
+                open.Enqueue((to, new(taken.At, cost, node.Length + flat, node)), cost + (toward is { } t ? Flat(taken.At, t) : 0f));
             }
     }
 

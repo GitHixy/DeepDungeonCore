@@ -240,6 +240,7 @@ public sealed partial class Runner
             lureAtSpotSince = now;
             Navmesh.Stop();
             safeTask = null;
+            roundWalls = null;
             bestPath = null;
         }
         if (Plugin.TargetManager.Target?.GameObjectId != guard.GameObjectId)

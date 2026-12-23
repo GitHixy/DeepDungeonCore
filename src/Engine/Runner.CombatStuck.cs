@@ -230,6 +230,7 @@ public sealed unsafe partial class Runner
                 combatWalkUntil = DateTime.MinValue;
                 escapeWalk = false;
                 safeTask = null;
+                roundWalls = null;
                 Halt("combat-walk", false);
                 Vbm.Set("AIConfig", "ForbidMovement", "true");
             }

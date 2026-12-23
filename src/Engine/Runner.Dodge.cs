@@ -693,6 +693,7 @@ public sealed unsafe partial class Runner
     private bool DragWalk(Vector3 goal, List<Vector3>? path = null)
     {
         safeTask = null;
+        roundWalls = null;
         bestPath = null;
         // Back along the trail: the very ground we walked without waking anyone, not vnavmesh's shortcut past a sleeper.
         return path is { Count: > 0 } ? Navmesh.Follow(path) : Navmesh.MoveTo(goal);

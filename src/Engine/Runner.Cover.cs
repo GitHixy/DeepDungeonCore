@@ -15,7 +15,7 @@ public sealed unsafe partial class Runner
     private const int CoverTries = 6;
 
     private ulong coverCaster;
-    private CoverSearch? coverSearch;
+    private StepSearch? coverSearch;
     private bool noCover;
     private int coverTries;
     private long coverTicks;
@@ -99,19 +99,31 @@ public sealed unsafe partial class Runner
         }
     }
 
-    private CoverSearch NewCoverSearch(IBattleNpc caster, Vector3 at)
+    private StepSearch NewCoverSearch(IBattleNpc caster, Vector3 at)
     {
-        const float TrapPenalty = 10f, SleeperPenalty = 3f, Climb = 1.8f;
         var origin = caster.Position;
         var cast = caster.CastActionId;
         // A second to spare: the cast is checked when it ends, not when it lands.
         var left = Math.Max(0f, CastLeft(caster) - 1f);
         var reach = left * RunSpeed + (GameActions.SprintReady ? Math.Min(left, 10f) * RunSpeed * 0.3f : 0f);
+        return new(at, reach, StepsFrom(at, reach), spot => blockedHides.All(b => GameActions.FlatDistance(b, spot) >= 1.5f) && Covers(spot));
+
+        // A little past the corner, not on it: the cast's edge reaches round a wall's end.
+        bool Covers(Vector3 spot)
+        {
+            if (GameActions.FlatDistance(origin, spot) >= HideRadius(cast) + 2f) return true;
+            var away = new Vector3(spot.X - origin.X, 0, spot.Z - origin.Z);
+            return away.LengthSquared() > 1f && Covered(origin, spot) && Hidden(origin, spot + Vector3.Normalize(away) * 2f);
+        }
+    }
+
+    /// <summary>The steps of a <see cref="StepSearch"/> here: past no wall and nothing that stopped us, dearer by a possible trap or a sleeping monster.</summary>
+    private Func<Vector3, Vector3, (Vector3 At, float Cost)?> StepsFrom(Vector3 at, float reach)
+    {
+        const float TrapPenalty = 10f, SleeperPenalty = 3f, Climb = 1.8f;
         var traps = TrapsMatter ? TrapSpots() : [];
         var sleepers = SleepersAround(at, reach + AggroReach).ConvertAll(n => n.Position);
-        return new(at, reach, Step, spot => blockedHides.All(b => GameActions.FlatDistance(b, spot) >= 1.5f) && Covers(spot));
-
-        (Vector3, float)? Step(Vector3 a, Vector3 b)
+        return (a, b) =>
         {
             if (Navmesh.Ground(b) is not { } ground) return null;
             // From not far above: a lintel over a doorway is no ground.
@@ -121,14 +133,6 @@ public sealed unsafe partial class Runner
             if (DodgeSpot.Crosses(a, to, traps, TrapClearance)) cost += TrapPenalty;
             if (sleepers.Any(s => GameActions.FlatDistance(s, to) < AggroReach)) cost += SleeperPenalty;
             return (to, cost);
-        }
-
-        // A little past the corner, not on it: the cast's edge reaches round a wall's end.
-        bool Covers(Vector3 spot)
-        {
-            if (GameActions.FlatDistance(origin, spot) >= HideRadius(cast) + 2f) return true;
-            var away = new Vector3(spot.X - origin.X, 0, spot.Z - origin.Z);
-            return away.LengthSquared() > 1f && Covered(origin, spot) && Hidden(origin, spot + Vector3.Normalize(away) * 2f);
-        }
+        };
     }
 }
