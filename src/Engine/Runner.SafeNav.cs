@@ -88,6 +88,8 @@ public sealed unsafe partial class Runner
     private readonly Dictionary<Pomander, (bool Combat, bool Moving)> pomanderAsked = [];
 
     private DateTime pomanderStillSince = DateTime.MinValue;
+    /// <summary>The last tick a cast or an animation lock kept items from being used.</summary>
+    private DateTime lastItemBusy = DateTime.MinValue;
     private DateTime pomanderHaltUntil = DateTime.MinValue;
 
     private readonly System.Collections.Generic.Dictionary<Pomander, DateTime> pomanderLastUsed = [];
@@ -106,6 +108,9 @@ public sealed unsafe partial class Runner
         if (p != Pomander.Serenity && (GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked)) return false;
         // Mid-cast or animation-locked, the game drops the request without a word: try next tick.
         if (!GameActions.FreeToUseItem()) return false;
+        // The server's lock ends a little after ours: every Witching asked within 0.03 s of the lock ending was dropped,
+        // every one asked later went through.
+        if (GameActions.InCombat && now - lastItemBusy < TimeSpan.FromSeconds(0.15)) return false;
         // Suspected: the game also drops pomanders used on the move (refused out of combat, right between back-off
         // steps). Out of combat, hold VBM still for a moment first; in a fight wait up to 1.5s for a still moment,
         // then try anyway.
@@ -140,6 +145,7 @@ public sealed unsafe partial class Runner
     /// <summary>Each tick: confirms pending pomanders, or forgets them (so they can be tried again) after 8s.</summary>
     private void UpdatePomanderConfirm(DateTime now)
     {
+        if (!GameActions.FreeToUseItem()) lastItemBusy = now;
         if (pomanderHaltUntil != DateTime.MinValue && (now >= pomanderHaltUntil || pomanderPending.Count == 0 && now >= pomanderHaltUntil - TimeSpan.FromSeconds(1.2)))
         {
             pomanderHaltUntil = DateTime.MinValue;

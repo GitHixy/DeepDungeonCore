@@ -169,6 +169,8 @@ public sealed unsafe partial class Runner
         var rampart = Ready(Rampart, RampartStatus);
         var bigOne = Ready(bigMit, bigStatus);
         var hp = GameActions.HpRatio;
+        // Plenty of instant potions make up for a defensive on cooldown: the packs go on with one of the two ready.
+        var stocked = GameActions.ItemCount(Dungeon.Current.InstantPotionItem) >= InstantPotionRule.Plenty;
         var why = "";
         // A dangerous monster already on us (an Ahriman's gazes keep us turned away while anything else pulled in hits
         // freely): that one alone, nothing more pulled in until it's dead.
@@ -182,15 +184,15 @@ public sealed unsafe partial class Runner
         else if (GameActions.ItemsBlocked || GameActions.HasStatus(Ids.ItemPenalty)) { pull = 0; why = "Item Penalty: no potions"; }
         else if (berserk != null) { pull = 0; why = $"{berserk.En()} is berserk"; }
         // With only one of the two big defensives left, a pull on top only from high HP.
-        else if (!(rampart && bigOne) && hp < 0.85f && GameActions.InCombat) { pull = 0; why = $"HP {hp:P0} with a defensive on cooldown"; }
+        else if (!(rampart && bigOne) && hp < (stocked ? 0.7f : 0.85f) && GameActions.InCombat) { pull = 0; why = $"HP {hp:P0} with a defensive on cooldown"; }
         else if (!rampart && !bigOne && GameActions.Unlocked(Rampart)) { pull = 0; why = "defensives on cooldown"; }
         // Both ready and HP high: four, on any floor, unless this set already went badly (the brain's size under three).
         else if (rampart && bigOne && hp >= 0.85f && pull >= 3) { pull = 4; why = "HP high, defensives ready"; }
         // Two would be single-target for VBM's rotations (AoE starts at three): a set that went badly (the brain's 2) takes three only with both big defensives ready, else one at a time.
         if (pull == 2)
         {
-            pull = rampart && bigOne ? 3 : 0;
-            why = pull == 3 ? "careful set, defensives ready" : "careful set, a defensive on cooldown";
+            pull = rampart && bigOne || (stocked && (rampart || bigOne)) ? 3 : 0;
+            why = pull == 0 ? "careful set, a defensive on cooldown" : rampart && bigOne ? "careful set, defensives ready" : "careful set, one defensive ready and potions to spare";
         }
         if (pull != lastTankPull)
         {
