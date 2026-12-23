@@ -953,10 +953,10 @@ public sealed unsafe partial class Runner
             Plugin.Log.Debug("Floor {Floor}: couldn't open on {Name} myself (status {Status})", floor, picked.En(), strikeStatus);
         }
 
-        // Stuck again where the last step back started: the possible-trap circles, not a wall. More steps back won't
+        // Stuck again where the last step back started, give or take that step: the possible-trap circles, not a wall. More steps back won't
         // help, unblock now. They can close the way farther on, with none next to us, so above the deep floors and healthy
         // they needn't be around us.
-        if (backOffsInARow >= 1 && Vector3.Distance(player.Position, backOffFrom) < 3f && TrapsMatter)
+        if (backOffsInARow >= 1 && Vector3.Distance(player.Position, backOffFrom) < 6f && TrapsMatter)
         {
             var p2 = new Vector2(player.Position.X, player.Position.Z);
             var close = TrapSpots().Count(s => Vector2.Distance(new Vector2(s.X, s.Z), p2) < 6f);
