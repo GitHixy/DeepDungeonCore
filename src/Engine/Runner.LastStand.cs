@@ -57,11 +57,17 @@ public sealed unsafe partial class Runner
     /// Only when the hit could actually take what's left (not for a small hit at high HP): its
     /// measured share (here or by other installations) within 10% of the HP left, or, not measured, HP under 70%.
     /// </summary>
-    private bool WorthInvuln(uint castId, string castName)
+    private bool WorthInvuln(IBattleNpc caster, uint castId, string castName)
     {
         var hp = GameActions.HpRatio;
         var share = Math.Max(Brain.ExpectedHit(castName), Learning.Bestiary.ExpectedShare(castId));
         if (floor > 100 && castName.Equals("Final Sting", StringComparison.OrdinalIgnoreCase)) share = Math.Max(share, 0.7);
+        // One to hide from does nothing behind a wall and all of it in the open: the average of the two fits neither.
+        if (Learning.Bestiary.Ability(castId) is { HideFrom: true } && GameActions.Player is { } me)
+        {
+            if (Hidden(caster.Position, me.Position)) return false;
+            share = Math.Max(share, Brain.WorstHit(castName));
+        }
         // Rampart (20%) and the big one (30-40%) already up take their share off first: often a defensive is enough.
         var player = GameActions.Player;
         if (player != null && player.ClassJob.Value.Role == 1)
@@ -93,7 +99,7 @@ public sealed unsafe partial class Runner
                 lastEnemyCastName = ActionName(n.CastActionId);
             if ((Config.DeadlyCasts.ContainsKey(n.CastActionId) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
                  || (Learning.Bestiary.ExpectedShare(n.CastActionId) is var book && book >= 0.5 && book >= GameActions.HpRatio - 0.02)) && n.TotalCastTime - n.CurrentCastTime < 2f
-                && WorthInvuln(n.CastActionId, lastEnemyCastName))
+                && WorthInvuln(n, n.CastActionId, lastEnemyCastName))
                 deadly = n;
         }
 
