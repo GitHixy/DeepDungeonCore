@@ -11,7 +11,8 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// Main-stat potions (Gemdraughts, Tinctures) work inside the Palace (Maygi's handbook: they "boost your damage by a
-/// fair amount" for 30 s; they share the Max-Potion's cooldown, which we never use, not the Sustaining Potion's).
+/// fair amount" for 30 s; they share the Max-Potion's cooldown, not the Sustaining Potion's). Eureka Orthos's Hyper-Potion
+/// is on that cooldown too: with any in the bag it's kept free for them, 30 s of damage cost 270 s without healing.
 /// Drunk in a fight where the extra damage pays most: a boss, a pack of three or more past floor 50, or any fight
 /// when the set clock runs late. Only potions of the job's own main stat, the best in the bag (HQ when there is one).
 /// </summary>
@@ -27,7 +28,7 @@ public sealed unsafe partial class Runner
         if (Run?.Kind != RunKind.Title || !GameActions.InCombat || GameActions.IsDead || GameActions.ItemsBlocked
             || !GameActions.FreeToUseItem() || GameActions.HasStatus(Medicated) || GameActions.HasStatus(Ids.Transfigured)) return;
         var player = GameActions.Player;
-        if (player == null) return;
+        if (player == null || (Dungeon.Current.InstantPotionItem is > 0 and var instant && GameActions.ItemCount(instant) > 0)) return;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && InFight(n));
         var late = behindSchedule || (floor >= Dungeon.Current.DeepFloor && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2));
         string why;
