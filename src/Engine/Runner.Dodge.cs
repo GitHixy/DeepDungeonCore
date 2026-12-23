@@ -259,7 +259,8 @@ public sealed unsafe partial class Runner
             dodgeMovedAt = now;
             return false;
         }
-        return now - dodgeMovedAt > TimeSpan.FromSeconds(0.7) && GameActions.FlatDistance(at, dodgeGoal) > 1.5f;
+        // Still walking a yalm short of the spot counts: a wall kept us 1.4 y from cover for a whole Ecliptic Meteor.
+        return now - dodgeMovedAt > TimeSpan.FromSeconds(0.7) && GameActions.FlatDistance(at, dodgeGoal) > 0.5f;
     }
 
     /// <summary>
