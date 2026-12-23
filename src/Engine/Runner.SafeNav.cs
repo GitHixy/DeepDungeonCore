@@ -588,10 +588,11 @@ public sealed unsafe partial class Runner
             return;
         }
         if (now - walkedMoved < TimeSpan.FromSeconds(1.2) || GameActions.FlatDistance(player.Position, safeGoal) < 2f) return;
-        // Stopped again by one we went round: wider this time, and after a few rounds it's the stuck handling's turn.
+        // Every stop is kept, also one close to another: it was on a different way, and forgotten the search finds that way
+        // again. After a few in one place it's the stuck handling's turn.
         var known = bumpsFloor == floor && bumps.Any(b => GameActions.FlatDistance(b.At, player.Position) < 1f);
         bumpRounds = known ? bumpRounds + 1 : 0;
-        if (!known) RememberBump(player.Position, walked);
+        RememberBump(player.Position, walked);
         walked = null;
         if (bumpRounds > 4) { bumpRounds = 0; return; }
         bumpTries = 0;
