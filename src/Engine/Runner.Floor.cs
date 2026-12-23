@@ -1861,6 +1861,7 @@ public sealed unsafe partial class Runner
             BossEngaged = bossEngaged,
             RaisingArmed = raisingArmed,
             TankPacks = TankPacks,
+            Dps = ClearsAsItGoes,
             FreshAggro = freshAggro,
             SinceWitching = pomanderLastUsed.TryGetValue(Pomander.Witching, out var wAt) ? now - wAt : TimeSpan.MaxValue,
             SinceStorms = pomanderLastUsed.TryGetValue(Pomander.Storms, out var sAt) ? now - sAt : TimeSpan.MaxValue,

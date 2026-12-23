@@ -24,6 +24,8 @@ public sealed class PomanderContext
     public bool RaisingArmed;
     /// <summary>A tank taking packs on purpose (Runner.TankPacks): three on us is the plan, not an emergency.</summary>
     public bool TankPacks;
+    /// <summary>A melee, ranged or caster: kills are slower than a tank's packs, and a transformation speeds them up.</summary>
+    public bool Dps;
     /// <summary>How long since our last Witching (MaxValue if never).</summary>
     public TimeSpan SinceWitching = TimeSpan.MaxValue;
     public TimeSpan SinceStorms = TimeSpan.MaxValue;
