@@ -4,8 +4,11 @@ using System.Linq;
 
 namespace AutoPalace.Learning;
 
-/// <summary>An enemy cast that ended: who cast it, our HP just before, and the biggest share it's known to take.</summary>
-public readonly record struct EndedCast(string Caster, string Action, float HpBefore, double Expected, DateTime At);
+/// <summary>
+/// An enemy cast that ended: who cast it, our HP just before, the biggest share it's known to take, and whether we stood
+/// in its area at the end.
+/// </summary>
+public readonly record struct EndedCast(string Caster, string Action, float HpBefore, double Expected, DateTime At, bool OnUs = false);
 
 /// <summary>Who gets the blame for a death: the caster of what landed, before the monster we were hitting.</summary>
 public static class DeathBlame
@@ -21,12 +24,13 @@ public static class DeathBlame
 
     /// <summary>
     /// Another cast that ended about when <paramref name="mine"/> did explains this drop better: more than mine has ever
-    /// taken, and the other is known to take more.
+    /// taken, and we stood in the other's area and not in mine, or the other is known to take more.
     /// </summary>
     public static bool SomeoneElses(double drop, EndedCast mine, IEnumerable<EndedCast> casts, Func<string, double> worst)
     {
         var known = worst(mine.Action);
-        return drop > known + 0.1 && casts.Any(c => c.Action != mine.Action && Math.Abs((c.At - mine.At).TotalSeconds) <= LandsWithin && worst(c.Action) > known);
+        return drop > known + 0.1 && casts.Any(c => c.Action != mine.Action && Math.Abs((c.At - mine.At).TotalSeconds) <= LandsWithin
+                                                    && (c.OnUs == mine.OnUs ? worst(c.Action) > known : c.OnUs));
     }
 
     /// <summary>The cast that killed us at <paramref name="diedAt"/>, or null when no cast explains it.</summary>

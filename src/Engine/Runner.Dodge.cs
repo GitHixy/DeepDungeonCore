@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using AutoPalace.Learning;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -48,7 +49,7 @@ public sealed unsafe partial class Runner
             move = a;
         }
         if (caster == null || move == null) { EndDodge(); return; }
-        if (YieldToCircle(caster, player.Position, now)) return;
+        if (YieldToArea(caster, player.Position, now)) return;
 
         var to = player.Position - caster.Position;
         to.Y = 0;
@@ -325,18 +326,18 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>
-    /// Another monster's circle is on us and this dodge isn't walking us out of it (hidden already, stalled, or the spot
+    /// Another monster's area is on us and this dodge isn't walking us out of it (hidden already, stalled, or the spot
     /// is inside it too): VBM gets the movement back until we're clear. The Huwasi's Boulder Toss does three times a tank's
     /// HP and lands on whoever stands still behind a wall.
     /// </summary>
-    private bool YieldToCircle(IBattleNpc dodged, Vector3 at, DateTime now)
+    private bool YieldToArea(IBattleNpc dodged, Vector3 at, DateTime now)
     {
         if (dodgeHeld && !Halted && DungeonMovementHold() == null)
         {
             var stalled = DodgeStalled(at, now);
             var circle = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId != dodged.GameObjectId
-                && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && CircleCovers(n, at)
-                && (!Navmesh.Busy || stalled || CircleCovers(n, dodgeGoal)));
+                && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && AreaCovers(n, at)
+                && (!Navmesh.Busy || stalled || AreaCovers(n, dodgeGoal)));
             if (circle != null)
             {
                 if (!dodgeYielded)
@@ -354,15 +355,27 @@ public sealed unsafe partial class Runner
         return false;
     }
 
-    /// <summary>The caster's circle (placed on the ground, or around itself) reaches the spot; not one known to be mild.</summary>
-    private bool CircleCovers(IBattleNpc n, Vector3 spot) => CircleOf(n) is { } circle && !circle.Safe(spot);
+    /// <summary>What the monster is casting (on the ground, around itself or in front of it) reaches the spot; not one known to be mild.</summary>
+    private bool AreaCovers(IBattleNpc n, Vector3 spot) => !KnownMild(n) && AreaOf(n) is { } area && !area.Safe(spot);
 
-    /// <summary>The circle a monster is casting, with half a yalm to spare. Null when it casts none, or one known to be mild.</summary>
-    private DodgeSpot.Zone? CircleOf(IBattleNpc n)
+    /// <summary>
+    /// A cast that never took much. Where every area kills, that only says it was always dodged.
+    /// </summary>
+    private bool KnownMild(IBattleNpc n)
+        => floor < Dungeon.Current.AreasKillFrom && Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15;
+
+    /// <summary>The circle, line or cone a monster is casting, with half a yalm to spare. Null when it casts none.</summary>
+    private static DodgeSpot.Zone? AreaOf(IBattleNpc n)
     {
-        if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId)
-            is not { CastType: 2, EffectRange: > 0 and <= 15 } a) return null;
-        if (Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15) return null;
+        if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is not { EffectRange: > 0 } a) return null;
+        // Types 3 and 4 start at the hitbox's edge, 12 and 13 at the caster's middle.
+        var length = a.EffectRange + (a.CastType is 3 or 4 ? n.HitboxRadius : 0f);
+        if (a.CastType is 4 or 12 && a.XAxisModifier > 0) return DodgeSpot.Zone.Line(n.Position, n.Rotation, length, a.XAxisModifier, 0.5f);
+        // The width of a cone is only in the name of its marker on the ground ("gl_fan120_1bxf").
+        if (a.CastType is 3 or 13)
+            return DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText()) is { } degrees
+                ? DodgeSpot.Zone.Cone(n.Position, n.Rotation, length, degrees, 0.5f) : null;
+        if (a is not { CastType: 2, EffectRange: <= 15 }) return null;
         var center = n.Position;
         if (a.Range != 0)
         {

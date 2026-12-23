@@ -27,10 +27,43 @@ public static class DodgeSpot
         return null;
     }
 
-    /// <summary>A round area of a cast: stay out of it (a blast) or in it (the safe middle of a donut).</summary>
+    /// <summary>
+    /// The area of a cast: stay out of it (a blast) or in it (the safe middle of a donut). Round, unless
+    /// <see cref="Line"/> or <see cref="Cone"/> made it.
+    /// </summary>
     public readonly record struct Zone(Vector3 Center, float Radius, bool StayIn)
     {
-        public bool Safe(Vector3 p) => StayIn ? Flat(Center, p) <= Radius : Flat(Center, p) >= Radius;
+        private float Facing { get; init; }
+        private float HalfWidth { get; init; }
+        private float HalfAngle { get; init; }
+        private float Behind { get; init; }
+
+        /// <summary>A straight line forward from the caster, <paramref name="margin"/> wider on every side.</summary>
+        public static Zone Line(Vector3 from, float facing, float length, float width, float margin)
+            => new(from, length + margin, StayIn: false) { Facing = facing, HalfWidth = width / 2 + margin, Behind = margin };
+
+        /// <summary>A cone in front of the caster, its edges <paramref name="margin"/> farther out.</summary>
+        public static Zone Cone(Vector3 from, float facing, float length, float degrees, float margin)
+        {
+            var half = degrees * MathF.PI / 360f;
+            // Moving the tip back moves both edges out by the margin.
+            var back = margin / MathF.Sin(Math.Min(half, MathF.PI / 2));
+            return new(from - new Vector3(MathF.Sin(facing), 0, MathF.Cos(facing)) * back, length + back + margin, StayIn: false)
+                { Facing = facing, HalfAngle = half };
+        }
+
+        public bool Safe(Vector3 p)
+        {
+            var distance = Flat(Center, p);
+            if (StayIn) return distance <= Radius;
+            if (HalfWidth == 0 && (HalfAngle == 0 || distance >= Radius)) return distance >= Radius;
+            var (sin, cos) = MathF.SinCos(Facing);
+            var ahead = (p.X - Center.X) * sin + (p.Z - Center.Z) * cos;
+            var aside = MathF.Abs((p.X - Center.X) * cos - (p.Z - Center.Z) * sin);
+            return HalfWidth > 0
+                ? ahead < -Behind || ahead > Radius || aside >= HalfWidth
+                : MathF.Atan2(aside, ahead) >= HalfAngle;
+        }
     }
 
     /// <summary>
@@ -96,6 +129,10 @@ public static class DodgeSpot
         }
         return best;
     }
+
+    /// <summary>The angle in a cone marker's name ("gl_fan120_1bxf"). Null when it's no cone's.</summary>
+    public static int? FanDegrees(string? marker)
+        => System.Text.RegularExpressions.Regex.Match(marker ?? "", @"fan(\d{2,3})") is { Success: true } m && int.Parse(m.Groups[1].Value) is > 0 and <= 360 and var degrees ? degrees : null;
 
     /// <summary>Walking to the spot keeps our back to the caster (within 80 degrees of straight away from it).</summary>
     public static bool BackTo(Vector3 caster, Vector3 from, Vector3 spot)

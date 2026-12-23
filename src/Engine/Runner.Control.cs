@@ -51,7 +51,9 @@ public sealed unsafe partial class Runner
             var beast = Bestiary.Get(n.NameId, floor);
             var hurts = Math.Max(Brain.ExpectedHit(name), book?.MaxHpShare ?? 0);
             var dangerous = hurts >= 0.2 || KnownDeadly(name) || Config.DeadlyCasts.ContainsKey(n.CastActionId)
-                            || (book?.Note.Contains("inflicts", StringComparison.OrdinalIgnoreCase) ?? false);
+                            || (book?.Note.Contains("inflicts", StringComparison.OrdinalIgnoreCase) ?? false)
+                            // Tailwind: another monster hits twice as hard for a minute.
+                            || (book?.Note.Contains("grants damage up", StringComparison.OrdinalIgnoreCase) ?? false);
 
             // Anything interruptible: the cast is lost for them, the 30s cooldown is all it costs us.
             // Charybdis (90% of max HP) can be interrupted: with such a monster in the fight, only dangerous casts

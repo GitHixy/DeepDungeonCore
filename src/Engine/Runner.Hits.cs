@@ -15,9 +15,9 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed unsafe partial class Runner
 {
-    private readonly Dictionary<ulong, (uint Action, string Name, string Caster)> castsSeen = [];
+    private readonly Dictionary<ulong, (uint Action, string Name, string Caster, bool OnUs)> castsSeen = [];
     private readonly List<Learning.EndedCast> endedCasts = [];
-    private readonly List<(string Name, float HpBefore, DateTime At)> pendingHits = [];
+    private readonly List<(string Name, float HpBefore, DateTime At, bool OnUs)> pendingHits = [];
     private DateTime lastHitScan = DateTime.MinValue;
     private float lastScanHp = -1f;
 
@@ -35,11 +35,11 @@ public sealed unsafe partial class Runner
         // Hits waiting to be measured: the damage lands within about a second of the cast ending.
         for (var i = pendingHits.Count - 1; i >= 0; i--)
         {
-            var (name, before, at) = pendingHits[i];
+            var (name, before, at, onUs) = pendingHits[i];
             if (now - at < TimeSpan.FromSeconds(1.2)) continue;
             pendingHits.RemoveAt(i);
             var drop = GameActions.IsDead ? before : before - hp;
-            if (Learning.DeathBlame.SomeoneElses(drop, new(string.Empty, name, before, 0, at), endedCasts, Brain.WorstHit)) continue;
+            if (Learning.DeathBlame.SomeoneElses(drop, new(string.Empty, name, before, 0, at, onUs), endedCasts, Brain.WorstHit)) continue;
             // Dodged or harmless counts too (0): otherwise only the hits that landed would be remembered.
             Brain.LearnHit(name, Math.Max(0f, drop));
             // Shared with the other installations (the site sums up everyone's worst).
@@ -60,17 +60,16 @@ public sealed unsafe partial class Runner
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
             if (Vector3.Distance(n.Position, player.Position) > 40f) continue;
             stillCasting.Add(n.GameObjectId);
-            if (!castsSeen.TryGetValue(n.GameObjectId, out var c) || c.Action != n.CastActionId)
-                castsSeen[n.GameObjectId] = (n.CastActionId, ActionName(n.CastActionId), n.En());
+            castsSeen[n.GameObjectId] = (n.CastActionId, ActionName(n.CastActionId), n.En(), AreaOf(n) is { } area && !area.Safe(player.Position));
         }
 
         endedCasts.RemoveAll(c => deadSince == DateTime.MinValue && now - c.At > TimeSpan.FromSeconds(5));
         // Casts that just ended: measure what they do to us.
         foreach (var id in castsSeen.Keys.Where(k => !stillCasting.Contains(k)).ToList())
         {
-            var (_, action, caster) = castsSeen[id];
-            pendingHits.Add((action, hpBefore, now));
-            endedCasts.Add(new(caster, action, hpBefore, Brain.ExpectedHit(action), now));
+            var (_, action, caster, onUs) = castsSeen[id];
+            pendingHits.Add((action, hpBefore, now, onUs));
+            endedCasts.Add(new(caster, action, hpBefore, Brain.ExpectedHit(action), now, onUs));
             castsSeen.Remove(id);
         }
     }

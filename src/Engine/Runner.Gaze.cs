@@ -93,13 +93,13 @@ public sealed unsafe partial class Runner
         lookAwayUntil = now + TimeSpan.FromSeconds(left + 0.6);
         if (lookingAway && gazeCaster == caster.GameObjectId)
         {
-            LeaveCircles(caster, player.Position);
+            LeaveAreas(caster, player.Position);
             return;
         }
 
         lookingAway = true;
         gazeCaster = caster.GameObjectId;
-        circleExit = null;
+        areaExit = null;
         Halt("gaze", true);
         if (Navmesh.Busy) Navmesh.Stop();
 
@@ -124,7 +124,11 @@ public sealed unsafe partial class Runner
             }
         }
 
-        // Straight away from the caster, or as close to it as the trap spots allow.
+        // Already in another monster's area: out of it, back to the gaze, does both.
+        if (LeaveAreas(caster, player.Position)) return;
+        var areas = OtherAreas(caster);
+
+        // Straight away from the caster, or as close to it as walls, trap spots and the others' areas allow.
         var away = new Vector2(player.Position.X - caster.Position.X, player.Position.Z - caster.Position.Z);
         if (away.LengthSquared() < 0.01f) away = new Vector2(MathF.Sin(player.Rotation), MathF.Cos(player.Rotation)) * -1f;
         away = Vector2.Normalize(away);
@@ -138,7 +142,7 @@ public sealed unsafe partial class Runner
             {
                 var a = baseAngle + turn;
                 var candidate = player.Position + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * len;
-                if (StraightLineClear(player.Position, candidate))
+                if (StraightLineClear(player.Position, candidate) && Walls.Clear(player.Position, candidate) && areas.All(z => z.Zone.Safe(candidate)))
                 {
                     goal = candidate;
                     break;
@@ -156,36 +160,41 @@ public sealed unsafe partial class Runner
         {
             // No clean step anywhere: turn on the spot instead, back to the caster.
             ((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)player.Address)->SetRotation(baseAngle);
-            Note($"Floor {floor}: {caster.En()} is casting a gaze; no trap-free way to step away, turning on the spot.");
+            Note($"Floor {floor}: {caster.En()} is casting a gaze; no safe step away, turning on the spot.");
         }
     }
 
-    /// <summary>Where we're walking, back to the gaze, to get out of a circle.</summary>
-    private Vector3? circleExit;
+    /// <summary>Where we're walking, back to the gaze, to get out of another monster's area.</summary>
+    private Vector3? areaExit;
+
+    /// <summary>What the monsters other than the one gazing are casting on the ground.</summary>
+    private List<(IBattleNpc Caster, DodgeSpot.Zone Zone)> OtherAreas(IBattleNpc gazer)
+        => Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => n.GameObjectId != gazer.GameObjectId && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && !KnownMild(n))
+            .Select(n => (Caster: n, Zone: AreaOf(n))).Where(c => c.Zone != null).Select(c => (c.Caster, c.Zone!.Value)).ToList();
 
     /// <summary>
-    /// A circle cast on us while we look away: out of it at once, only in directions that keep our back to the gaze.
-    /// Waiting for the gaze to end leaves half a second.
+    /// A circle, line or cone cast on us while we look away: out of it at once, only in directions that keep our back to
+    /// the gaze. Waiting for the gaze to end leaves half a second. True while it walks us out.
     /// </summary>
-    private void LeaveCircles(IBattleNpc gazer, Vector3 at)
+    private bool LeaveAreas(IBattleNpc gazer, Vector3 at)
     {
-        if (ConeNotGaze(gazer.CastActionId)) return;
-        var circles = Plugin.ObjectTable.OfType<IBattleNpc>()
-            .Where(n => n.GameObjectId != gazer.GameObjectId && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting)
-            .Select(n => (Caster: n, Zone: CircleOf(n))).Where(c => c.Zone != null).Select(c => (c.Caster, Zone: c.Zone!.Value)).ToList();
-        if (circles.All(c => c.Zone.Safe(at))) return;
-        if (circleExit is { } going && Navmesh.Busy && circles.All(c => c.Zone.Safe(going))) return;
-        var exit = DodgeSpot.Among(at, circles.ConvertAll(c => c.Zone), TrapsMatter ? TrapSpots() : [], TrapClearance,
+        if (ConeNotGaze(gazer.CastActionId)) return false;
+        var areas = OtherAreas(gazer);
+        if (areas.All(c => c.Zone.Safe(at))) return false;
+        if (areaExit is { } going && Navmesh.Busy && areas.All(c => c.Zone.Safe(going))) return true;
+        var exit = DodgeSpot.Among(at, areas.ConvertAll(c => c.Zone), TrapsMatter ? TrapSpots() : [], TrapClearance,
             spot => DodgeSpot.BackTo(gazer.Position, at, spot) && Walls.Clear(at, spot) && Navmesh.OnMesh(spot));
-        if (exit is not { } goal) return;
-        var first = circleExit == null;
-        circleExit = goal;
+        if (exit is not { } goal) return false;
+        var first = areaExit == null;
+        areaExit = goal;
         Navmesh.MoveTo(goal);
         if (first)
         {
-            var worst = circles.First(c => !c.Zone.Safe(at)).Caster;
+            var worst = areas.First(c => !c.Zone.Safe(at)).Caster;
             Note($"Floor {floor}: {ActionName(worst.CastActionId)} from the {worst.En()} is on us too, out of it with our back to the gaze.");
         }
+        return true;
     }
 
     private static readonly Dictionary<uint, bool> coneCache = [];

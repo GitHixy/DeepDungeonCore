@@ -50,6 +50,9 @@ public interface IDungeonProfile
     /// <summary>The first floor of the deep half, where monsters hit hard enough to play it with more care (101 in the Palace).</summary>
     int DeepFloor { get; }
 
+    /// <summary>From this floor nearly every area a monster marks on the ground kills in one hit (31 in Eureka Orthos).</summary>
+    int AreasKillFrom => int.MaxValue;
+
     /// <summary>The level the dungeon syncs to at most.</summary>
     int LevelCap { get; }
 

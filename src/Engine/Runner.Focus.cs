@@ -27,12 +27,12 @@ public sealed partial class Runner
 
     private static readonly System.Collections.Generic.Dictionary<uint, bool> berserkIds = [];
 
-    /// <summary>A monster's berserk (hits half again as hard): Berserk or Physical Damage Up, by name.</summary>
+    /// <summary>A monster hitting half again or twice as hard: Berserk, Physical Damage Up or Damage Up, by name.</summary>
     private static bool IsBerserkStatus(uint statusId)
     {
         if (berserkIds.TryGetValue(statusId, out var yes)) return yes;
         var name = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English).GetRowOrDefault(statusId)?.Name.ExtractText() ?? string.Empty;
-        yes = name.Contains("Berserk", StringComparison.OrdinalIgnoreCase) || name.Contains("Physical Damage Up", StringComparison.OrdinalIgnoreCase);
+        yes = name.Contains("Berserk", StringComparison.OrdinalIgnoreCase) || name.Contains("Damage Up", StringComparison.OrdinalIgnoreCase);
         berserkIds[statusId] = yes;
         return yes;
     }
@@ -137,6 +137,7 @@ public sealed partial class Runner
         var s = 0f;
         if (n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))) s -= 100;   // witched: next to no damage
         if (HasIceSpikes(n) && PhysicalAttacker(player)) s -= 80;
+        if (n.StatusList.Any(st => st.StatusId != 0 && IsBerserkStatus(st.StatusId))) s += 25;
         if (IsRepeatingStinger(n)) s += 90;                                                      // Final Sting
 
         var beast = Bestiary.Get(n.NameId, floor);
