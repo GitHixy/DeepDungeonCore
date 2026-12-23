@@ -142,6 +142,8 @@ public sealed partial class Runner
     private int lookFloor;
     private DateTime nothingSince = DateTime.MinValue;
     private Vector2? lookGoal;
+    private bool lookAsked;
+    private int lookRefused;
     private DateTime lookWalkAt = DateTime.MinValue;
 
     /// <summary>
@@ -150,7 +152,7 @@ public sealed partial class Runner
     /// </summary>
     private bool AtlasLookout(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {
-        if (lookFloor != floor) { lookFloor = floor; lookedAt.Clear(); lookGoal = null; nothingSince = DateTime.MinValue; }
+        if (lookFloor != floor) { lookFloor = floor; lookedAt.Clear(); EndLookout(); lookRefused = 0; nothingSince = DateTime.MinValue; }
         var me = new Vector2(player.Position.X, player.Position.Z);
         // Everything within 20 y of where we've been counts as looked at.
         if (lookedAt.Count == 0 || lookedAt.All(p => Vector2.Distance(p, me) > 8f)) lookedAt.Add(me);
@@ -164,6 +166,9 @@ public sealed partial class Runner
         }
         if (nothingSince == DateTime.MinValue) nothingSince = now;
         if (now - nothingSince < TimeSpan.FromSeconds(8)) return false;
+        // Three spots with no way there: they're all past the same closed corridor. The stuck handling goes by the
+        // floor's own map, to a room not seen yet.
+        if (lookRefused >= 3) { EndLookout(); return false; }
 
         var t = Atlas.For(GameActions.Territory);
         if (t == null) return false;
@@ -178,8 +183,9 @@ public sealed partial class Runner
                 .OrderBy(x => x.d - MathF.Min(x.s.Floors, 30) * 0.5f)
                 .Select(x => (Atlas.Spot?)x.s)
                 .FirstOrDefault();
-            if (pick == null) return false;
+            if (pick == null) { Halt("atlas", false); return false; }
             lookGoal = pick.Pos;
+            lookAsked = false;
             Note($"Floor {floor}: nothing in sight and the {Dungeon.Current.PassageName} still closed, off to where monsters usually stand ({pick.Floors} floors had one there, {Vector2.Distance(pick.Pos, me):F0} y).");
         }
         SetStep(Phase.Exploring, $"Floor {floor}: looking where monsters usually stand");
@@ -189,11 +195,14 @@ public sealed partial class Runner
         {
             lookWalkAt = now;
             var goal = new Vector3(lookGoal!.Value.X, player.Position.Y, lookGoal.Value.Y);
-            if (!SafeMoveTo(goal, "where monsters usually stand", now, optional: true) || safeOptionalFailed)
+            // No way there: the answer comes after the walk was asked for.
+            if ((lookAsked && safeOptionalFailed) || !SafeMoveTo(goal, "where monsters usually stand", now, optional: true))
             {
                 lookedAt.Add(lookGoal.Value);
                 lookGoal = null;
+                lookRefused++;
             }
+            else lookAsked = true;
         }
         return true;
     }

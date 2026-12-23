@@ -345,7 +345,12 @@ public sealed unsafe partial class Runner
         var path = safeTask.IsCompletedSuccessfully ? safeTask.Result : null;
         safeTask = null;
         var player = GameActions.Player;
-        if (player == null || path == null || path.Count == 0) return;
+        if (player == null) return;
+        if (path == null || path.Count == 0)
+        {
+            if (safeOptional) safeOptionalFailed = true;
+            return;
+        }
 
         // Through a corridor this floor doesn't have: VBM, which knows the floor's corridors, walks instead.
         if (Snap.InPalace && PathHitsWall(player.Position, path, out var wallAt))
