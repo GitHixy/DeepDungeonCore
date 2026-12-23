@@ -175,6 +175,8 @@ public sealed class Configuration
     // ---------------------------------------------------------------- community
     /// <summary>Anonymous floor reports to the plugin site (no character name or world). On unless turned off.</summary>
     public bool ShareAnonymousStats { get; set; } = true;
+    /// <summary>A recording of each floor's fights with the reports. On unless turned off, and only with the reports on.</summary>
+    public bool ShareFights { get; set; } = true;
     /// <summary>Random, made on first run: tells installations apart on the site without saying whose they are.</summary>
     public string InstallId { get; set; } = string.Empty;
 

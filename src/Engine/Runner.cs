@@ -63,6 +63,11 @@ public sealed partial class Runner : IDisposable
     public TitleRunState TitleState => Config.TitleRun;
     public CommunityReporter Community { get; }
     private readonly RunPresence presence;
+    public FightSender Fights { get; }
+    private readonly FightRecorder fightRecorder = new();
+
+    /// <summary>Recordings are part of the anonymous stats: with those off there are none.</summary>
+    private bool SharesFights => Config.ShareAnonymousStats && Config.ShareFights;
 
     private DateTime lastTick = DateTime.MinValue;
     private DateTime nextAction = DateTime.MinValue;
@@ -84,6 +89,7 @@ public sealed partial class Runner : IDisposable
             plugin.ConfigService.Save();
         }
         Community = new CommunityReporter(dir, Config.InstallId, () => Config.ShareAnonymousStats);
+        Fights = new FightSender(dir, Config.InstallId, () => SharesFights);
         presence = new RunPresence(Config.InstallId, () => Running && Config.ShareAnonymousStats);
         Deps = new Dependencies(Vbm, Navmesh, Knightshopper);
         HookPomanderFeedback();
@@ -109,6 +115,8 @@ public sealed partial class Runner : IDisposable
             plugin.ConfigService.Save();
             Stop("plugin unloading", quiet: true);
         }
+        fightRecorder.Dispose();
+        Fights.Dispose();
         Brain.SaveIfDue(force: true);
     }
 

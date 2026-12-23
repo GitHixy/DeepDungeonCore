@@ -1,0 +1,145 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Types;
+using FFXIVClientStructs.FFXIV.Client.Game.Character;
+
+namespace AutoPalace.Learning;
+
+/// <summary>Writes the floor's fights down as they happen (<see cref="FightRecording"/>). Only us and the monsters: other players are never looked at.</summary>
+public sealed unsafe class FightRecorder : IDisposable
+{
+    private const float Range = 40f;
+    private const int MaxActors = 300;
+    private const double MoveEvery = 0.5;
+    private const float MoveStep = 0.3f;
+
+    private sealed class Seen
+    {
+        public int Index;
+        public double MovedAt = double.MinValue;
+        public Vector3 At;
+        public double HpAt = double.MinValue;
+        public byte Hp;
+        public uint Cast;
+        public float CastElapsed;
+        public bool OnUs;
+        public bool Dead;
+    }
+
+    private readonly Dictionary<ulong, Seen> actors = [];
+    private readonly Dictionary<uint, float> statuses = [];
+    private FightRecording? recording;
+    private Seen us = new();
+    private DateTime start;
+    private DateTime lastScan;
+    private bool inCombat;
+
+    public void Dispose() => Drop();
+
+    /// <summary>A new floor. What was being recorded is thrown away.</summary>
+    public void Begin(DateTime now)
+    {
+        Drop();
+        if (GameActions.Player is not { MaxHp: > 0 } player) return;
+        recording = new FightRecording(GameActions.Territory, player.MaxHp);
+        start = now;
+        lastScan = DateTime.MinValue;
+        us = new Seen();
+        inCombat = false;
+        actors.Clear();
+        statuses.Clear();
+    }
+
+    public void Drop()
+    {
+        recording?.Dispose();
+        recording = null;
+    }
+
+    public void Tick(DateTime now)
+    {
+        if (recording == null || now - lastScan < TimeSpan.FromSeconds(0.1)) return;
+        lastScan = now;
+        if (GameActions.Player is not { } player) return;
+        var sec = (now - start).TotalSeconds;
+
+        if (inCombat != GameActions.InCombat) recording.Combat(sec, inCombat = GameActions.InCombat);
+        Follow(sec, us, player);
+        Statuses(sec, player);
+
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (Vector3.Distance(n.Position, player.Position) > Range) continue;
+            if (!actors.TryGetValue(n.GameObjectId, out var seen))
+            {
+                if (n.IsDead || actors.Count >= MaxActors) continue;
+                actors[n.GameObjectId] = seen = new Seen { Index = actors.Count + 1 };
+                recording.Actor(sec, seen.Index, (byte)n.BattleNpcKind, n.NameId, n.BaseId, n.MaxHp, n.HitboxRadius);
+            }
+            Follow(sec, seen, n);
+            var onUs = !n.IsDead && GameActions.IsEnemy(n) && n.TargetObjectId == player.GameObjectId;
+            if (onUs != seen.OnUs) recording.OnUs(sec, seen.Index, seen.OnUs = onUs);
+        }
+    }
+
+    /// <summary>The floor is over: the recording, for <see cref="FightRecording.Finish"/> off the game's thread, and its length.</summary>
+    public (FightRecording Recording, double Seconds)? Finish()
+    {
+        if (recording is not { } done) return null;
+        recording = null;
+        return (done, (DateTime.UtcNow - start).TotalSeconds);
+    }
+
+    private void Follow(double sec, Seen seen, IBattleChara c)
+    {
+        if (sec - seen.MovedAt >= MoveEvery && (seen.MovedAt < 0 || Vector3.Distance(seen.At, c.Position) >= MoveStep))
+        {
+            seen.MovedAt = sec;
+            seen.At = c.Position;
+            recording!.Move(sec, seen.Index, c.Position.X, c.Position.Z, c.Rotation);
+        }
+
+        // Ours at every change, to tell hits apart; a monster's falls all the time while we fight it.
+        var hp = FightRecording.Share(c.CurrentHp, c.MaxHp);
+        if (hp != seen.Hp && (seen.Index == 0 || hp == 0 || sec - seen.HpAt >= MoveEvery))
+        {
+            seen.Hp = hp;
+            seen.HpAt = sec;
+            recording!.Hp(sec, seen.Index, hp);
+        }
+
+        var action = c.IsCasting ? c.CastActionId : 0;
+        // The same action again, started over between two looks.
+        var again = action != 0 && action == seen.Cast && c.CurrentCastTime < seen.CastElapsed;
+        if (action != seen.Cast || again)
+        {
+            if (seen.Cast != 0) recording!.CastEnd(sec, seen.Index);
+            if (action != 0)
+            {
+                var cast = ((BattleChara*)c.Address)->GetCastInfo();
+                var at = cast != null ? (Vector3)cast->TargetLocation : c.Position;
+                recording!.CastStart(sec, seen.Index, action, c.TotalCastTime, c.Rotation, at.X, at.Z);
+            }
+            seen.Cast = action;
+        }
+        seen.CastElapsed = action != 0 ? c.CurrentCastTime : 0f;
+
+        if (c.IsDead && !seen.Dead) recording!.Dead(sec, seen.Index);
+        seen.Dead = c.IsDead;
+    }
+
+    private void Statuses(double sec, IBattleChara player)
+    {
+        var now = new Dictionary<uint, float>();
+        foreach (var s in player.StatusList)
+            if (s.StatusId != 0) now[s.StatusId] = s.RemainingTime;
+        foreach (var (id, left) in now)
+            if (!statuses.TryGetValue(id, out var before) || left > before + 1f) recording!.StatusOn(sec, id, left);
+        foreach (var id in statuses.Keys.Where(k => !now.ContainsKey(k))) recording!.StatusOff(sec, id);
+        statuses.Clear();
+        foreach (var (id, left) in now) statuses[id] = left;
+    }
+}

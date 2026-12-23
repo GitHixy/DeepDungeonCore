@@ -135,6 +135,7 @@ public sealed unsafe partial class Runner
         UseOvercapPomander(now);
         LeaveTransformationWhenLow(now);
         MeasureHits(now);
+        fightRecorder.Tick(now);
         SneakPastSoundAggro(now);
         if (GameActions.InCombat && !Snap.IsBossFloor) BraceForLearnedHits(now);
         InstantPotion(now);
@@ -305,6 +306,8 @@ public sealed unsafe partial class Runner
             EmergencyHp = Math.Round(Brain.Tuning(Snap.Bracket).EmergencyHp, 3),
         };
         mapRecorder.Begin();
+        if (SharesFights) fightRecorder.Begin(now);
+        else fightRecorder.Drop();
         EndSeek();
         // ApplyPlan above ran before the record existed: mark packed floors here, or they aren't counted and the
         // next set never opens to packs.
@@ -1344,6 +1347,7 @@ public sealed unsafe partial class Runner
         record.Engaged = engaged.Keys.ToList();
         record.Map = mapRecorder.Finish();
         Telemetry.Add(record);
+        if (fightRecorder.Finish() is { } fights) Fights.Keep(fights.Recording, fights.Seconds, record);
         if (record.Died || record.TimedOut || Dungeon.Current.IsBossFloor(record.Floor)) Community.SendSoon();
         Brain.Learn(record, engaged);
         lastFloorRough = died || record.MinHp < 0.5;
