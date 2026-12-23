@@ -123,11 +123,21 @@ public sealed unsafe partial class Runner
         var areas = OtherAreas(boss).ConvertAll(a => a.Zone);
         bool Good(Vector3 spot) => DodgeSpot.LandsWell(spot, boss.Position, push.Yalms, push.Arena, hazards) && areas.All(z => z.Safe(spot));
 
-        var spot = pushSpot is { } kept && Good(kept) ? kept
-            : DodgeSpot.Nearest(at, left * 6f, s => Good(s) && hazards.All(h => DodgeSpot.SegmentDistance(h.Center, at, s) >= Math.Min(h.Radius, GameActions.FlatDistance(h.Center, at))));
-        if (spot is not { } goal) return;
-        if (pushSpot == null) Note($"Floor {floor}: {ActionName(boss.CastActionId)} is about to throw us, waiting for it near the middle.");
-        if (goal != at && (goal != pushSpot || (!Navmesh.Busy && GameActions.FlatDistance(at, goal) > 0.5f))) BossMoveTo(goal, left);
+        if (pushSpot is not { } goal || !Good(goal) || (!Navmesh.Busy && GameActions.FlatDistance(at, goal) > 0.7f))
+        {
+            // None in time: short of the edge at least, whose Windburn lasts longer than a puddle's.
+            var way = DodgeSpot.WayTo(at, boss.Position, 5f, left * 6f, Good, hazards)
+                      ?? (DodgeSpot.Nearest(at, left * 6f, s => DodgeSpot.LandsWell(s, boss.Position, push.Yalms, push.Arena, []) && areas.All(z => z.Safe(s)))
+                          is { } inside ? [inside] : null);
+            if (way == null) return;
+            goal = way[^1];
+            if (pushSpot == null) Note($"Floor {floor}: {ActionName(boss.CastActionId)} is about to throw us, waiting for it near the middle.");
+            if (goal != at)
+            {
+                ownBossMoveUntil = now + TimeSpan.FromSeconds(left);
+                Navmesh.Follow(way);
+            }
+        }
         pushSpot = goal;
         pushUntil = now + TimeSpan.FromSeconds(left + 1);
         Vbm.Set("AIConfig", "ForbidMovement", "true");

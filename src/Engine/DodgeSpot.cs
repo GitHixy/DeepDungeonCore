@@ -116,6 +116,35 @@ public static class DodgeSpot
     }
 
     /// <summary>
+    /// The walk, within <paramref name="reach"/> yalms, to the nearest good spot through no hazard: straight, or with one
+    /// turn to a spot up to <paramref name="around"/> yalms from the middle. One we already stand in doesn't stop us leaving
+    /// it. Null when there's none.
+    /// </summary>
+    public static List<Vector3>? WayTo(Vector3 from, Vector3 middle, float around, float reach, Func<Vector3, bool> good, IReadOnlyCollection<Zone> hazards)
+    {
+        bool Clean(Vector3 a, Vector3 b) => hazards.All(h => SegmentDistance(h.Center, a, b) >= Math.Min(h.Radius, Flat(h.Center, a)) - 0.01f);
+        if (Nearest(from, reach, s => good(s) && Clean(from, s)) is { } straight) return [straight];
+        var goals = new List<Vector3>();
+        Nearest(middle with { Y = from.Y }, around, s => { if (good(s)) goals.Add(s); return false; });
+        List<Vector3>? best = null;
+        var shortest = reach;
+        Nearest(from, reach, turn =>
+        {
+            var first = Flat(from, turn);
+            if (first >= shortest || !Clean(from, turn)) return false;
+            foreach (var goal in goals)
+            {
+                var length = first + Flat(turn, goal);
+                if (length >= shortest || !Clean(turn, goal)) continue;
+                shortest = length;
+                best = [turn, goal];
+            }
+            return false;
+        });
+        return best;
+    }
+
+    /// <summary>
     /// Thrown from here straight away from the middle, we stay half a yalm inside the arena and pass through no hazard.
     /// A yalm from the middle at least: on top of it the direction is anyone's guess.
     /// </summary>
