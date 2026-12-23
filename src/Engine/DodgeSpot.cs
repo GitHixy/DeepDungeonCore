@@ -27,6 +27,31 @@ public static class DodgeSpot
         return null;
     }
 
+    /// <summary>A round area of a cast: stay out of it (a blast) or in it (the safe middle of a donut).</summary>
+    public readonly record struct Zone(Vector3 Center, float Radius, bool StayIn)
+    {
+        public bool Safe(Vector3 p) => StayIn ? Flat(Center, p) <= Radius : Flat(Center, p) >= Radius;
+    }
+
+    /// <summary>
+    /// The nearest spot that is safe from every one of several casts at once, reachable in a straight walk past no trap:
+    /// where we stand if that's safe already. Null when no spot is.
+    /// </summary>
+    public static Vector3? Among(Vector3 from, IReadOnlyCollection<Zone> zones,
+        IReadOnlyCollection<Vector3> traps, float clearance, Func<Vector3, bool> walkable)
+    {
+        bool Safe(Vector3 p) => zones.All(z => z.Safe(p));
+        if (Safe(from)) return from;
+        for (var r = 1f; r <= 24f; r += 1f)
+            for (var i = 0; i < 36; i++)
+            {
+                var (sin, cos) = MathF.SinCos(i * MathF.PI / 18f);
+                var spot = from + new Vector3(sin, 0, cos) * r;
+                if (Safe(spot) && !Crosses(from, spot, traps, clearance) && walkable(spot)) return spot;
+            }
+        return null;
+    }
+
     /// <summary>The walk comes too close to a trap. One we already stand next to only counts if the walk gets closer to it.</summary>
     public static bool Crosses(Vector3 from, Vector3 to, IEnumerable<Vector3> traps, float clearance)
         => traps.Any(t => SegmentDistance(t, from, to) is var d && d < clearance && d < Flat(t, from) - 0.1f);

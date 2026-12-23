@@ -33,15 +33,18 @@ public sealed unsafe partial class Runner
 
         IBattleNpc? caster = null;
         Learning.BeastAbility? move = null;
+        List<DodgeSpot.Zone> zones = [];
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
             if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             // One to hide from reaches across the room.
             if (Vector3.Distance(n.Position, player.Position) > n.HitboxRadius + (a.HideFrom ? 40f : 15f)) continue;
+            if (a.GetOut && !a.HideFrom) zones.Add(new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
+            else if (a.GetIn) zones.Add(new(n.Position, DonutMiddle - 1f, StayIn: true));
+            if (caster != null) continue;
             caster = n;
             move = a;
-            break;
         }
         if (caster == null || move == null) { EndDodge(); return; }
 
@@ -51,7 +54,14 @@ public sealed unsafe partial class Runner
         var dir = len > 0.5f ? to / len : new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
         Vector3 goal;
         string how;
-        if (move.HideFrom)
+        // Two at once (a pair of chimeras: one to get away from, one to stay close to): a spot safe from both, not from
+        // the first one found. When there's none, that first one as usual.
+        if (zones.Count >= 2 && (move.GetOut || move.GetIn) && !move.HideFrom && SafeFromAll() is { } both)
+        {
+            goal = both;
+            how = $"with {zones.Count - 1} more at the same time, {(goal == player.Position ? "safe from all where we are" : "to a spot safe from all")}";
+        }
+        else if (move.HideFrom)
         {
             // Out of its sight already (a wall between us): stay there until the cast is over.
             if (Hidden(caster.Position, player.Position))
@@ -98,6 +108,7 @@ public sealed unsafe partial class Runner
         {
             // Radius unknown: "huge" ones get more room.
             var safe = caster.HitboxRadius + (move.DrawsIn ? 6f : HugeGetOut(caster, move) ? 13f : 9f);
+            if (!move.DrawsIn) safe = Math.Max(safe, BlastRadius(caster, 0f) + 1f);
             if (len >= safe) { HoldStill(); return; }
             if (PastTraps(dir, safe + 1f) is { } clear) goal = clear;
             else
@@ -132,11 +143,17 @@ public sealed unsafe partial class Runner
         // or the walk stopped.
         if (fresh) dodgeRetries = 0;
         else if (!Navmesh.Busy && Vector3.Distance(goal, dodgeGoal) <= 2.5f && Vector3.Distance(player.Position, goal) > 2f) dodgeRetries++;
+        if (goal == player.Position) { dodgeGoal = goal; HoldStill(); return; }
         if (fresh || !Navmesh.Busy || Vector3.Distance(goal, dodgeGoal) > 2.5f)
         {
             dodgeGoal = goal;
             BossMoveTo(goal, 2f);
         }
+
+        // The spot we're already walking to stays the goal while it's still safe from all of them.
+        Vector3? SafeFromAll()
+            => dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal)) ? dodgeGoal
+                : DodgeSpot.Among(player.Position, zones, TrapsMatter ? TrapSpots() : [], TrapClearance, spot => Walls.Clear(player.Position, spot));
 
         void HoldStill()
         {
@@ -164,6 +181,21 @@ public sealed unsafe partial class Runner
     private static bool StayedForDrawIn(IBattleNpc caster, BeastAbility move, Vector3 at)
         => move.DrawsIn && caster.TotalCastTime - caster.CurrentCastTime < 1.2f
            && GameActions.FlatDistance(caster.Position, at) < caster.HitboxRadius + 5f;
+
+    /// <summary>The Dragon's Voice and its like leave 8 y around the caster safe.</summary>
+    private const float DonutMiddle = 8f;
+
+    /// <summary>
+    /// How far from the caster a blast around it reaches, from the game's own data; <paramref name="unknown"/> past the
+    /// hitbox when that doesn't say (a cast whose damage comes from another action) or it covers the room.
+    /// </summary>
+    private static float BlastRadius(IBattleNpc caster, float unknown)
+    {
+        var action = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(caster.CastActionId);
+        return action is { CastType: 2 or 5, EffectRange: >= 3 and <= 25 } a
+            ? a.EffectRange + (a.CastType == 5 ? caster.HitboxRadius : 0f)
+            : unknown > 0 ? caster.HitboxRadius + unknown : 0f;
+    }
 
     private Vector3? hideGoal;
     /// <summary>The open-room goal taken after the hide spot proved unreachable, kept for the rest of the cast.</summary>
