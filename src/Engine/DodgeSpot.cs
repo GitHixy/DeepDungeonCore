@@ -196,6 +196,13 @@ public static class DodgeSpot
         return heading;
     }
 
+    /// <summary>Where a straight walk has got to after <paramref name="yalms"/>: on the way, or there.</summary>
+    public static Vector3 Along(Vector3 from, Vector3 to, float yalms)
+    {
+        var length = Vector3.Distance(from, to);
+        return length <= yalms ? to : from + (to - from) * (Math.Max(0f, yalms) / length);
+    }
+
     /// <summary>The walk comes too close to a trap. One we already stand next to only counts if the walk gets closer to it.</summary>
     public static bool Crosses(Vector3 from, Vector3 to, IEnumerable<Vector3> traps, float clearance)
         => traps.Any(t => SegmentDistance(t, from, to) is var d && d < clearance && d < Flat(t, from) - 0.1f);

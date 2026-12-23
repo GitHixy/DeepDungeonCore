@@ -229,13 +229,19 @@ public sealed unsafe partial class Runner
 
         // The nearest spot out of the circle in any direction, past the caster if a wall is behind us. The one we're
         // walking to stays the goal while it holds: a new one each tick slid us along the wall inside the circle.
+        // Out of the other monsters' areas too when there's such a spot.
         Vector3? WayOut(float radius, IReadOnlyCollection<Vector3> traps)
         {
             DodgeSpot.Zone zone = new(caster.Position, radius, StayIn: false);
+            var others = OtherAreas(caster).ConvertAll(a => a.Zone);
+            var held = dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy;
+            if (others.Count > 0 && !(held && others.All(o => o.Safe(dodgeGoal))) && Out([zone, .. others]) is { } clear) return clear;
             if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && !Blocked(dodgeGoal)
                 && GameActions.FlatDistance(dodgeGoal, caster.Position) >= radius - 0.5f
                 && !DodgeSpot.Crosses(player.Position, dodgeGoal, traps, TrapClearance)) return dodgeGoal;
-            return DodgeSpot.Among(player.Position, [zone], traps, TrapClearance,
+            return Out([zone]);
+
+            Vector3? Out(List<DodgeSpot.Zone> areas) => DodgeSpot.Among(player.Position, areas, traps, TrapClearance,
                 spot => !Blocked(spot) && !IntoBump(player.Position, spot) && Walls.Clear(player.Position, spot, 1f) && Navmesh.OnMesh(spot));
 
             bool Blocked(Vector3 spot) => blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f);
@@ -344,7 +350,8 @@ public sealed unsafe partial class Runner
             var stalled = DodgeStalled(at, now);
             var circle = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId != dodged.GameObjectId
                 && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && AreaCovers(n, at)
-                && (!Navmesh.Busy || stalled || AreaCovers(n, dodgeGoal)));
+                // Still in it when it lands counts too: the way out of a blast ran along a line that kills (Death's Door).
+                && (!Navmesh.Busy || stalled || AreaCovers(n, dodgeGoal) || AreaCovers(n, DodgeSpot.Along(at, dodgeGoal, CastLeft(n) * RunSpeed))));
             if (circle != null)
             {
                 if (dodgeYielded && (yieldExit == null || (Navmesh.Busy && !stalled && !AreaCovers(circle, yieldExit.Value)))) return true;
