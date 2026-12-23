@@ -25,7 +25,10 @@ public sealed class FloorRecord
     public float MinHp { get; set; } = 1f;
     public bool Died { get; set; }
     public int Kills { get; set; }
+    /// <summary>The lower of the two below.</summary>
     public int Aetherpool { get; set; }
+    public int AetherpoolArm { get; set; }
+    public int AetherpoolArmor { get; set; }
     public int StuckEvents { get; set; }
     public List<string> Pomanders { get; set; } = [];
     public List<uint> Engaged { get; set; } = [];

@@ -293,6 +293,8 @@ public sealed unsafe partial class Runner
             Floor = newFloor,
             Arm = arm.Id,
             Aetherpool = Campaign.Aetherpool(Config),
+            AetherpoolArm = Config.AetherpoolArm,
+            AetherpoolArmor = Config.AetherpoolArmor,
             PackPull = TankPackPull,
             EmergencyHp = Math.Round(Brain.Tuning(Snap.Bracket).EmergencyHp, 3),
         };
