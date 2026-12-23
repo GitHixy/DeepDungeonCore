@@ -319,7 +319,8 @@ public sealed unsafe partial class Runner
     /// <summary>A dodge walk under way that hasn't moved us for a while: something solid is in the way.</summary>
     private bool DodgeStalled(Vector3 at, DateTime now)
     {
-        if (GameActions.FlatDistance(at, dodgeMovedFrom) > 0.4f || !Navmesh.Busy || GameActions.Incapacitated)
+        // Following, not Busy: standing still while vnavmesh is planning says nothing about walls.
+        if (GameActions.FlatDistance(at, dodgeMovedFrom) > 0.4f || !Navmesh.Following || GameActions.Incapacitated)
         {
             dodgeMovedFrom = at;
             dodgeMovedAt = now;
@@ -491,14 +492,17 @@ public sealed unsafe partial class Runner
     {
         var spots = HideSpots(caster.Position, from);
         spots.AddRange(FarSpots(caster.Position, from, HideRadius(caster.CastActionId) + 1.5f));
+        // Off at once towards one with a clear way to it, if there is one. Asked for before the walks to compare:
+        // vnavmesh plans one at a time, and behind twenty others this one started most of a second late.
+        var traps = TrapsMatter ? TrapSpots() : [];
+        Vector3? first = spots.Count > 0
+            ? spots.OrderBy(s => IntoBump(from, s) || Walls.WalkBlocked(from, s)).ThenBy(s => DodgeSpot.Crosses(from, s, traps, TrapClearance)).First()
+            : null;
+        if (first is { } go) BossMoveTo(go, 2f);
         hideWalksFrom = from;
         hideWalks = [.. spots.Select(s => (Spot: s, Path: Navmesh.Pathfind(from, s))).Where(w => w.Path != null).Select(w => (w.Spot, w.Path!))];
         hidePath = [];
-        // Off at once towards one with a clear way to it, if there is one.
-        var traps = TrapsMatter ? TrapSpots() : [];
-        return spots.Count > 0
-            ? spots.OrderBy(s => IntoBump(from, s) || Walls.WalkBlocked(from, s)).ThenBy(s => DodgeSpot.Crosses(from, s, traps, TrapClearance)).First()
-            : null;
+        return first;
     }
 
     /// <summary>Once, when vnavmesh has answered for every spot: the one with the shortest walk that no wall stops.</summary>
