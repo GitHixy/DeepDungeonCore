@@ -10,7 +10,8 @@ namespace AutoPalace.Engine;
 /// <summary>
 /// Gazes (Stone Gaze, Mysterious Light and the like) petrify whoever faces the caster when the
 /// cast ends. VBM's AI keeps facing its target to attack, so it fights on for most of the cast, then it's held
-/// and we take a step straight away from the caster: walking turns the character's back to it.
+/// and we take a step straight away from the caster: walking turns the character's back to it. A gaze known to be a cone
+/// is left by its side instead, and ignored from outside it.
 /// </summary>
 public sealed unsafe partial class Runner
 {
@@ -44,6 +45,43 @@ public sealed unsafe partial class Runner
     private DateTime lookAwayUntil = DateTime.MinValue;
     private ulong gazeCaster;
 
+    /// <summary>Where we're walking to get out of a gaze that only reaches what's in front of its caster.</summary>
+    private Vector3? coneExit;
+    private DateTime coneNotedUntil = DateTime.MinValue;
+
+    /// <summary>
+    /// Angles of the gazes that are a cone with no marker on the ground to read it from. Cursed Gaze (Orthonaga): 26 of
+    /// them in replays hit up to 42 degrees off its front and never from 70 on, whichever way we faced.
+    /// </summary>
+    private static readonly Dictionary<uint, int> GazeFans = new() { [32448] = 120 };
+
+    /// <summary>The cone a gaze reaches. Null when it's all around, or its angle isn't known.</summary>
+    private static DodgeSpot.Zone? GazeCone(IBattleNpc n)
+    {
+        if (ConeNotGaze(n.CastActionId)
+            || Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is not { CastType: 3 or 13, EffectRange: > 0 } a) return null;
+        var degrees = DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText())
+                      ?? (GazeFans.TryGetValue(n.CastActionId, out var measured) ? measured : null);
+        return degrees is { } d
+            ? DodgeSpot.Zone.Cone(n.Position, n.Rotation, a.EffectRange + (a.CastType == 3 ? n.HitboxRadius : 0f), d, 0.5f) : null;
+    }
+
+    /// <summary>
+    /// The nearest way out of the cone we can walk before the cast ends, clear of walls, traps and the others' areas: still
+    /// in melee range if there's one.
+    /// </summary>
+    private Vector3? OutOfCone(IBattleNpc caster, DodgeSpot.Zone cone, Vector3 at, double left)
+    {
+        var steps = (float)(left - 0.5) * 6f;
+        if (steps < 1f) return null;
+        List<DodgeSpot.Zone> zones = [cone, .. OtherAreas(caster).Select(c => c.Zone)];
+        var traps = TrapsMatter ? TrapSpots() : [];
+        Vector3? Within(float reach) => DodgeSpot.Among(at, zones, traps, TrapClearance,
+            spot => GameActions.FlatDistance(at, spot) <= steps && GameActions.FlatDistance(caster.Position, spot) <= reach
+                    && StraightLineClear(at, spot) && Walls.Clear(at, spot) && Navmesh.OnMesh(spot));
+        return Within(caster.HitboxRadius + 2.5f) ?? Within(float.MaxValue);
+    }
+
     private static bool IsGaze(uint actionId)
     {
         if (actionId == 0) return false;
@@ -72,18 +110,40 @@ public sealed unsafe partial class Runner
         var caster = Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting
                         && (bossFloor ? IsBossGazeWeHandle(n.CastActionId) : IsGaze(n.CastActionId) || IsBossGazeWeHandle(n.CastActionId))
-                        && Vector3.Distance(n.Position, player.Position) < 30f)
+                        && Vector3.Distance(n.Position, player.Position) < 30f
+                        && GazeCone(n)?.Safe(player.Position) != true)
             .OrderBy(n => n.TotalCastTime - n.CurrentCastTime)
             .FirstOrDefault();
 
         if (caster == null)
         {
-            // A moment after the cast ends, give the fight back to VBM.
-            if (lookingAway && now >= lookAwayUntil) EndLookAway();
+            // Out of the cone, or a moment after the cast ends: give the fight back to VBM.
+            if (lookingAway && (coneExit != null || now >= lookAwayUntil)) EndLookAway();
             return;
         }
 
         var left = Math.Max(0, caster.TotalCastTime - caster.CurrentCastTime);
+        // One that only reaches its front: out of there from the start of the cast, then back to the fight facing it.
+        var known = lookingAway && gazeCaster == caster.GameObjectId;
+        if (coneExit is { } going && known)
+        {
+            if (left > 0.4 && Navmesh.Busy && OtherAreas(caster).All(c => c.Zone.Safe(going))) return;
+            EndLookAway();
+            known = false;
+        }
+        if (!known && GazeCone(caster) is { } cone && OutOfCone(caster, cone, player.Position, left) is { } side)
+        {
+            if (now >= coneNotedUntil)
+                Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()} only reaches its front, out of it ({left:F1}s).");
+            lookingAway = true;
+            gazeCaster = caster.GameObjectId;
+            areaExit = null;
+            coneExit = side;
+            lookAwayUntil = coneNotedUntil = now + TimeSpan.FromSeconds(left + 0.6);
+            Halt("gaze", true);
+            Navmesh.MoveTo(side);
+            return;
+        }
         // Still time to fight. Not for a cone: getting behind the caster is a longer walk.
         if (left > TurnAwayAt && !ConeNotGaze(caster.CastActionId))
         {
@@ -91,7 +151,7 @@ public sealed unsafe partial class Runner
             return;
         }
         lookAwayUntil = now + TimeSpan.FromSeconds(left + 0.6);
-        if (lookingAway && gazeCaster == caster.GameObjectId)
+        if (known)
         {
             LeaveAreas(caster, player.Position);
             return;
@@ -216,6 +276,7 @@ public sealed unsafe partial class Runner
         if (!lookingAway) return;
         lookingAway = false;
         gazeCaster = 0;
+        coneExit = null;
         if (Navmesh.Busy) Navmesh.Stop();
         Halt("gaze", false);
     }
