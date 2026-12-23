@@ -274,20 +274,23 @@ public sealed class StatusOverlay
         var good = pace.Floors > 0 && pace.Stuck == 0 && pace.AvgSeconds < 120;
         var instant = Dungeon.Current.InstantPotionItem;
         var tiles = new List<Action<float>>();
+        // The bar under a potion's name fills up while it recharges, and goes away once it's ready.
+        var regenBar = AutoPalace.Game.GameActions.ItemRecastDone(Dungeon.Current.PotionItem);
+        var regenWait = RechargeTip(Dungeon.Current.PotionItem);
         if (Dungeon.Current.PotionsDrop)
             tiles.Add(w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag} in bag", t.Active ? $"+{t.PotionsFound} / -{t.PotionsUsed} ({(net >= 0 ? "+" : "")}{net})" : "potions",
-                !t.Active || net >= 0 ? Theme.Good : Theme.Warn, w,
-                tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag."));
+                !t.Active || net >= 0 ? Theme.Good : Theme.Warn, w, meter: regenBar, meterColor: Theme.Warn,
+                tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag.{regenWait}"));
         else
-            tiles.Add(w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag}", "regen", bag >= cfg.MinSustainingPotions ? Theme.Good : Theme.Warn, w,
+            tiles.Add(w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag}", "regen", bag >= cfg.MinSustainingPotions ? Theme.Good : Theme.Warn, w, meter: regenBar, meterColor: Theme.Warn,
                 tip: $"{Dungeon.Current.PotionName}s in the bag, a regen. None are found down here, they're bought outside."
-                     + (t.Active ? $" {t.PotionsUsed} drunk this attempt." : "")));
+                     + (t.Active ? $" {t.PotionsUsed} drunk this attempt." : "") + regenWait));
         if (instant != 0)
         {
             var count = AutoPalace.Game.GameActions.ItemCount(instant);
             tiles.Add(w => Theme.Tile(FontAwesomeIcon.Bolt, $"{count}", Dungeon.Current.InstantPotionName.Split('-')[0].ToLowerInvariant(),
-                count > 0 ? Theme.Crystal : Theme.TextMuted, w,
-                tip: $"{Dungeon.Current.InstantPotionName}s in the bag, found in coffers. They heal at once: drunk under half HP, sooner the more there are."));
+                count > 0 ? Theme.Crystal : Theme.TextMuted, w, meter: AutoPalace.Game.GameActions.ItemRecastDone(instant), meterColor: Theme.Warn,
+                tip: $"{Dungeon.Current.InstantPotionName}s in the bag, found in coffers. They heal at once: drunk under half HP, sooner the more there are.{RechargeTip(instant)}"));
         }
         tiles.AddRange([
             w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", instant != 0 ? "hoard" : "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
@@ -301,6 +304,13 @@ public sealed class StatusOverlay
         ]);
         // Two short numbers for the potions leave the room to the others.
         TileRow([.. tiles], instant != 0 ? [2, 2, 2.6f, 3.4f] : null);
+    }
+
+    /// <summary>" Ready again in 23 s." while a potion recharges, for its tile's tooltip.</summary>
+    private static string RechargeTip(uint item)
+    {
+        var left = AutoPalace.Game.GameActions.ItemRecastLeft(item);
+        return left > 0f ? $" Ready again in {Math.Ceiling(left):0} s." : "";
     }
 
     /// <summary>Tiles side by side, sharing the width equally.</summary>

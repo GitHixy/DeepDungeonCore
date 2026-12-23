@@ -1115,7 +1115,7 @@ public static class Theme
     /// lines tall, so a row of three stays short.
     /// </summary>
     public static void Tile(FontAwesomeIcon icon, string value, string caption, Vector4 accent, float width,
-                            float? meter = null, Vector4? valueColor = null, string? tip = null)
+                            float? meter = null, Vector4? valueColor = null, string? tip = null, Vector4? meterColor = null)
     {
         var dl = ImGui.GetWindowDrawList();
         var p = ImGui.GetCursorScreenPos();
@@ -1148,7 +1148,7 @@ public static class Theme
         {
             var y = max.Y - 3f;
             dl.AddRectFilled(new Vector2(x, y), new Vector2(max.X - 6, y + 2f), U32(Ink, 0.8f), 1f);
-            dl.AddRectFilled(new Vector2(x, y), new Vector2(x + (max.X - 6 - x) * Math.Clamp(m, 0f, 1f), y + 2f), U32(accent, 0.9f), 1f);
+            dl.AddRectFilled(new Vector2(x, y), new Vector2(x + (max.X - 6 - x) * Math.Clamp(m, 0f, 1f), y + 2f), U32(meterColor ?? accent, 0.9f), 1f);
         }
 
         ImGui.Dummy(new Vector2(width, h));

@@ -62,6 +62,7 @@ public sealed partial class Runner : IDisposable
     /// <summary>The title attempt's state, for the overlay.</summary>
     public TitleRunState TitleState => Config.TitleRun;
     public CommunityReporter Community { get; }
+    private readonly RunPresence presence;
 
     private DateTime lastTick = DateTime.MinValue;
     private DateTime nextAction = DateTime.MinValue;
@@ -83,6 +84,7 @@ public sealed partial class Runner : IDisposable
             plugin.ConfigService.Save();
         }
         Community = new CommunityReporter(dir, Config.InstallId, () => Config.ShareAnonymousStats);
+        presence = new RunPresence(Config.InstallId, () => Running && Config.ShareAnonymousStats);
         Deps = new Dependencies(Vbm, Navmesh, Knightshopper);
         HookPomanderFeedback();
     }
@@ -90,6 +92,7 @@ public sealed partial class Runner : IDisposable
     public void Dispose()
     {
         UnhookPomanderFeedback();
+        presence.Dispose();
         Community.Dispose();
         CommunityKnowledge.Stop();
         // Reloaded on the Cairn (a dev update lands while we wait there): the floor is done, keep its record and map

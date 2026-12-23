@@ -413,6 +413,17 @@ public static unsafe class GameActions
         return Math.Max(0f, detail->Total - detail->Elapsed);
     }
 
+    /// <summary>How far an item's recast has come, 0 to 1 (null when ready).</summary>
+    public static float? ItemRecastDone(uint itemId)
+    {
+        var am = ActionManager.Instance();
+        if (am == null) return null;
+        var hq = InventoryManager.Instance()->GetInventoryItemCount(itemId, true) > 0;
+        var group = am->GetRecastGroup((int)ActionType.Item, hq ? itemId + 1_000_000 : itemId);
+        var detail = group >= 0 ? am->GetRecastGroupDetail(group) : null;
+        return detail == null || !detail->IsActive || detail->Total <= 0f ? null : Math.Clamp(detail->Elapsed / detail->Total, 0f, 1f);
+    }
+
     /// <summary>
     /// The item's recast started in the last second: the game took it. Used during an animation lock, it's queued, the call
     /// answers false and the status reads 582 right after: without this check, most potions drunk were logged as refused.
