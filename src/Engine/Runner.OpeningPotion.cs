@@ -50,7 +50,7 @@ public sealed partial class Runner
         // fight, with nothing to drink when HP really went.
         if (Snap.IsBossFloor && bossEngaged)
         {
-            if (!PotionRegenOn && GameActions.HpRatio < PotionLine(0.8f, 0.6f) && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
+            if (!PotionRegenOn && GameActions.HpRatio < PotionLine(0.8f, 0.55f) && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
                 TryPotion(now, "boss fight, regen worn off");
             return;
         }
@@ -63,8 +63,10 @@ public sealed partial class Runner
 
         // Three or more on us: like a boss, the regen kept running for as long as the pack lasts.
         // Two: the same once they've taken a tenth off us (floors 40-49: 45 found, 4 drunk; plenty).
-        if ((onUs.Count >= 3 && GameActions.HpRatio < PotionLine(1.01f, 0.7f))
-            || (onUs.Count == 2 && GameActions.HpRatio < PotionLine(0.9f, 0.55f)))
+        // Scarce: half HP with a pack, 45% with two (at 70% a Warrior's own heals cover it: 17 drunk in an hour,
+        // three on floor 2, emptied a 20-stack before floor 30).
+        if ((onUs.Count >= 3 && GameActions.HpRatio < PotionLine(1.01f, 0.5f))
+            || (onUs.Count == 2 && GameActions.HpRatio < PotionLine(0.9f, 0.45f)))
         {
             if (!PotionRegenOn && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
                 TryPotion(now, $"{onUs.Count} enemies on us, regen worn off");
@@ -72,7 +74,7 @@ public sealed partial class Runner
         }
 
         // Opening on a dangerous one at full HP: only where potions are plentiful; scarce, once it has hurt.
-        if (GameActions.HpRatio >= PotionLine(1.01f, 0.7f)) return;
+        if (GameActions.HpRatio >= PotionLine(1.01f, 0.5f)) return;
         var dangerous = onUs.FirstOrDefault(n => !openedWithPotion.Contains(n.GameObjectId)
                                                  && (Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor)));
         if (dangerous == null) return;
