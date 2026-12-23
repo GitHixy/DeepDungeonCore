@@ -54,6 +54,8 @@ public sealed unsafe partial class Runner
     /// <summary>Out of combat, before the Cairn: true while busy with the hoard.</summary>
     private bool UpdateHoard(DateTime now)
     {
+        // Dug up in passing, during a fight or transformed: its spot can stay in the object table.
+        if (hoardDugAt >= floorStart) hoardDone = true;
         // Only once a Pomander of Intuition went through: the hoard object can be in the table
         // before that, and wandering the floor for it unrevealed isn't worth it.
         // Behind schedule the set comes first: a late dig can run the set's clock out.
