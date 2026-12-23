@@ -68,18 +68,6 @@ public sealed unsafe partial class Runner
         }
         else if (move.HideFrom)
         {
-            // Out of its sight already (a wall between us) or out of its range: stay there until the cast is over.
-            if (OutOfItsWay(caster.Position, player.Position, caster.CastActionId))
-            {
-                if (hiddenNoted != caster.GameObjectId)
-                {
-                    hiddenNoted = caster.GameObjectId;
-                    Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, a wall already between us: staying.");
-                }
-                if (!DeeperIntoCover()) HoldStill();
-                HoldFor(caster, player.Position, now);
-                return;
-            }
             TakeCover(caster, player.Position, now);
             return;
         }
@@ -156,13 +144,6 @@ public sealed unsafe partial class Runner
             dodgeGoal = goal;
             BossMoveTo(goal, 2f);
         }
-
-        // Cover starts at the corner, where a step of the caster takes it away: the walk goes on to the spot behind it,
-        // unless that leaves the cover again or something solid is in the way.
-        bool DeeperIntoCover()
-            => dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && hideGoal is { } spot && dodgeGoal == spot
-               && Hidden(caster.Position, spot) && Hidden(caster.Position, (player.Position + spot) / 2)
-               && !DodgeStalled(player.Position, now);
 
         // The only walk crosses a trap a Sight has shown, a sure hit of up to 80% of max HP: a cast known to take less
         // than half is taken standing.

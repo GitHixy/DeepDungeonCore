@@ -39,18 +39,55 @@ public sealed unsafe partial class Runner
     /// </summary>
     private void TakeCover(IBattleNpc caster, Vector3 at, DateTime now)
     {
+        var safe = OutOfItsWay(caster.Position, at, caster.CastActionId);
+        // Cover starts at the corner, where a step aside gives it away: on to the spot chosen while there's time. It's
+        // judged again on the way, a monster still takes a step or two after its cast began.
+        if (coverCaster == caster.GameObjectId && hideGoal is { } chosen && Navmesh.Following && !DodgeStalled(at, now))
+        {
+            if (InCover(caster.Position, chosen, caster.CastActionId))
+            {
+                if (!safe || GameActions.FlatDistance(at, chosen) / RunSpeed < CastLeft(caster) - 0.5f) return;
+            }
+            else if (!safe && coverTries < CoverTries)
+            {
+                coverTries++;
+                hideGoal = null;
+                Plugin.Log.Debug("Cover: it moved, the spot is in its sight now");
+                Search();
+            }
+        }
+        if (safe)
+        {
+            if (hiddenNoted != caster.GameObjectId)
+            {
+                hiddenNoted = caster.GameObjectId;
+                Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {(coverCaster == caster.GameObjectId ? "in cover" : "a wall already between us")}: staying.");
+            }
+            HoldFor(caster, at, now);
+            if (Navmesh.Busy) Navmesh.Stop();
+            return;
+        }
+
         if (coverCaster != caster.GameObjectId)
         {
             HoldFor(caster, at, now);
             coverCaster = caster.GameObjectId;
             noCover = false;
             coverTries = 0;
+            hiddenNoted = 0;
             hideGoal = null;
             blockedHides.Clear();
             Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, looking for cover.");
             Search();
         }
-        if (noCover) return;
+        // Behind the edge of a wall with the cast about to land, or with nothing better: that may do, moving won't.
+        if ((noCover || CastLeft(caster) < 1.5f) && Hidden(caster.Position, at))
+        {
+            HoldFor(caster, at, now);
+            if (Navmesh.Busy) Navmesh.Stop();
+            return;
+        }
+        if (noCover) { EndCoverHold(); return; }
         if (hideGoal is { } goal)
         {
             var stalled = DodgeStalled(at, now);
@@ -93,6 +130,13 @@ public sealed unsafe partial class Runner
         void GiveUp()
         {
             Note($"Floor {floor}: no cover from {ActionName(caster.CastActionId)} in reach, staying in the fight.");
+            noCover = true;
+            if (!Hidden(caster.Position, at)) EndCoverHold();
+        }
+
+        void EndCoverHold()
+        {
+            if (!dodgeHeld) return;
             EndDodge();
             coverCaster = caster.GameObjectId;
             noCover = true;
@@ -101,20 +145,19 @@ public sealed unsafe partial class Runner
 
     private StepSearch NewCoverSearch(IBattleNpc caster, Vector3 at)
     {
-        var origin = caster.Position;
         var cast = caster.CastActionId;
         // A second to spare: the cast is checked when it ends, not when it lands.
         var left = Math.Max(0f, CastLeft(caster) - 1f);
         var reach = left * RunSpeed + (GameActions.SprintReady ? Math.Min(left, 10f) * RunSpeed * 0.3f : 0f);
-        return new(at, reach, StepsFrom(at, reach), spot => blockedHides.All(b => GameActions.FlatDistance(b, spot) >= 1.5f) && Covers(spot));
+        return new(at, reach, StepsFrom(at, reach), spot => blockedHides.All(b => GameActions.FlatDistance(b, spot) >= 1.5f) && InCover(caster.Position, spot, cast));
+    }
 
-        // A little past the corner, not on it: the cast's edge reaches round a wall's end.
-        bool Covers(Vector3 spot)
-        {
-            if (GameActions.FlatDistance(origin, spot) >= HideRadius(cast) + 2f) return true;
-            var away = new Vector3(spot.X - origin.X, 0, spot.Z - origin.Z);
-            return away.LengthSquared() > 1f && Covered(origin, spot) && Hidden(origin, spot + Vector3.Normalize(away) * 2f);
-        }
+    /// <summary>A spot to wait the cast out: out of its range, or a little past the corner of a wall, the cast's edge reaches round its end.</summary>
+    private static bool InCover(Vector3 caster, Vector3 spot, uint cast)
+    {
+        if (GameActions.FlatDistance(caster, spot) >= HideRadius(cast) + 2f) return true;
+        var away = new Vector3(spot.X - caster.X, 0, spot.Z - caster.Z);
+        return away.LengthSquared() > 1f && Covered(caster, spot) && Hidden(caster, spot + Vector3.Normalize(away) * 2f);
     }
 
     /// <summary>The steps of a <see cref="StepSearch"/> here: past no wall and nothing that stopped us, dearer by a possible trap or a sleeping monster.</summary>

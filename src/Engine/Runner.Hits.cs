@@ -117,7 +117,7 @@ public sealed unsafe partial class Runner
         recentCasts.RemoveAll(c => now - c.At > TimeSpan.FromSeconds(30));
     }
 
-    /// <summary>Learned hits from any enemy: top up before one that would leave us under 20%.</summary>
+    /// <summary>Learned hits from any enemy: top up before one that would leave us under 20%, if a potion can change that.</summary>
     private void BraceForLearnedHits(DateTime now)
     {
         var player = GameActions.Player;
@@ -130,7 +130,8 @@ public sealed unsafe partial class Runner
             var name = ActionName(n.CastActionId);
             // What we measured, or the bestiary's "N% of max HP" the first time we meet it.
             var expect = Math.Max(Brain.ExpectedHit(name), Learning.Bestiary.ExpectedShare(n.CastActionId));
-            if (expect < 0.15) continue;
+            // One that takes everything (Ecliptic Meteor) is dodged: no potion makes up for it.
+            if (expect is < 0.15 or >= 0.95) continue;
             if (hp - expect < 0.2f && !(hp < 0.8f && DrinkInstant(now, $"{name} hits for about {expect:P0}")))
                 TryPotion(now, $"{name} hits for about {expect:P0}");
         }
