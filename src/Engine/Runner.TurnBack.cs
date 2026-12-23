@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -17,7 +18,12 @@ public sealed unsafe partial class Runner
     /// <summary>How far from a sleeper's reach we turn round, and how far from it the new spot is.</summary>
     private const float TurnBackAt = 5f, TurnBackTo = 8f;
 
+    /// <summary>The shortest walks worth it: a long one first, VBM backs up again as soon as we stand still.</summary>
+    private const float TurnBackFar = 13f, TurnBackNear = 8f;
+
     private StepSearch? turnBack;
+    /// <summary>The same search for a nearer spot, for when there's no far one.</summary>
+    private Func<StepSearch>? turnBackNearer;
     private bool turnedBack;
     private DateTime turnBackSince;
     private DateTime nextTurnBack;
@@ -38,7 +44,10 @@ public sealed unsafe partial class Runner
         var sleepers = Sleepers(at);
         var fight = target.Position;
         var step = StepsFrom(at, 26f);
-        turnBack = new(at, 26f, (a, b) => DodgeSpot.Wakes(a, b, sleepers) ? null : step(a, b), Quiet);
+        // With the way out open, not back to where we came from.
+        var exit = HeadingOut ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position : null;
+        turnBack = Search(TurnBackFar);
+        turnBackNearer = () => Search(TurnBackNear);
         turnedBack = false;
         turnBackSince = now;
         dragHeld = true;
@@ -47,10 +56,14 @@ public sealed unsafe partial class Runner
         Navmesh.Stop();
         return true;
 
+        StepSearch Search(float least)
+            => new(at, 26f, (a, b) => DodgeSpot.Wakes(a, b, sleepers) ? null : step(a, b), spot => Quiet(spot, least));
+
         // Far enough to be worth the walk, and the target still in range and in sight.
-        bool Quiet(Vector3 spot)
-            => GameActions.FlatDistance(at, spot) >= 8f && GameActions.FlatDistance(fight, spot) <= 20f
+        bool Quiet(Vector3 spot, float least)
+            => GameActions.FlatDistance(at, spot) >= least && GameActions.FlatDistance(fight, spot) <= 20f
                && sleepers.All(s => GameActions.FlatDistance(s.At, spot) >= s.Reach + TurnBackTo)
+               && (exit is not { } e || GameActions.FlatDistance(e, spot) <= GameActions.FlatDistance(e, at) + 3f)
                && !Walls.SightBlocked(fight, spot);
     }
 
@@ -65,6 +78,12 @@ public sealed unsafe partial class Runner
             turnBack = null;
             if (search.Path is not { } path)
             {
+                if (turnBackNearer is { } nearer)
+                {
+                    turnBack = nearer();
+                    turnBackNearer = null;
+                    return true;
+                }
                 Plugin.Log.Debug("Floor {Floor}: backed up to a sleeping monster, no quiet spot in reach ({Cells} cells)", floor, search.Looked);
                 nextTurnBack = now + TimeSpan.FromSeconds(6);
                 EndDrag();
