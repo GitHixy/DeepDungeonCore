@@ -769,6 +769,12 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>
+    /// A DPS kills what it meets until the Cairn opens. VBM's "Passage" fights nothing before it has seen the Cairn's room,
+    /// and the monsters left behind join the next fight, when a ranged job backs off into them.
+    /// </summary>
+    private static bool ClearsAsItGoes => GameActions.Role is not ("Tank" or "Healer");
+
+    /// <summary>
     /// Once the Cairn is open, stop hunting: new spawns would otherwise pull VBM back into fights.
     /// Only while the character is well behind on levels (and healthy) keep clearing.
     /// </summary>
@@ -785,7 +791,7 @@ public sealed unsafe partial class Runner
         if (!Snap.PassageActive)
         {
             // Back to the plan after a fight that switched the module to "All".
-            Vbm.Set("AutoDDConfig", "AutoClear", Plan.Clear.ToString());
+            Vbm.Set("AutoDDConfig", "AutoClear", (Plan.Clear == ClearMode.Passage && ClearsAsItGoes ? ClearMode.All : Plan.Clear).ToString());
             return;
         }
         if (Plan.Clear == ClearMode.Passage || Plan.Clear == ClearMode.None)

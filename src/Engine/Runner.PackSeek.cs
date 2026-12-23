@@ -98,7 +98,7 @@ public sealed partial class Runner
     /// while the Cairn is closed (kill near the Cairn or on the way, so we're there when it opens). Only monsters
     /// that are safe to take: never dangerous ones, Wraiths or Mimics, nor anything next to them, and for everyone but a
     /// tank taking packs no more company than the plan's pull allows. Worth it only when it scores 10 y better than the
-    /// closest and is at most 30 y farther away.
+    /// closest and is at most 30 y farther away. Never for a DPS: passing the closest one leaves it behind our back.
     /// </summary>
     private IBattleNpc? PickSeek(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, out string why)
     {
@@ -112,7 +112,7 @@ public sealed partial class Runner
         var maxGroup = packs ? TankPullNow() : Math.Max(1, Plan?.MaxPull ?? 1);
         // Not in sight yet: where the director's map and the atlas say it is (Runner.Atlas).
         var cairn = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position ?? PredictedCairn(player.Position);
-        if (!packs && cairn == null) return null;
+        if (!packs && (cairn == null || ClearsAsItGoes)) return null;
         bool Risky(IBattleNpc n) => Feared(n)
                                     || n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
                                     || n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase);
