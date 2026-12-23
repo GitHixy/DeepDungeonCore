@@ -309,6 +309,7 @@ public sealed unsafe partial class Runner
                 {
                     Navmesh.Stop();
                     Vbm.Set("AIConfig", "ForbidMovement", "false");
+                    Vbm.LetWalk();
                 }
                 if (!dodgeYielded)
                     Note($"Floor {floor}: {ActionName(circle.CastActionId)} from the {circle.En()} is on us, out of that first{(yieldExit == null ? " (VBM)" : "")}.");
@@ -321,7 +322,11 @@ public sealed unsafe partial class Runner
                 return true;
             }
         }
-        if (dodgeYielded && dodgeHeld) Vbm.Set("AIConfig", "ForbidMovement", "true");
+        if (dodgeYielded && dodgeHeld)
+        {
+            Vbm.Set("AIConfig", "ForbidMovement", "true");
+            if (coverHeld) Vbm.HoldStill(Config.VbmPreset);
+        }
         dodgeYielded = false;
         yieldExit = null;
         return false;
@@ -451,6 +456,8 @@ public sealed unsafe partial class Runner
         dodgeHeld = false;
         dodgeCaster = 0;
         hideGoal = null;
+        coverHeld = false;
+        Vbm.LetWalk();
         wayCheck = null;
         dodgeYielded = false;
         yieldExit = null;

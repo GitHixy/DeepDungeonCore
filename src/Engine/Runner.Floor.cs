@@ -1139,6 +1139,8 @@ public sealed unsafe partial class Runner
         holdingForRecovery = false;
         focusPreset = false;
         halts.Clear();
+        coverHeld = false;
+        Vbm.LetWalk();
         Vbm.Set("AIConfig", "ForbidMovement", "false", force: true);
     }
 

@@ -20,10 +20,17 @@ public sealed unsafe partial class Runner
     private int coverTries;
     private long coverTicks;
     private Vector3? hideGoal;
+    private bool coverHeld;
 
-    /// <summary>The movement is ours for as long as this cast is dodged.</summary>
-    private void HoldFor(IBattleNpc caster, Vector3 at, DateTime now)
+    /// <summary>
+    /// The movement is ours for as long as this cast is dodged. In cover VBM's walking is paused as well: it would go back
+    /// out to its own spot as soon as we stand still.
+    /// </summary>
+    private void HoldFor(IBattleNpc caster, Vector3 at, DateTime now, bool cover = false)
     {
+        coverHeld = cover;
+        if (cover) Vbm.HoldStill(Config.VbmPreset);
+        else Vbm.LetWalk();
         if (dodgeHeld && dodgeCaster == caster.GameObjectId) return;
         dodgeHeld = true;
         dodgeCaster = caster.GameObjectId;
@@ -63,14 +70,14 @@ public sealed unsafe partial class Runner
                 hiddenNoted = caster.GameObjectId;
                 Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {(coverCaster == caster.GameObjectId ? "in cover" : "a wall already between us")}: staying.");
             }
-            HoldFor(caster, at, now);
+            HoldFor(caster, at, now, cover: true);
             if (Navmesh.Busy) Navmesh.Stop();
             return;
         }
 
         if (coverCaster != caster.GameObjectId)
         {
-            HoldFor(caster, at, now);
+            HoldFor(caster, at, now, cover: true);
             coverCaster = caster.GameObjectId;
             noCover = false;
             coverTries = 0;
@@ -83,7 +90,7 @@ public sealed unsafe partial class Runner
         // Behind the edge of a wall with the cast about to land, or with nothing better: that may do, moving won't.
         if ((noCover || CastLeft(caster) < 1.5f) && Hidden(caster.Position, at))
         {
-            HoldFor(caster, at, now);
+            HoldFor(caster, at, now, cover: true);
             if (Navmesh.Busy) Navmesh.Stop();
             return;
         }

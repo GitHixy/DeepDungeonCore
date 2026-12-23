@@ -166,6 +166,35 @@ public sealed class Vbm
         Try(() => clearTransientStrategy?.InvokeFunc(preset, module, track) ?? false, false);
     }
 
+    private string? stillPreset;
+
+    /// <summary>
+    /// Pauses the walking of our preset and its Focus copy. "Disable movement" (ForbidMovement) only stops VBM's own Multibox:
+    /// our preset has a NormalMovement module too, and that one goes on walking.
+    /// </summary>
+    public void HoldStill(string preset)
+    {
+        if (stillPreset != null) return;
+        stillPreset = preset;
+        var ok = false;
+        foreach (var name in new[] { preset, FocusName(preset) })
+            ok |= SetTransient(name, WalkingModule, "Destination", "None");
+        // Refused or not, asked once a hold.
+        Plugin.Log.Debug("VBM's walking paused: {Ok}", ok);
+    }
+
+    /// <summary>Our preset walks again.</summary>
+    public void LetWalk()
+    {
+        if (stillPreset is not { } preset) return;
+        stillPreset = null;
+        foreach (var name in new[] { preset, FocusName(preset) })
+            ClearTransient(name, WalkingModule, "Destination");
+        Plugin.Log.Debug("VBM's walking back on");
+    }
+
+    private const string WalkingModule = "BossMod.Autorotation.MiscAI.NormalMovement";
+
     /// <summary>Our preset, ignoring VBM's own Multibox that it always runs next to it with the AI on.</summary>
     public string? OurActivePreset
     {
