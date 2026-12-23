@@ -25,6 +25,9 @@ public static class ClosedCorridors
     /// <summary>The closed corridors of the floor we're on.</summary>
     public static IReadOnlyList<Wall> Current { get; private set; } = [];
 
+    /// <summary>The data covers this floor: a corridor not among <see cref="Current"/> is open.</summary>
+    public static bool Known { get; private set; }
+
     /// <summary>Each tick, from the director: works the walls out again when the floor or its rooms change.</summary>
     public static void Update(int dungeon, int floor, int layout, ReadOnlySpan<int> rooms)
     {
@@ -34,6 +37,7 @@ public static class ClosedCorridors
         if (key == built) return;
         built = key;
         Current = Of(dungeon, floor, layout, rooms);
+        Known = Current.Count > 0;
     }
 
     /// <summary>

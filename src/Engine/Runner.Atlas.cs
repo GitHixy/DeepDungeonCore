@@ -24,13 +24,28 @@ public sealed partial class Runner
     // ------------------------------------------------------------------ corridors
 
     /// <summary>
-    /// True when a leg of <paramref name="path"/> runs into a wall: the ray down its middle and one beside it both stop
+    /// True when a leg of <paramref name="path"/> runs into the wall of a closed corridor. Where they aren't known, the
+    /// rays tell, and take some door frames for walls: the ray down its middle and one beside it both stop
     /// short. A corner the path hugs stops one ray, a wall across the way stops them all. Stairs are skipped.
     /// </summary>
     private static bool PathHitsWall(Vector3 start, IReadOnlyList<Vector3> path, out Vector3 at)
     {
         at = default;
         var a = start;
+        if (ClosedCorridors.Known)
+        {
+            foreach (var b in path)
+            {
+                if (ClosedCorridors.Between(a, b, ClosedCorridors.Current))
+                {
+                    var way = Vector3.Normalize(new Vector3(b.X - a.X, 0, b.Z - a.Z));
+                    at = a + way * ClosedCorridors.Room(a, way, Vector3.Distance(a, b), ClosedCorridors.Current);
+                    return true;
+                }
+                a = b;
+            }
+            return false;
+        }
         foreach (var b in path)
         {
             var d = b - a;
