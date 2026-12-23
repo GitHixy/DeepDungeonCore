@@ -42,8 +42,7 @@ internal static class FamilyPage
         ImGui.TextWrapped("Behind the plugins there's a database with every floor players share, the site with its records and live counter, "
             + "and many hours of test runs. Donations go towards the upkeep of all that and towards further development: "
             + "more floors learned, better boss fights, the next dungeons.");
-        ImGui.TextWrapped("They're entirely optional and buy no advantage. Sharing your anonymous stats, reporting a bug or "
-            + "telling a friend helps just as much.");
+        ImGui.TextWrapped("Every bit helps, and so does sharing your anonymous stats, reporting a bug or telling a friend. Thank you!");
         ImGui.PopStyleColor();
         ImGui.Spacing();
         if (Theme.GhostButton("Support on Patreon", tint: Theme.PatreonCoral)) Links.Open(Plugin.PatreonUrl);
