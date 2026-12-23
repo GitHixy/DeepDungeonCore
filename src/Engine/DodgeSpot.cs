@@ -52,6 +52,33 @@ public static class DodgeSpot
         return null;
     }
 
+    /// <summary>
+    /// The spot with the shortest walk among those whose every leg <paramref name="open"/> accepts: the navmesh has no idea
+    /// of some walls, and its path to a spot behind one goes straight through. Null when no walk holds.
+    /// </summary>
+    public static Vector3? Reachable(Vector3 from, IEnumerable<(Vector3 Spot, IReadOnlyList<Vector3> Path)> walks, Func<Vector3, Vector3, bool> open)
+    {
+        Vector3? best = null;
+        var shortest = float.MaxValue;
+        foreach (var (spot, path) in walks)
+        {
+            if (path.Count == 0) continue;
+            var length = 0f;
+            var at = from;
+            var holds = true;
+            foreach (var next in path)
+            {
+                length += Vector3.Distance(at, next);
+                if (length >= shortest || !open(at, next)) { holds = false; break; }
+                at = next;
+            }
+            if (!holds) continue;
+            shortest = length;
+            best = spot;
+        }
+        return best;
+    }
+
     /// <summary>The walk comes too close to a trap. One we already stand next to only counts if the walk gets closer to it.</summary>
     public static bool Crosses(Vector3 from, Vector3 to, IEnumerable<Vector3> traps, float clearance)
         => traps.Any(t => SegmentDistance(t, from, to) is var d && d < clearance && d < Flat(t, from) - 0.1f);

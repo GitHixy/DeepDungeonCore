@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using System.Threading.Tasks;
 using AutoPalace.Game;
 using AutoPalace.Learning;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -86,13 +87,16 @@ public sealed unsafe partial class Runner
                 // Walking against a wall the navmesh doesn't have: another spot, twice, then the open room.
                 blockedHides.Add(blocked);
                 dodgeMovedAt = now;
-                hideGoal = blockedHides.Count <= 2 ? HideSpot(caster.Position, player.Position) : null;
+                hideGoal = blockedHides.Count <= 2 ? PickHide(caster.Position, player.Position) : null;
                 Note($"Floor {floor}: a wall in the way to the hiding spot, {(hideGoal != null ? "trying another" : "running where there's room instead")}.");
                 goal = hideGoal ?? RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
                 if (hideGoal == null) roomGoal = goal;
             }
             else if (same && hideGoal is { } known && dodgeRetries < 4)
+            {
+                if (ReachableHide() is { } reachable) hideGoal = known = reachable;
                 goal = known;
+            }
             else if (same && hideGoal != null)
             {
                 // vnavmesh found no way to the spot (asked again and again, never walking): run where there's room,
@@ -104,7 +108,7 @@ public sealed unsafe partial class Runner
             }
             else
             {
-                hideGoal = HideSpot(caster.Position, player.Position);
+                hideGoal = PickHide(caster.Position, player.Position);
                 goal = hideGoal ?? RoomyWayOut(player.Position, dir, caster.HitboxRadius + 15f);
             }
             how = hideGoal != null ? "hiding behind a wall" : "no wall to hide behind, running where there's room";
@@ -318,14 +322,39 @@ public sealed unsafe partial class Runner
     /// <summary>One we don't pull in as an extra: it hurt us before, or the bestiary flags it (enrages, huge hits).</summary>
     private bool Feared(IBattleNpc n) => Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor);
 
-    /// <summary>
-    /// The nearest spot out of the caster's sight that we can walk to: rings of 24 directions from 4 to 28 y,
-    /// on the navmesh, a wall between it and the caster, nearest first (a straight walk there preferred).
-    /// </summary>
-    private Vector3? HideSpot(Vector3 caster, Vector3 from)
+    /// <summary>The walks to the hiding spots of this dodge, until one is chosen.</summary>
+    private List<(Vector3 Spot, Task<List<Vector3>> Path)> hideWalks = [];
+    private Vector3 hideWalksFrom;
+
+    /// <summary>The nearest hiding spot to set off for at once; <see cref="ReachableHide"/> corrects it when the walks are known.</summary>
+    private Vector3? PickHide(Vector3 caster, Vector3 from)
     {
-        Vector3? best = null;
-        var bestCost = float.MaxValue;
+        var spots = HideSpots(caster, from);
+        hideWalksFrom = from;
+        hideWalks = [.. spots.Select(s => (Spot: s, Path: Navmesh.Pathfind(from, s))).Where(w => w.Path != null).Select(w => (w.Spot, w.Path!))];
+        return spots.Count > 0 ? spots[0] : null;
+    }
+
+    /// <summary>Once, when vnavmesh has answered for every spot: the one with the shortest walk that no wall stops.</summary>
+    private Vector3? ReachableHide()
+    {
+        if (hideWalks.Count == 0 || hideWalks.Any(w => !w.Path.IsCompleted)) return null;
+        var spot = DodgeSpot.Reachable(hideWalksFrom,
+            hideWalks.Where(w => w.Path.IsCompletedSuccessfully).Select(w => (w.Spot, (IReadOnlyList<Vector3>)w.Path.Result)),
+            (a, b) => !Walls.SightBlocked(a, b));
+        Plugin.Log.Debug("Hiding: {Count} spots, {Chosen}", hideWalks.Count, spot is { } s ? $"walk clear to {s.X:F1}, {s.Z:F1}" : "every walk goes through a wall");
+        hideWalks = [];
+        return spot;
+    }
+
+    /// <summary>
+    /// Spots out of the caster's sight: rings of 24 directions from 4 to 28 y, on the navmesh, a wall between them and
+    /// the caster, nearest first (a straight walk there preferred), a few yalms apart.
+    /// </summary>
+    private List<Vector3> HideSpots(Vector3 caster, Vector3 from)
+    {
+        const int Most = 12;
+        var found = new List<(Vector3 Spot, float Cost)>();
         foreach (var r in new[] { 4f, 7f, 10f, 14f, 19f, 24f, 28f })
         {
             for (var i = 0; i < 24; i++)
@@ -337,13 +366,12 @@ public sealed unsafe partial class Runner
                 var away = spot - caster;
                 away.Y = 0;
                 if (Hidden(caster, spot + Vector3.Normalize(away) * 2f) is false) continue;
-                if (!Navmesh.OnMesh(spot)) continue;
-                var cost = r * (Walls.Clear(from, spot) ? 1f : 1.6f);
-                if (cost < bestCost) { bestCost = cost; best = spot; }
+                if (found.Any(f => GameActions.FlatDistance(f.Spot, spot) < 3f) || !Navmesh.OnMesh(spot)) continue;
+                found.Add((spot, r * (Walls.Clear(from, spot) ? 1f : 1.6f)));
             }
-            if (best != null) break;
+            if (found.Count >= Most) break;
         }
-        return best;
+        return [.. found.OrderBy(f => f.Cost).Take(Most).Select(f => f.Spot)];
     }
 
     /// <summary>The most open direction leading away (within 90° of <paramref name="away"/>), as far as <paramref name="want"/> or the wall allows.</summary>
@@ -366,6 +394,7 @@ public sealed unsafe partial class Runner
         dodgeHeld = false;
         dodgeCaster = 0;
         hideGoal = null;
+        hideWalks = [];
         roomGoal = null;
         dodgeYielded = false;
         Navmesh.Stop();
