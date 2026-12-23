@@ -70,7 +70,8 @@ public sealed partial class MainWindow : Window
             (FontAwesomeIcon.Play, "Run"),
             (FontAwesomeIcon.Brain, "Brain"),
             (FontAwesomeIcon.Cog, "Settings"),
-            (FontAwesomeIcon.Stethoscope, "Diagnostics"));
+            (FontAwesomeIcon.Stethoscope, "Diagnostics"),
+            (FontAwesomeIcon.Dungeon, "More plugins"));
         ImGui.Spacing();
 
         using var region = Theme.Region("body", Vector2.Zero);
@@ -81,6 +82,7 @@ public sealed partial class MainWindow : Window
             case 1: DrawBrain(); break;
             case 2: DrawSettings(); break;
             case 3: DrawDiagnostics(); break;
+            case 4: FamilyPage.Draw(); break;
         }
 
         if (lastEdit != DateTime.MinValue && DateTime.UtcNow - lastEdit > TimeSpan.FromSeconds(1))

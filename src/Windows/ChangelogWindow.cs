@@ -147,19 +147,19 @@ public class ChangelogWindow : Window
         ImGui.SameLine(0, 10);
         if (Theme.GhostButton("Patreon", new Vector2(110, ImGui.GetFrameHeight() + 6), Theme.PatreonCoral))
         {
-            OpenUrl(Plugin.PatreonUrl);
+            Links.Open(Plugin.PatreonUrl);
         }
 
         ImGui.SameLine(0, 10);
         if (Theme.GhostButton("Discord", new Vector2(110, ImGui.GetFrameHeight() + 6), Theme.DiscordBlurple))
         {
-            OpenUrl(Plugin.DiscordUrl);
+            Links.Open(Plugin.DiscordUrl);
         }
 
         ImGui.SameLine(0, 10);
         if (Theme.GhostButton("GitHub", new Vector2(110, ImGui.GetFrameHeight() + 6)))
         {
-            OpenUrl(Plugin.RepoUrl);
+            Links.Open(Plugin.RepoUrl);
         }
     }
 
@@ -168,22 +168,6 @@ public class ChangelogWindow : Window
         plugin.ConfigService.Configuration.LastSeenVersion = current;
         plugin.ConfigService.Save();
         IsOpen = false;
-    }
-
-    private static void OpenUrl(string url)
-    {
-        try
-        {
-            System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo
-            {
-                FileName = url,
-                UseShellExecute = true
-            });
-        }
-        catch (Exception ex)
-        {
-            Plugin.Log.Error(ex, "Failed to open {Url}", url);
-        }
     }
 
     /// <summary>
