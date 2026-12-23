@@ -17,8 +17,12 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed unsafe partial class Runner
 {
-    /// <summary>How far a path has to stay from a possible-trap spot (yards, flat).</summary>
-    private const float TrapClearance = 2.2f;
+    /// <summary>
+    /// How far a path has to stay from a possible-trap spot (yards, flat).
+    /// Traps a Sight has shown are where they are: past them with little to spare (they go off from about 1.6 y),
+    /// rather than no way through at all.
+    /// </summary>
+    private float TrapClearance => pomanderTookEffect.Contains(Pomander.Sight) ? 1.8f : 2.2f;
 
     private List<Vector3> trapSpots = [];
     private int trapSpotsFloor = -1;
@@ -417,7 +421,7 @@ public sealed unsafe partial class Runner
         {
             safeTries++;
             var spot = hits.OrderBy(h => Vector3.DistanceSquared(h, player.Position)).First();
-            safeTask = Navmesh.Pathfind(player.Position, safeGoal, spot, TrapClearance + 1.2f);
+            safeTask = Navmesh.Pathfind(player.Position, safeGoal, spot, TrapClearance + (pomanderTookEffect.Contains(Pomander.Sight) ? 0.6f : 1.2f));
             if (safeTask != null) return;
         }
 
