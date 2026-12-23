@@ -98,15 +98,34 @@ public static class DodgeSpot
         IReadOnlyCollection<Vector3> traps, float clearance, Func<Vector3, bool> walkable)
     {
         bool Safe(Vector3 p) => zones.All(z => z.Safe(p));
-        if (Safe(from)) return from;
-        for (var r = 1f; r <= 24f; r += 1f)
+        return Safe(from) ? from : Nearest(from, 24f, spot => Safe(spot) && !Crosses(from, spot, traps, clearance) && walkable(spot));
+    }
+
+    /// <summary>The nearest spot within <paramref name="reach"/> yalms that <paramref name="good"/> accepts, starting from where we stand.</summary>
+    public static Vector3? Nearest(Vector3 from, float reach, Func<Vector3, bool> good)
+    {
+        if (good(from)) return from;
+        for (var r = 1f; r <= reach; r += 1f)
             for (var i = 0; i < 36; i++)
             {
                 var (sin, cos) = MathF.SinCos(i * MathF.PI / 18f);
                 var spot = from + new Vector3(sin, 0, cos) * r;
-                if (Safe(spot) && !Crosses(from, spot, traps, clearance) && walkable(spot)) return spot;
+                if (good(spot)) return spot;
             }
         return null;
+    }
+
+    /// <summary>
+    /// Thrown from here straight away from the middle, we stay half a yalm inside the arena and pass through no hazard.
+    /// A yalm from the middle at least: on top of it the direction is anyone's guess.
+    /// </summary>
+    public static bool LandsWell(Vector3 spot, Vector3 middle, float yalms, float arena, IEnumerable<Zone> hazards)
+    {
+        var away = new Vector3(spot.X - middle.X, 0, spot.Z - middle.Z);
+        var length = away.Length();
+        if (length < 1f || length + yalms > arena - 0.5f) return false;
+        var landing = spot + away * (yalms / length);
+        return hazards.All(h => SegmentDistance(h.Center, spot, landing) >= h.Radius);
     }
 
     /// <summary>

@@ -121,6 +121,7 @@ public sealed unsafe partial class Runner
         ManageAbyssalDrain(now);
         UseLandmine(now);
         KnockbackGuard(now);
+        BeforeBossPush(now);
         HoldOffIceSpikes(now);
         DungeonMobsLate(now);
         TankMitigation(now);

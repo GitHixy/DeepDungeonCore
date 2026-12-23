@@ -47,8 +47,6 @@ public static class Ids
     public const uint SprintPenalty = 1095;
     public const uint Sprinting = 50;
     public const uint KnockbackPenalty = 1096;
-    /// <summary>From Inner Release: no stun, sleep, bind, heavy or push while it lasts.</summary>
-    public const uint InnerStrength = 2663;
     public const uint AutoHealPenalty = 1097;
     public const uint Steel = 1100;
     public const uint Strength = 687;

@@ -74,21 +74,13 @@ public sealed unsafe partial class Runner
         return null;
     }
 
-    /// <summary>Arm's Length or Surecast just before a boss's push or a timed draw-in they stop (the Wisent's, 30s in).</summary>
+    /// <summary>Arm's Length or Surecast just before a timed draw-in they stop (the Wisent's, 30s in).</summary>
     private void KnockbackGuard(DateTime now)
     {
         var player = GameActions.Player;
         if (player == null || GameActions.IsDead || !GameActions.InCombat
             || GameActions.HasStatus(Ids.Transfigured) || GameActions.HasStatus(Ids.KnockbackPenalty)
-            || now - lastKnockbackGuard < TimeSpan.FromSeconds(1)) return;
-        if (Snap.IsBossFloor)
-        {
-            // Both last 6s: late enough to cover the push, early enough that VBM doesn't walk off to a spot for it.
-            var push = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && n.IsCasting
-                && Dungeon.Current.KnockbackCasts.Contains(n.CastActionId) && n.TotalCastTime - n.CurrentCastTime is > 0.2f and <= 4.8f);
-            if (push != null && !ImmuneFor(push.TotalCastTime - push.CurrentCastTime + 1f)) StandFirm(push, push.CastActionId, now, player);
-            return;
-        }
+            || Snap.IsBossFloor || now - lastKnockbackGuard < TimeSpan.FromSeconds(1)) return;
         foreach (var n in TrackFightTimes(now, player))
         {
             var pull = Bestiary.Get(n.NameId, floor)?.Abilities.FirstOrDefault(StoppedByKnockbackImmunity);
@@ -100,9 +92,46 @@ public sealed unsafe partial class Runner
         }
     }
 
-    /// <summary>Inner Release's own immunity still up that long from now: Arm's Length keeps for the next one.</summary>
-    private static bool ImmuneFor(float seconds)
-        => GameActions.Player?.StatusList.Any(s => s.StatusId == Ids.InnerStrength && s.RemainingTime >= seconds) ?? false;
+    /// <summary>Where we wait for a boss's push, and until when: we're thrown a second after the cast ends.</summary>
+    private Vector3? pushSpot;
+    private DateTime pushUntil = DateTime.MinValue;
+
+    /// <summary>
+    /// Close to the middle before a boss's push, where it throws us short of the arena's edge and clear of what's on the
+    /// ground. Only the movement is taken from VBM: it goes on attacking.
+    /// </summary>
+    private void BeforeBossPush(DateTime now)
+    {
+        var player = GameActions.Player;
+        var boss = player == null || GameActions.IsDead || !Snap.IsBossFloor || ManualBoss || Dungeon.Current.BossPushes.Count == 0 ? null
+            : Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && n.IsCasting
+                && Dungeon.Current.BossPushes.ContainsKey(n.CastActionId) && n.TotalCastTime - n.CurrentCastTime is > 0f and <= 2.8f);
+        if (boss == null)
+        {
+            if (pushSpot != null && now >= pushUntil)
+            {
+                pushSpot = null;
+                if (!Halted && !dodgeHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
+            }
+            return;
+        }
+        var push = Dungeon.Current.BossPushes[boss.CastActionId];
+        var left = boss.TotalCastTime - boss.CurrentCastTime;
+        var at = player!.Position;
+        var hazards = Plugin.ObjectTable.Where(o => push.Hazards.ContainsKey(o.BaseId))
+            .Select(o => new DodgeSpot.Zone(o.Position, push.Hazards[o.BaseId], StayIn: false)).ToList();
+        var areas = OtherAreas(boss).ConvertAll(a => a.Zone);
+        bool Good(Vector3 spot) => DodgeSpot.LandsWell(spot, boss.Position, push.Yalms, push.Arena, hazards) && areas.All(z => z.Safe(spot));
+
+        var spot = pushSpot is { } kept && Good(kept) ? kept
+            : DodgeSpot.Nearest(at, left * 6f, s => Good(s) && hazards.All(h => DodgeSpot.SegmentDistance(h.Center, at, s) >= Math.Min(h.Radius, GameActions.FlatDistance(h.Center, at))));
+        if (spot is not { } goal) return;
+        if (pushSpot == null) Note($"Floor {floor}: {ActionName(boss.CastActionId)} is about to throw us, waiting for it near the middle.");
+        if (goal != at && (goal != pushSpot || (!Navmesh.Busy && GameActions.FlatDistance(at, goal) > 0.5f))) BossMoveTo(goal, left);
+        pushSpot = goal;
+        pushUntil = now + TimeSpan.FromSeconds(left + 1);
+        Vbm.Set("AIConfig", "ForbidMovement", "true");
+    }
 
     private void StandFirm(IBattleNpc caster, uint cast, DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {

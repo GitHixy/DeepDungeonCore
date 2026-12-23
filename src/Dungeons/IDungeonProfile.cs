@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Numerics;
 
 namespace AutoPalace.Dungeons;
@@ -119,8 +120,8 @@ public interface IDungeonProfile
 
     /// <summary>Trap objects once revealed.</summary>
     uint[] TrapObjects { get; }
-    /// <summary>Boss casts that push us and that Arm's Length or Surecast stop.</summary>
-    uint[] KnockbackCasts { get; }
+    /// <summary>Boss casts that push us from the middle of the arena whatever immunity we have.</summary>
+    IReadOnlyDictionary<uint, BossPush> BossPushes { get; }
 
     // ------------------------------------------------------------ items
     /// <summary>The dungeon's own healing potion, and its name ("Sustaining Potion").</summary>
