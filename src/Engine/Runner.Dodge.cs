@@ -134,12 +134,18 @@ public sealed unsafe partial class Runner
             // The game's own radius when its row has one: a guess on top of it walked twice as far as a Headspin needs.
             if (!move.DrawsIn && BlastRadius(caster, 0f) is > 0f and var known) safe = known + 1f;
             if (len >= safe) { HoldStill(); return; }
-            if (PastTraps(dir, safe + 0.5f) is { } clear) goal = clear;
+            if (!dodgeHeld || dodgeCaster != caster.GameObjectId) blockedHides.Clear();
+            else if (DodgeStalled(player.Position, now))
+            {
+                blockedHides.Add(dodgeGoal);
+                dodgeMovedAt = now;
+                Plugin.Log.Debug("Floor {Floor}: something solid on the way out of {Move}, another way", floor, ActionName(caster.CastActionId));
+            }
+            if (WayOut(safe + 0.5f, TrapsMatter ? TrapSpots() : []) is { } clear) goal = clear;
             else
             {
-                goal = caster.Position + dir * (safe + 0.5f);
-                // Straight away from it runs into a wall: the most open way that still leads away.
-                if (!Walls.Clear(player.Position, goal)) goal = RoomyWayOut(player.Position, dir, safe + 0.5f - len);
+                // Every open way passes a possible trap: the nearest open one. None at all: where there's most room.
+                goal = WayOut(safe + 0.5f, []) ?? RoomyWayOut(player.Position, dir, safe + 0.5f - len);
                 if (BetterTaken(goal)) { TakeIt(); return; }
             }
             how = "getting out of it";
@@ -203,6 +209,20 @@ public sealed unsafe partial class Runner
         Vector3? SafeFromAll()
             => dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal)) ? dodgeGoal
                 : DodgeSpot.Among(player.Position, zones, TrapsMatter ? TrapSpots() : [], TrapClearance, spot => Walls.Clear(player.Position, spot));
+
+        // The nearest spot out of the circle in any direction, past the caster if a wall is behind us. The one we're
+        // walking to stays the goal while it holds: a new one each tick slid us along the wall inside the circle.
+        Vector3? WayOut(float radius, IReadOnlyCollection<Vector3> traps)
+        {
+            DodgeSpot.Zone zone = new(caster.Position, radius, StayIn: false);
+            if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && !Blocked(dodgeGoal)
+                && GameActions.FlatDistance(dodgeGoal, caster.Position) >= radius - 0.5f
+                && !DodgeSpot.Crosses(player.Position, dodgeGoal, traps, TrapClearance)) return dodgeGoal;
+            return DodgeSpot.Among(player.Position, [zone], traps, TrapClearance,
+                spot => !Blocked(spot) && Walls.Clear(player.Position, spot, 1f) && Navmesh.OnMesh(spot));
+
+            bool Blocked(Vector3 spot) => blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f);
+        }
 
         void HoldStill()
         {
