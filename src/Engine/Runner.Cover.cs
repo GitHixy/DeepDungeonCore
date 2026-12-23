@@ -14,6 +14,12 @@ public sealed unsafe partial class Runner
     /// <summary>New walks to cover for the same cast before giving up on it.</summary>
     private const int CoverTries = 6;
 
+    /// <summary>
+    /// Seconds left on a cast when we go for cover: as many as Ecliptic Meteor lasts. Self-detonate takes 30, and its
+    /// caster is nearly dead: until then we go on hitting it.
+    /// </summary>
+    private const float CoverLead = 12.5f;
+
     private ulong coverCaster;
     private StepSearch? coverSearch;
     private bool noCover;
