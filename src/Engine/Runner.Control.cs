@@ -22,6 +22,20 @@ public sealed unsafe partial class Runner
     /// <summary>The monster we last interrupted or stunned: its cast still shows for a moment after.</summary>
     private ulong lastControlledId;
 
+    /// <summary>
+    /// A cast that an interrupt, ours or VBM's, is about to stop or just stopped: it shows for a moment after, and running
+    /// from it is for nothing. One still going a second later is dodged as usual.
+    /// </summary>
+    private static bool InterruptUnderWay(IBattleNpc n)
+    {
+        uint interrupt = GameActions.Role switch { "Tank" => Interject, "Ranged" => HeadGraze, _ => 0 };
+        if (interrupt == 0 || !n.IsCastInterruptible || !GameActions.Unlocked(interrupt)) return false;
+        var am = ActionManager.Instance();
+        return am->IsRecastTimerActive(ActionType.Action, interrupt)
+            ? am->GetRecastTimeElapsed(ActionType.Action, interrupt) < 1f
+            : n.CurrentCastTime < 0.6f;
+    }
+
     private void ControlCasts(DateTime now)
     {
         if (!GameActions.InCombat || GameActions.IsDead) return;

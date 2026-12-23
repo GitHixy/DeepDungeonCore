@@ -38,7 +38,7 @@ public sealed unsafe partial class Runner
         List<DodgeSpot.Zone> zones = [];
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
-            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n)) continue;
             if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             // One to hide from reaches across the room.
             if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : n.HitboxRadius + 15f)) continue;
@@ -445,7 +445,10 @@ public sealed unsafe partial class Runner
         hideWalks = [.. spots.Select(s => (Spot: s, Path: Navmesh.Pathfind(from, s))).Where(w => w.Path != null).Select(w => (w.Spot, w.Path!))];
         hidePath = [];
         // Off at once towards one with a clear way to it, if there is one.
-        return spots.Count > 0 ? spots.OrderBy(s => IntoBump(from, s) || Walls.WalkBlocked(from, s)).First() : null;
+        var traps = TrapsMatter ? TrapSpots() : [];
+        return spots.Count > 0
+            ? spots.OrderBy(s => IntoBump(from, s) || Walls.WalkBlocked(from, s)).ThenBy(s => DodgeSpot.Crosses(from, s, traps, TrapClearance)).First()
+            : null;
     }
 
     /// <summary>Once, when vnavmesh has answered for every spot: the one with the shortest walk that no wall stops.</summary>
