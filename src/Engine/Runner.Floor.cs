@@ -654,7 +654,8 @@ public sealed unsafe partial class Runner
         var bag = GameActions.ItemCount(item);
         if (bag <= 0 || GameActions.ItemStatus(item) != 0 || !GameActions.FreeToUseItem()) return false;
         var hp = GameActions.HpRatio;
-        if (!GameActions.UseItem(item)) return false;
+        // Queued during an animation the call answers false, though the potion goes in (as in TryPotion).
+        if (!GameActions.UseItem(item) && !GameActions.ItemJustUsed(item)) return false;
         lastInstantPotion = now;
         Note($"Floor {floor}: {Dungeon.Current.InstantPotionName} at HP {hp:P0} ({why}, {bag} in the bag).");
         return true;
