@@ -101,6 +101,23 @@ public static class DodgeSpot
         return Safe(from) ? from : Nearest(from, 24f, spot => Safe(spot) && !Crosses(from, spot, traps, clearance) && walkable(spot));
     }
 
+    /// <summary>
+    /// <see cref="Among"/>, on the side without sleeping monsters when a spot there is within <paramref name="reach"/>
+    /// yalms: waking a group costs more than a few steps. Any side when there's none.
+    /// </summary>
+    public static Vector3? AmongQuiet(Vector3 from, IReadOnlyCollection<Zone> zones, IReadOnlyCollection<Vector3> traps, float clearance,
+        Func<Vector3, bool> walkable, IReadOnlyCollection<Sleeper> sleepers, float reach)
+        => (sleepers.Count == 0 ? null
+               : Among(from, zones, traps, clearance, s => Flat(from, s) <= reach && !Wakes(from, s, sleepers) && walkable(s)))
+           ?? Among(from, zones, traps, clearance, walkable);
+
+    /// <summary>A monster out of the fight, and how near it notices us.</summary>
+    public readonly record struct Sleeper(Vector3 At, float Reach);
+
+    /// <summary>The walk comes within a sleeper's reach. One whose reach we're already in only counts if the walk gets closer to it.</summary>
+    public static bool Wakes(Vector3 from, Vector3 to, IEnumerable<Sleeper> sleepers)
+        => sleepers.Any(s => Crosses(from, to, [s.At], s.Reach));
+
     /// <summary>The nearest spot within <paramref name="reach"/> yalms that <paramref name="good"/> accepts, starting from where we stand.</summary>
     public static Vector3? Nearest(Vector3 from, float reach, Func<Vector3, bool> good)
     {

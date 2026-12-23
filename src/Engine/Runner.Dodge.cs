@@ -163,7 +163,8 @@ public sealed unsafe partial class Runner
         // The spot we're already walking to stays the goal while it's still safe from all of them.
         Vector3? SafeFromAll()
             => dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal)) ? dodgeGoal
-                : DodgeSpot.Among(player.Position, zones, TrapsMatter ? TrapSpots() : [], TrapClearance, spot => Walls.Clear(player.Position, spot));
+                : DodgeSpot.AmongQuiet(player.Position, zones, TrapsMatter ? TrapSpots() : [], TrapClearance, spot => Walls.Clear(player.Position, spot),
+                    Sleepers(player.Position), CastLeft(caster) * RunSpeed);
 
         // The nearest spot out of the circle in any direction, past the caster if a wall is behind us. The one we're
         // walking to stays the goal while it holds: a new one each tick slid us along the wall inside the circle.
@@ -179,8 +180,9 @@ public sealed unsafe partial class Runner
                 && !DodgeSpot.Crosses(player.Position, dodgeGoal, traps, TrapClearance)) return dodgeGoal;
             return Out([zone]);
 
-            Vector3? Out(List<DodgeSpot.Zone> areas) => DodgeSpot.Among(player.Position, areas, traps, TrapClearance,
-                spot => !Blocked(spot) && !IntoBump(player.Position, spot) && Walls.Clear(player.Position, spot, 1f) && Navmesh.OnMesh(spot));
+            Vector3? Out(List<DodgeSpot.Zone> areas) => DodgeSpot.AmongQuiet(player.Position, areas, traps, TrapClearance,
+                spot => !Blocked(spot) && !IntoBump(player.Position, spot) && Walls.Clear(player.Position, spot, 1f) && Navmesh.OnMesh(spot),
+                Sleepers(player.Position), CastLeft(caster) * RunSpeed);
 
             bool Blocked(Vector3 spot) => blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f);
         }
@@ -341,9 +343,10 @@ public sealed unsafe partial class Runner
         var traps = TrapsMatter ? TrapSpots() : [];
         var hide = Bestiary.Ability(dodged.CastActionId)?.HideFrom ?? false;
         var blast = hide ? 0f : BlastRadius(dodged, 0f);
-        var both = DodgeSpot.Among(at, zones, traps, TrapClearance, s => Walkable(s) && SafeFromDodged(s));
+        var sleepers = Sleepers(at);
+        var both = DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance, s => Walkable(s) && SafeFromDodged(s), sleepers, reach);
         if (both != null || (hide && dodged.TotalCastTime - dodged.CurrentCastTime < left + 2f)) return both;
-        return DodgeSpot.Among(at, zones, traps, TrapClearance, Walkable)
+        return DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance, Walkable, sleepers, reach)
                ?? DodgeSpot.Among(at, zones, [], TrapClearance, Walkable);
 
         bool Walkable(Vector3 s) => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s);
@@ -529,6 +532,7 @@ public sealed unsafe partial class Runner
         }
         if (!dragHeld && casts.Count > 0) return;
 
+        if (TurningBack(now, player)) return;
         if (dragHeld)
         {
             // There, and the monsters have come to us (back off and let them come, don't walk back), or long enough.
@@ -556,7 +560,7 @@ public sealed unsafe partial class Runner
             }
             return;
         }
-        if (BackOffAfterPull(now, player)) return;
+        if (BackOffAfterPull(now, player) || TurnBack(now, player)) return;
         if (now - lastDrag < TimeSpan.FromSeconds(15)) return;
         // VBM can head back toward the same pack after every drag: three a floor, none once we're behind schedule.
         if (dragFloor != floor) { dragFloor = floor; dragsThisFloor = 0; }
@@ -788,6 +792,8 @@ public sealed unsafe partial class Runner
     {
         if (!dragHeld) return;
         dragHeld = false;
+        turnBack = null;
+        turnedBack = false;
         Navmesh.Stop();
         if (!Halted && DungeonMovementHold() == null && !dodgeHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }

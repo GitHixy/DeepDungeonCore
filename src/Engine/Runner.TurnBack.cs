@@ -1,0 +1,85 @@
+using System;
+using System.Diagnostics;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Ranged jobs and healers back away from what they fight, and VBM's kiting knows nothing of sleeping monsters: near
+/// one's reach we stop it, turn round and carry on where there's nobody.
+/// </summary>
+public sealed unsafe partial class Runner
+{
+    /// <summary>How far from a sleeper's reach we turn round, and how far from it the new spot is.</summary>
+    private const float TurnBackAt = 3f, TurnBackTo = 6f;
+
+    private StepSearch? turnBack;
+    private bool turnedBack;
+    private DateTime turnBackSince;
+    private DateTime nextTurnBack;
+
+    /// <summary>The monsters a dodge from here could wake. None for a tank taking packs, or in a form that kills at a touch.</summary>
+    private DodgeSpot.Sleeper[] Sleepers(Vector3 at)
+        => TankPacks || InKillForm || Snap.IsBossFloor ? []
+            : [.. SleepersAround(at, 24f + AggroReach).Select(n => new DodgeSpot.Sleeper(n.Position, n.HitboxRadius + AggroReach))];
+
+    /// <summary>Starts looking for a quiet spot when the fight has backed us up to a sleeper.</summary>
+    private bool TurnBack(DateTime now, IPlayerCharacter player)
+    {
+        var at = player.Position;
+        if (now < nextTurnBack || InKillForm || GameActions.Role is not ("Ranged" or "Caster" or "Healer")) return false;
+        if (player.TargetObject is not IBattleNpc target || target.IsDead || !InFight(target) || GameActions.FlatDistance(at, target.Position) > 25f) return false;
+        if (SleepersAround(at, AggroReach + TurnBackAt).Count == 0) return false;
+
+        var sleepers = Sleepers(at);
+        var fight = target.Position;
+        var step = StepsFrom(at, 26f);
+        turnBack = new(at, 26f, (a, b) => DodgeSpot.Wakes(a, b, sleepers) ? null : step(a, b), Quiet);
+        turnedBack = false;
+        turnBackSince = now;
+        dragHeld = true;
+        dragGoal = at;
+        Vbm.Set("AIConfig", "ForbidMovement", "true");
+        Navmesh.Stop();
+        return true;
+
+        // Far enough to be worth the walk, and the target still in range and in sight.
+        bool Quiet(Vector3 spot)
+            => GameActions.FlatDistance(at, spot) >= 8f && GameActions.FlatDistance(fight, spot) <= 20f
+               && sleepers.All(s => GameActions.FlatDistance(s.At, spot) >= s.Reach + TurnBackTo)
+               && !Walls.SightBlocked(fight, spot);
+    }
+
+    /// <summary>Each tick of it: the search, then the walk. True while the movement is ours for it.</summary>
+    private bool TurningBack(DateTime now, IPlayerCharacter player)
+    {
+        if (!dragHeld || (turnBack == null && !turnedBack)) return false;
+        if (turnBack is { } search)
+        {
+            var started = Stopwatch.GetTimestamp();
+            if (!search.Run(() => Stopwatch.GetElapsedTime(started).TotalMilliseconds > 4)) return true;
+            turnBack = null;
+            if (search.Path is not { } path)
+            {
+                Plugin.Log.Debug("Floor {Floor}: backed up to a sleeping monster, no quiet spot in reach ({Cells} cells)", floor, search.Looked);
+                nextTurnBack = now + TimeSpan.FromSeconds(6);
+                EndDrag();
+                return true;
+            }
+            turnedBack = true;
+            turnBackSince = now;
+            dragGoal = path[^1];
+            Note($"Floor {floor}: backing up to a sleeping monster, turning round to a quiet spot {GameActions.FlatDistance(player.Position, dragGoal):F0} y away.");
+            Navmesh.Follow(path);
+            return true;
+        }
+        if (GameActions.FlatDistance(player.Position, dragGoal) >= 2f && Navmesh.Busy && now - turnBackSince < TimeSpan.FromSeconds(7)) return true;
+        nextTurnBack = now + TimeSpan.FromSeconds(3);
+        EndDrag();
+        return true;
+    }
+}

@@ -76,9 +76,10 @@ public sealed unsafe partial class Runner
         if (steps < 1f) return null;
         List<DodgeSpot.Zone> zones = [cone, .. OtherAreas(caster).Select(c => c.Zone)];
         var traps = TrapsMatter ? TrapSpots() : [];
-        Vector3? Within(float reach) => DodgeSpot.Among(at, zones, traps, TrapClearance,
+        var sleepers = Sleepers(at);
+        Vector3? Within(float reach) => DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance,
             spot => GameActions.FlatDistance(at, spot) <= steps && GameActions.FlatDistance(caster.Position, spot) <= reach
-                    && StraightLineClear(at, spot) && Walls.Clear(at, spot) && Navmesh.OnMesh(spot));
+                    && StraightLineClear(at, spot) && Walls.Clear(at, spot) && Navmesh.OnMesh(spot), sleepers, steps);
         return Within(caster.HitboxRadius + 2.5f) ?? Within(float.MaxValue);
     }
 
