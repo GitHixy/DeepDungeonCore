@@ -79,8 +79,6 @@ public sealed partial class Runner
             BlockChests(true);
             return false;
         }
-        // VBM opens coffers mid-fight too, and a silver one can blow up for 70% of max HP: that one waits for the fight's end.
-        if (player != null && GameActions.InCombat && !Snap.IsBossFloor && SilverNear(player.Position)) BlockChests(true);
         // The Cairn's coffer walk has its own way there (and skips guarded coffers): not both at once.
         if (player == null || Snap.IsBossFloor || GameActions.HasStatus(Ids.Transfigured) || GameActions.InCombat || cairnCoffer != 0)
         {
@@ -92,7 +90,7 @@ public sealed partial class Runner
         var canLure = (CanPullFromRange(player) || GameActions.HasRangedPull) && Vbm.HasFocusPreset;
         // A tank on 1-50 takes the pack as it is (TankPacks): nothing to pull out, no coffer left for its guards.
         // It walks to the next group instead (Runner.PackSeek).
-        if (TankPacks) { EndLure(); BlockChests(false); return SeekPack(now, player); }
+        if (TankPacks) { EndLure(); BlockChests(SilverTooRisky(player)); return SeekPack(now, player); }
         // Already walking to the monster we chose (Runner.PackSeek): carry on.
         if (seekTarget != 0) return SeekPack(now, player);
 
@@ -113,6 +111,7 @@ public sealed partial class Runner
             }
             BlockChests(true);
         }
+        else if (SilverTooRisky(player)) BlockChests(true);
         else if (coffer != null)
         {
             var guards = SleepersAround(coffer.Position, GuardRadius);
@@ -295,6 +294,10 @@ public sealed partial class Runner
 
     private bool SilverUseless(IGameObject o)
         => o.BaseId == Dungeon.Current.SilverCoffer && Snap.WeaponLevel >= 99 && Snap.ArmorLevel >= 99;
+
+    /// <summary>A silver coffer near, and not enough HP left to walk away well from it blowing up.</summary>
+    private static bool SilverTooRisky(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+        => player.CurrentHp < player.MaxHp * 0.85f && SilverNear(player.Position);
 
     private static bool SilverNear(Vector3 at)
         => Plugin.ObjectTable.Any(o => o.BaseId == Dungeon.Current.SilverCoffer && o.IsTargetable && Vector3.Distance(o.Position, at) < 40f);

@@ -1345,8 +1345,10 @@ public sealed unsafe partial class Runner
             EndLookout();
             // The coffer walk halts VBM: never into a fight, or VBM doesn't attack.
             EndDrop(retry: true);
-            // Transformed mid-fight: no coffers for VBM until it wears off (PackedCoffer puts them back).
-            if (GameActions.HasStatus(Ids.Transfigured)) BlockChests(true);
+            // VBM opens coffers mid-fight too: none while transformed, nor with a silver one near, which can blow up for
+            // 70% of max HP (PackedCoffer puts them back after the fight).
+            if (GameActions.HasStatus(Ids.Transfigured)
+                || (!Snap.IsBossFloor && GameActions.Player is { } fighter && SilverNear(fighter.Position))) BlockChests(true);
             FightBack();
             UpdateCombatStuck(now);
             return;
