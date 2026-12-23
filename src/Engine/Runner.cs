@@ -347,6 +347,7 @@ public sealed partial class Runner : IDisposable
     public void Update()
     {
         if (!Running) return;
+        Navmesh.Tick();
         var now = DateTime.UtcNow;
         if (now - lastTick < TimeSpan.FromMilliseconds(100)) return;
         lastTick = now;

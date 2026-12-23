@@ -49,10 +49,32 @@ public sealed class Navmesh
     public bool Following => Try(() => pathIsRunning.InvokeFunc(), false);
 
     /// <summary>Walks (or, with <paramref name="fly"/>, flies: mounted, where the zone allows it) to a spot.</summary>
+    /// <remarks>
+    /// vnavmesh refuses a new goal while it still plans the last one: that goal waits here and <see cref="Tick"/> hands
+    /// it over when the planning is done.
+    /// </remarks>
     public bool MoveTo(Vector3 destination, bool fly = false)
     {
+        waiting = null;
+        if (Try(() => pathfindInProgress.InvokeFunc(), false))
+        {
+            if (destination != planning) waiting = (destination, fly, DateTime.UtcNow);
+            return true;
+        }
+        planning = destination;
         Plugin.Log.Debug("vnavmesh: {How} to {X:F1}, {Y:F1}, {Z:F1}", fly ? "fly" : "move", destination.X, destination.Y, destination.Z);
         return Try(() => pathfindAndMoveTo.InvokeFunc(destination, fly), false);
+    }
+
+    private Vector3 planning;
+    private (Vector3 Goal, bool Fly, DateTime Asked)? waiting;
+
+    /// <summary>Every frame: sends off the goal that came in while vnavmesh was planning, unless it's stale by now.</summary>
+    public void Tick()
+    {
+        if (waiting is not { } next || Try(() => pathfindInProgress.InvokeFunc(), false)) return;
+        waiting = null;
+        if (DateTime.UtcNow - next.Asked < TimeSpan.FromSeconds(3)) MoveTo(next.Goal, next.Fly);
     }
 
     /// <summary>Computes a path without walking it (optionally around one circle). Null if vnavmesh refused.</summary>
@@ -64,6 +86,7 @@ public sealed class Navmesh
     /// <summary>Walks a list of waypoints as given.</summary>
     public bool Follow(List<Vector3> waypoints)
     {
+        waiting = null;
         Plugin.Log.Debug("vnavmesh: following {Count} waypoints", waypoints.Count);
         return Try(() => { pathMoveTo.InvokeAction(waypoints, false); return true; }, false);
     }
@@ -91,7 +114,11 @@ public sealed class Navmesh
         }
     }
 
-    public void Stop() => Try(() => { pathStop.InvokeAction(); return true; }, false);
+    public void Stop()
+    {
+        waiting = null;
+        Try(() => { pathStop.InvokeAction(); return true; }, false);
+    }
 
     private static T Try<T>(Func<T> f, T fallback, bool quiet = false)
     {

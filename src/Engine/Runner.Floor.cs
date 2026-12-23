@@ -1785,6 +1785,8 @@ public sealed unsafe partial class Runner
         if (now - lastPomander < TimeSpan.FromSeconds(2.5)) return;
         if (!GameActions.Ready || GameActions.Occupied) return;
         if (now - floorStart < TimeSpan.FromSeconds(2)) return;
+        // Using one stops us for a second or more: not on the way to cover.
+        if (dodgeHeld && hideGoal != null && Navmesh.Busy) return;
 
         var player = GameActions.Player!;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>()
