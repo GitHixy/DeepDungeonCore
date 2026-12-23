@@ -22,6 +22,9 @@ public sealed partial class Runner
     /// <summary>A sleeping enemy, the centre of its zone and how far it reaches.</summary>
     private readonly record struct AggroZone(IBattleNpc Mob, Vector3 Center, float Radius, bool Cone);
 
+    /// <summary>The way out is open and the plan isn't to clear the floor: only the walk there is left.</summary>
+    private bool HeadingOut => Snap.PassageActive && Plan is not { FullClear: true };
+
     private List<AggroZone> SleepingZones(Vector3 from, Vector3 goal)
     {
         var zones = new List<AggroZone>();
@@ -33,8 +36,9 @@ public sealed partial class Runner
             if ((n.StatusFlags & StatusFlags.InCombat) != 0) continue;
             if (Vector3.Distance(n.Position, from) > 70f) continue;
             // A tank taking packs wants them awake, or the pack stops to kill one at a time: only the monsters
-            // that are dangerous, or Wraiths (one at a time), are still gone round.
-            if (TankPacks && !Brain.IsDangerous(n.BaseId) && !n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)) continue;
+            // that are dangerous, or Wraiths (one at a time), are still gone round. With the way out open no kill is
+            // needed any more, and the passage doesn't work in combat: everyone is gone round.
+            if (TankPacks && !HeadingOut && !Brain.IsDangerous(n.BaseId) && !n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)) continue;
             var aggro = Bestiary.Get(n.NameId, floor)?.Aggro ?? "Proximity";
             var zone = new AggroZone(n, n.Position, n.HitboxRadius + AggroReach, aggro == "Sight");
             // Where we're going or where we stand is already in it: nothing to go round.

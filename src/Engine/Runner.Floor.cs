@@ -1340,8 +1340,8 @@ public sealed unsafe partial class Runner
             var cairn = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false);
             if (cairn != null)
             {
-                // Past 100, or 3:30 on this floor: no detour for a coffer.
-                var rush = DeepTitleFloor || floorOverdue;
+                // Past 100, too long on this floor, or behind the set's clock: no detour for a coffer.
+                var rush = DeepTitleFloor || floorOverdue || behindSchedule;
                 if (!rush && CairnCoffer(now, cairn)) return;
                 var d = GameActions.FlatDistance(cairn.Position, GameActions.Player!.Position);
                 if (d < 2.2f)

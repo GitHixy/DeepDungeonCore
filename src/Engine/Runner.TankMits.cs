@@ -218,7 +218,7 @@ public sealed unsafe partial class Runner
     {
         if (!TankPacks || Plan is not { MaxPull: > 0 } || !GameActions.InCombat || GameActions.IsDead || floorOverdue) return;
         // Cairn open: more monsters only cost time (unless the plan clears the floor).
-        if (Snap.PassageActive && Plan is not { FullClear: true }) return;
+        if (HeadingOut) return;
         var retrying = gatherId != 0 && now < gatherUntil;
         if ((!retrying && now - lastGather < TimeSpan.FromSeconds(6)) || dodgeHeld || lookingAway || Halted || GameActions.HasStatus(Ids.Transfigured)) return;
         var player = GameActions.Player;
