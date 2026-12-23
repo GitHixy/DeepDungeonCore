@@ -533,7 +533,7 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player != null) RecordTrail(player);
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
-            || GameActions.HasStatus(Ids.Transfigured) || dodgeHeld || DungeonMovementHold() != null || witchedFight || TankPacks)
+            || GameActions.HasStatus(Ids.Transfigured) || dodgeHeld || passageHold || DungeonMovementHold() != null || witchedFight || TankPacks)
         { EndDrag(); return; }
 
         // Never a walk into what's being cast: from out of its reach, one went through the caster's cone (the Look, 70% of

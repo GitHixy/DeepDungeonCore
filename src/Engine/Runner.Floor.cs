@@ -125,6 +125,7 @@ public sealed unsafe partial class Runner
         HoldOffIceSpikes(now);
         DungeonMobsLate(now);
         TankMitigation(now);
+        HoldOnPassage(now);
         DragFromPack(now);
         LimitPullsInCrowds(now);
         LastStand(now);
@@ -1033,12 +1034,42 @@ public sealed unsafe partial class Runner
         if (pin == pinnedOnCairn) return;
         pinnedOnCairn = pin;
         Halt("cairn", pin);
+        if (passageHold) Vbm.Set("AIConfig", "ForbidMovement", "true");
         if (pin)
         {
             Vbm.Set("AutoDDConfig", "AutoClear", nameof(ClearMode.Passage));
             ClearTarget();
         }
         Plugin.Log.Debug("Floor {Floor}: {State} on the Cairn", floor, pin ? "holding still" : "free to move");
+    }
+
+    private DateTime passageSince = DateTime.MinValue;
+    private bool passageHold;
+
+    /// <summary>
+    /// Attacked on the Cairn: a fight doesn't stop the transference, stepping off does. We fight from the spot until it
+    /// takes us, except out of an area that lands before that. Longer than it ever takes, or HP low: a fight like any other.
+    /// </summary>
+    private void HoldOnPassage(DateTime now)
+    {
+        const double Transference = 7.5;
+        var player = GameActions.Player;
+        var passage = player != null && Snap.PassageActive && !Snap.IsBossFloor
+            ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) : null;
+        var on = passage != null && GameActions.FlatDistance(passage.Position, player!.Position) < 2.2f;
+        if (!on) passageSince = DateTime.MinValue;
+        else if (passageSince == DateTime.MinValue) passageSince = now;
+        var left = Transference - (now - passageSince).TotalSeconds;
+        var hold = on && GameActions.InCombat && left > -1.5 && GameActions.HpRatio > 0.4f && !dodgeHeld
+                   && !Plugin.ObjectTable.OfType<IBattleNpc>().Any(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting
+                                                                       && CastLeft(n) < left && AreaCovers(n, player!.Position));
+        if (hold && GameActions.FlatDistance(passage!.Position, player!.Position) > 0.7f && !Navmesh.Busy && ActionReady(1.5))
+            Navmesh.MoveTo(passage.Position);
+        if (hold == passageHold) return;
+        passageHold = hold;
+        if (hold) Note($"Floor {floor}: attacked on the {Dungeon.Current.PassageName}, fighting from here until it takes us.");
+        if (hold) Vbm.Set("AIConfig", "ForbidMovement", "true");
+        else if (!Halted && DungeonMovementHold() == null && !dodgeHeld && !dragHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }
 
     private uint trapDataCheckedFor;
@@ -1338,7 +1369,7 @@ public sealed unsafe partial class Runner
             // Only a leftover exploring walk. Not our own moves in the fight (a dodge, the pull-away: Runner.Dodge):
             // stopped here every tick, they would start over each time and stutter on the spot.
             if (Navmesh.Busy && !lookingAway && !dragHeld && !dodgeHeld && now > ownBossMoveUntil
-                && combatWalkUntil == DateTime.MinValue) Navmesh.Stop();
+                && !passageHold && combatWalkUntil == DateTime.MinValue) Navmesh.Stop();
             watchSince = DateTime.MinValue;
             ReleaseRecoveryHold();
             PinOnCairn(false);
@@ -1353,7 +1384,7 @@ public sealed unsafe partial class Runner
             if (GameActions.HasStatus(Ids.Transfigured)
                 || (!Snap.IsBossFloor && GameActions.Player is { } fighter && SilverNear(fighter.Position))) BlockChests(true);
             FightBack();
-            UpdateCombatStuck(now);
+            if (!passageHold) UpdateCombatStuck(now);
             return;
         }
 
