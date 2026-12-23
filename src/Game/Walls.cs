@@ -17,6 +17,27 @@ public static class Walls
     /// <summary>Rays start this high above the feet: under it the floor's own bumps count as walls.</summary>
     private const float Chest = 1.2f;
 
+    /// <summary>What stops a line of sight, and the filter of the game wrapper's own rays.</summary>
+    private const int Sight = 0x4000;
+    /// <summary>What stops the character: some walls have this one only, and a sight ray goes through them.</summary>
+    private const int Body = 0x2000;
+
+    /// <summary>The first thing of any of these materials that way, as a thin ray or a swept sphere.</summary>
+    private static unsafe bool Cast(Vector3 origin, Vector3 dir, float max, int materials, bool sweep, out Vector3 point)
+    {
+        point = default;
+        var module = FFXIVClientStructs.FFXIV.Client.System.Framework.Framework.Instance()->BGCollisionModule;
+        if (module == null) return false;
+        // Mask, then value (64 bits each): with no value, any bit of the mask will do.
+        var filter = stackalloc int[] { materials, 0, 0, 0 };
+        var hit = new RaycastHit();
+        var found = sweep
+            ? module->SweepSphereMaterialFilter(&hit, &origin, &dir, max, 1, filter)
+            : module->RaycastMaterialFilter(&hit, &origin, &dir, max, 1, filter);
+        point = hit.Point;
+        return found;
+    }
+
     /// <summary>Distance to the first wall from <paramref name="from"/> towards <paramref name="dir"/> (flat), up to <paramref name="max"/>.</summary>
     public static float Clearance(Vector3 from, Vector3 dir, float max)
     {
@@ -27,9 +48,9 @@ public static class Walls
         try
         {
             var origin = from + new Vector3(0, Chest, 0);
-            if (BGCollisionModule.RaycastMaterialFilter(origin, dir, out var hit, max))
+            if (Cast(origin, dir, max, Sight | Body, sweep: false, out var point))
             {
-                var d = hit.Point - origin;
+                var d = point - origin;
                 d.Y = 0;
                 return Math.Min(max, d.Length());
             }
@@ -54,9 +75,9 @@ public static class Walls
         try
         {
             var origin = from + new Vector3(0, Chest, 0);
-            if (BGCollisionModule.SweepSphereMaterialFilter(origin, dir, out var hit, max))
+            if (Cast(origin, dir, max, Sight | Body, sweep: true, out var point))
             {
-                var d = hit.Point - origin;
+                var d = point - origin;
                 d.Y = 0;
                 return Math.Min(max, d.Length());
             }
@@ -72,7 +93,9 @@ public static class Walls
     /// A wall stands between two spots: rays from one to the other (not flattened, so a slope between them isn't a
     /// wall) at chest height and again higher up. A step or a low ledge stops only the first; a wall stops both.
     /// </summary>
-    public static bool SightBlocked(Vector3 from, Vector3 to)
+    public static bool SightBlocked(Vector3 from, Vector3 to) => Between(from, to, Sight);
+
+    private static bool Between(Vector3 from, Vector3 to, int materials)
     {
         foreach (var h in new[] { Chest, Chest + 1.5f })
         {
@@ -82,8 +105,8 @@ public static class Walls
             if (len < 1f) return false;
             try
             {
-                if (!BGCollisionModule.RaycastMaterialFilter(a, d / len, out var hit, len)
-                    || Vector3.Distance(hit.Point, a) >= len - 1f) return false;
+                if (!Cast(a, d / len, len, materials, sweep: false, out var point)
+                    || Vector3.Distance(point, a) >= len - 1f) return false;
             }
             catch
             {
@@ -94,8 +117,8 @@ public static class Walls
     }
 
     /// <summary>
-    /// For the log: whatever is solid that way, of any material and layer. The other checks see one material only
-    /// (0x4000, the wrapper's own filter), and something that blocks the character may not have it.
+    /// For the log: whatever is solid that way, of any material and layer, when something the other checks don't see
+    /// stops the character.
     /// </summary>
     public static unsafe string Describe(Vector3 from, Vector3 dir, float max)
     {
@@ -129,8 +152,8 @@ public static class Walls
         return found.Count == 0 ? "nothing" : string.Join("; ", found);
     }
 
-    /// <summary>A walk from one spot to the other goes through a wall: one the rays see, or a closed corridor.</summary>
-    public static bool WalkBlocked(Vector3 from, Vector3 to) => SightBlocked(from, to) || ClosedCorridors.Between(from, to, ClosedCorridors.Current);
+    /// <summary>A walk from one spot to the other goes through a wall: one that stops the character, or a closed corridor.</summary>
+    public static bool WalkBlocked(Vector3 from, Vector3 to) => Between(from, to, Sight | Body) || ClosedCorridors.Between(from, to, ClosedCorridors.Current);
 
     /// <summary>The tighter of the ray and the sweep.</summary>
     public static float BodyClearance(Vector3 from, Vector3 dir, float max) => Math.Min(Clearance(from, dir, max), SweepClearance(from, dir, max));
