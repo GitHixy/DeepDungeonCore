@@ -195,6 +195,35 @@ public sealed class Vbm
 
     private const string WalkingModule = "BossMod.Autorotation.MiscAI.NormalMovement";
 
+    private string? noPicksPreset;
+
+    /// <summary>
+    /// VBM picks no target by itself, in our preset and in its own Multibox next to it (the Focus copy never does).
+    /// Clearing the target isn't enough: it takes the next one on the following frame.
+    /// </summary>
+    public void PickNoTargets(string preset)
+    {
+        if (noPicksPreset != null) return;
+        noPicksPreset = preset;
+        var ok = true;
+        foreach (var name in new[] { preset, Multibox })
+            ok &= SetTransient(name, TargetingModule, "General", "Passive");
+        Plugin.Log.Debug("VBM's target picking paused: {Ok}", ok);
+    }
+
+    /// <summary>VBM picks targets again.</summary>
+    public void PickTargets()
+    {
+        if (noPicksPreset is not { } preset) return;
+        noPicksPreset = null;
+        foreach (var name in new[] { preset, Multibox })
+            ClearTransient(name, TargetingModule, "General");
+        Plugin.Log.Debug("VBM's target picking back on");
+    }
+
+    private const string TargetingModule = "BossMod.Autorotation.MiscAI.AutoTarget";
+    private const string Multibox = "VBM Multibox";
+
     /// <summary>Our preset, ignoring VBM's own Multibox that it always runs next to it with the AI on.</summary>
     public string? OurActivePreset
     {
@@ -277,6 +306,8 @@ public sealed class Vbm
     {
         try
         {
+            // The preset made again starts without the pause: asked for again on the next tick if still wanted.
+            PickTargets();
             var modules = new JsonObject();
 
             // Presets.ListAll only exists in VBM: ask for the sources by name instead.

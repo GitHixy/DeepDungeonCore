@@ -168,6 +168,9 @@ public sealed unsafe partial class Runner
             deadSince = DateTime.MinValue;
         }
 
+        // A fight, a boss, or nothing asking for it any more: VBM needs its targets.
+        if (GameActions.InCombat || Snap.IsBossFloor || now - headingOutAt > TimeSpan.FromSeconds(2)) Vbm.PickTargets();
+
         if (Snap.IsBossFloor) UpdateBoss(now);
         else UpdateExplore(now);
 
@@ -787,11 +790,12 @@ public sealed unsafe partial class Runner
         if (hoardActive)
         {
             Vbm.Set("AutoDDConfig", "AutoClear", nameof(ClearMode.Passage));
-            DropIdleTarget();
+            StartNoFight(now);
             return;
         }
         if (!Snap.PassageActive)
         {
+            Vbm.PickTargets();
             // Back to the plan after a fight that switched the module to "All".
             Vbm.Set("AutoDDConfig", "AutoClear", (Plan.Clear == ClearMode.Passage && ClearsAsItGoes ? ClearMode.All : Plan.Clear).ToString());
             return;
@@ -799,7 +803,7 @@ public sealed unsafe partial class Runner
         if (Plan.Clear == ClearMode.Passage || Plan.Clear == ClearMode.None)
         {
             Vbm.Set("AutoDDConfig", "AutoClear", Plan.Clear.ToString());
-            DropIdleTarget();
+            StartNoFight(now);
             return;
         }
         var level = GameActions.Player?.Level ?? 0;
@@ -808,7 +812,18 @@ public sealed unsafe partial class Runner
         var early = passageWaitSince == DateTime.MinValue || now - passageWaitSince < TimeSpan.FromSeconds(12);
         var keepHunting = early && !cairnCommitted && level < wanted && !Plan.Caution && GameActions.HpRatio >= 0.8f;
         Vbm.Set("AutoDDConfig", "AutoClear", keepHunting ? Plan.Clear.ToString() : nameof(ClearMode.Passage));
-        if (!keepHunting) DropIdleTarget();
+        if (keepHunting) Vbm.PickTargets();
+        else StartNoFight(now);
+    }
+
+    private DateTime headingOutAt = DateTime.MinValue;
+
+    /// <summary>On our way somewhere: VBM takes no new target, and the one it still has goes.</summary>
+    private void StartNoFight(DateTime now)
+    {
+        headingOutAt = now;
+        Vbm.PickNoTargets(Config.VbmPreset);
+        DropIdleTarget();
     }
 
     /// <summary>
@@ -1142,6 +1157,7 @@ public sealed unsafe partial class Runner
         halts.Clear();
         coverHeld = false;
         Vbm.LetWalk();
+        Vbm.PickTargets();
         Vbm.Set("AIConfig", "ForbidMovement", "false", force: true);
     }
 
