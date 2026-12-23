@@ -197,7 +197,13 @@ public sealed unsafe partial class Runner
         if (fresh || !Navmesh.Busy || GameActions.FlatDistance(goal, dodgeGoal) > 2.5f)
         {
             dodgeGoal = goal;
-            BossMoveTo(goal, 2f);
+            if (hideTurn is { } turn && goal == hideGoal)
+            {
+                ownBossMoveUntil = now + TimeSpan.FromSeconds(CastLeft(caster));
+                Navmesh.Follow([turn, goal]);
+            }
+            else BossMoveTo(goal, 2f);
+            hideTurn = null;
         }
 
         // Cover starts at the corner, where a step of the caster takes it away: the walk goes on to the spot behind it,
@@ -499,18 +505,37 @@ public sealed unsafe partial class Runner
     {
         var spots = HideSpots(caster.Position, from);
         spots.AddRange(FarSpots(caster.Position, from, HideRadius(caster.CastActionId) + 1.5f));
+        // One we can't get to before the cast ends hides nothing: only when there's no other.
+        var reach = CastLeft(caster) * RunSpeed;
+        if (spots.Any(s => GameActions.FlatDistance(from, s) <= reach)) spots.RemoveAll(s => GameActions.FlatDistance(from, s) > reach);
         // Off at once towards one with a clear way to it, if there is one. Asked for before the walks to compare:
         // vnavmesh plans one at a time, and behind twenty others this one started most of a second late.
         var traps = TrapsMatter ? TrapSpots() : [];
         Vector3? first = spots.Count > 0
-            ? spots.OrderBy(s => IntoBump(from, s) || Walls.WalkBlocked(from, s)).ThenBy(s => DodgeSpot.Crosses(from, s, traps, TrapClearance)).First()
+            ? spots.OrderBy(Solid).ThenBy(s => traps.Count(t => DodgeSpot.Crosses(from, s, [t], TrapClearance))).First()
             : null;
-        if (first is { } go) BossMoveTo(go, 2f);
+        hideTurn = null;
         hideWalksFrom = from;
+        // Straight there means a wall or a possible trap: with one turn on the way instead, if that avoids both.
+        if (first is { } near && (Solid(near) || DodgeSpot.Crosses(from, near, traps, TrapClearance))
+            && DodgeSpot.OneTurn(from, spots, reach, traps, TrapClearance, (a, b) => !IntoBump(a, b) && !Walls.WalkBlocked(a, b)) is { } way)
+        {
+            Plugin.Log.Debug("Hiding: round a wall or a trap at {X:F1}, {Z:F1} to {GX:F1}, {GZ:F1}", way.Turn.X, way.Turn.Z, way.Goal.X, way.Goal.Z);
+            hideTurn = way.Turn;
+            hideWalks = [];
+            hidePath = [way.Turn, way.Goal];
+            return way.Goal;
+        }
+        if (first is { } go) BossMoveTo(go, 2f);
         hideWalks = [.. spots.Select(s => (Spot: s, Path: Navmesh.Pathfind(from, s))).Where(w => w.Path != null).Select(w => (w.Spot, w.Path!))];
         hidePath = [];
         return first;
+
+        bool Solid(Vector3 s) => IntoBump(from, s) || Walls.WalkBlocked(from, s);
     }
+
+    /// <summary>The turn on the way to the hiding spot just picked, until that walk is set off on.</summary>
+    private Vector3? hideTurn;
 
     /// <summary>Once, when vnavmesh has answered for every spot: the one with the shortest walk that no wall stops.</summary>
     private Vector3? ReachableHide(IBattleNpc caster)

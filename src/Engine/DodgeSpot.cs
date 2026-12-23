@@ -158,6 +158,33 @@ public static class DodgeSpot
     }
 
     /// <summary>
+    /// The shortest walk with one turn, within <paramref name="reach"/> yalms, to any of the goals: past no trap, and with
+    /// both legs <paramref name="open"/>. Null when there's none.
+    /// </summary>
+    public static (Vector3 Turn, Vector3 Goal)? OneTurn(Vector3 from, IReadOnlyCollection<Vector3> goals, float reach,
+        IReadOnlyCollection<Vector3> traps, float clearance, Func<Vector3, Vector3, bool> open)
+    {
+        var turns = new List<Vector3>();
+        foreach (var r in new[] { 3f, 6f, 9f, 13f })
+            for (var i = 0; i < 24; i++)
+            {
+                var (sin, cos) = MathF.SinCos(i * MathF.PI / 12f);
+                turns.Add(from + new Vector3(sin, 0, cos) * r);
+            }
+        // Asking about the walls costs far more than the distances: the first leg once per turn, the second only for the shortest.
+        var firstLeg = new Dictionary<Vector3, bool>();
+        foreach (var (turn, goal, _) in turns.Where(t => !Crosses(from, t, traps, clearance))
+                     .SelectMany(t => goals.Select(g => (Turn: t, Goal: g, Length: Flat(from, t) + Flat(t, g))))
+                     .Where(w => w.Length <= reach).OrderBy(w => w.Length))
+        {
+            if (Crosses(turn, goal, traps, clearance)) continue;
+            if (!firstLeg.TryGetValue(turn, out var clear)) firstLeg[turn] = clear = open(from, turn);
+            if (clear && open(turn, goal)) return (turn, goal);
+        }
+        return null;
+    }
+
+    /// <summary>
     /// The navmesh's path goes to the spot, and about straight. One that stops short or makes a detour means a wall
     /// between, whatever the rays say: some block the character and no ray.
     /// </summary>
