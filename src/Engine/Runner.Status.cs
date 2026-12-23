@@ -74,7 +74,7 @@ public sealed partial class Runner
     {
         var t = Config.TitleRun;
         if (!t.Active) return default;
-        var floors = Telemetry.Recent.Where(r => r.Kind == "title" && r.Time >= t.StartedAt && r.Floor % 10 != 0).ToList();
+        var floors = Telemetry.Recent.Where(r => r.Kind == "title" && r.Time >= t.StartedAt && (r.Job.Length == 0 || r.Job == JobName(t.JobId)) && r.Floor % 10 != 0).ToList();
         if (floors.Count == 0) return default;
         var slow = floors.MaxBy(r => r.Seconds)!;
         return (floors.Count, floors.Average(r => r.Seconds), floors.Sum(r => r.StuckEvents), slow.Seconds, slow.Floor);

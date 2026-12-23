@@ -117,7 +117,7 @@ public sealed partial class MainWindow : Window
             Theme.Rule();
         }
 
-        // A job change would throw away the other job's title run: ask first.
+        // Another job starts in a slot that gets reset: ask first.
         if (confirmJobSwitch)
         {
             var question = Runner.JobSwitchQuestion();
@@ -125,15 +125,16 @@ public sealed partial class MainWindow : Window
                 confirmJobSwitch = false;
             else
             {
-                Theme.Callout(FontAwesomeIcon.ExclamationTriangle, "Delete the title run to make room?", question, Theme.Warn);
-                if (Theme.DangerButton($"Delete it and start as {Game.GameActions.JobAbbreviation}"))
+                var deletes = Runner.JobSwitchDeletes;
+                Theme.Callout(FontAwesomeIcon.ExclamationTriangle, deletes ? "Delete a title run to make room?" : "Start in the other save slot?", question, Theme.Warn);
+                if (Theme.DangerButton($"{(deletes ? "Delete it and start" : "Reset that slot and start")} as {Game.GameActions.JobAbbreviation}"))
                 {
                     confirmJobSwitch = false;
                     Runner.Start(jobSwitchConfirmed: true);
                     if (Runner.Running && Config.HideWindowWhileRunning) IsOpen = false;
                 }
                 ImGui.SameLine();
-                if (Theme.GhostButton("Keep it")) confirmJobSwitch = false;
+                if (Theme.GhostButton("Not now")) confirmJobSwitch = false;
                 Theme.Rule();
             }
         }
@@ -218,6 +219,8 @@ public sealed partial class MainWindow : Window
         ImGui.Spacing();
         Theme.Meter(Math.Clamp((t.Active ? t.NextFloor - 1 : 0) / (float)Config.GoalFloor, 0, 1), ImGui.GetContentRegionAvail().X, 8, Theme.Gold,
             $"Title progress {(t.Active ? t.NextFloor - 1 : 0)}/{Config.GoalFloor}");
+        if (Config.ParkedRun is { Active: true } parked)
+            ImGui.TextColored(Theme.TextMuted, $"Also saved: {Runner.JobLabel(parked.JobId)} at floor {parked.NextFloor}, slot {Config.FarmSlot + 1}. Start as {Runner.JobLabel(parked.JobId)} to carry on with it.");
 
         Theme.Rule();
         Theme.SectionHeader("Right now", FontAwesomeIcon.Eye);
@@ -484,8 +487,8 @@ public sealed partial class MainWindow : Window
         ImGui.SameLine();
         if (Theme.SegmentedControl("slot", ref title, "Slot 1", "Slot 2"))
         {
-            Config.TitleSlot = title;
-            Config.FarmSlot = 1 - title;
+            // Each run stays with the slot it's saved in.
+            if (title != Config.TitleSlot) Campaign.SwapRuns(Config);
             Changed();
         }
 

@@ -73,13 +73,16 @@ public sealed class Configuration
     /// <summary>Save slot (0 or 1) used for the title run.</summary>
     public int TitleSlot { get; set; }
 
-    /// <summary>The other save slot: no longer played (no practice or farming sets), only recognised when started inside it.</summary>
+    /// <summary>The other save slot: holds <see cref="ParkedRun"/>, if there is one.</summary>
     public int FarmSlot { get; set; } = 1;
 
     /// <summary>Practice sets played so far (only a run picked up inside the other slot is one now).</summary>
     public int PracticeSetsPlayed { get; set; }
 
     public TitleRunState TitleRun { get; set; } = new();
+
+    /// <summary>Another job's title run, saved in the other slot while <see cref="TitleRun"/> is played.</summary>
+    public TitleRunState ParkedRun { get; set; } = new();
 
     /// <summary>The user has agreed, once, that both save slots belong to AutoPalace and get reset.</summary>
     public bool SlotsConfirmed { get; set; }
@@ -201,6 +204,7 @@ public sealed class Configuration
     public void Sanitize()
     {
         TitleRun ??= new TitleRunState();
+        ParkedRun ??= new TitleRunState();
         TitleSlot = Math.Clamp(TitleSlot, 0, 1);
         FarmSlot = Math.Clamp(FarmSlot, 0, 1);
         if (FarmSlot == TitleSlot)
@@ -211,6 +215,7 @@ public sealed class Configuration
         PotionTarget = Math.Clamp(PotionTarget, MinSustainingPotions, 999);
         StuckSeconds = Math.Clamp(StuckSeconds, 8, 120);
         TitleRun.NextFloor = Math.Clamp(TitleRun.NextFloor, 1, Dungeon.Current.LastFloor + 1);
+        ParkedRun.NextFloor = Math.Clamp(ParkedRun.NextFloor, 1, Dungeon.Current.LastFloor + 1);
         if (string.IsNullOrWhiteSpace(VbmPreset))
             VbmPreset = Dungeon.Current.PluginName;
     }

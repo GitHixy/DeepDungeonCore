@@ -157,32 +157,47 @@ public sealed partial class Runner : IDisposable
             ? a : $"job {jobId}";
 
     /// <summary>
-    /// The question to ask before starting, when the title run's save belongs to another job: starting
-    /// as this one wipes it (the slot is reset on entry). Null when there's nothing to lose.
+    /// The question to ask before starting on another job than the title run's, when that resets a save slot.
+    /// Null when there's nothing to lose.
     /// </summary>
     public string? JobSwitchQuestion()
     {
         var t = Config.TitleRun;
-        if (!t.Active || t.JobId == 0 || GameActions.Player == null || t.JobId == GameActions.JobId) return null;
-        var where = t.NextFloor > 1 ? $"saved at floor {t.NextFloor}" : "just started";
-        return $"The title run belongs to {JobName(t.JobId)} ({where}, attempt {t.Attempts}). Starting as {GameActions.JobAbbreviation} "
-               + $"deletes it to make room: the title slot is reset and {GameActions.JobAbbreviation} starts from floor 1. "
-               + $"Switch back to {JobName(t.JobId)} to keep it.";
+        if (GameActions.Player == null) return null;
+        var me = GameActions.JobAbbreviation;
+        switch (Campaign.SwitchFor(Config, GameActions.JobId))
+        {
+            case JobSwitch.OtherSlot:
+                return $"{JobName(t.JobId)}'s title run ({Where(t)}) stays saved in slot {Config.TitleSlot + 1}. {me} starts from floor 1 in "
+                       + $"slot {Config.FarmSlot + 1}, which is reset: anything saved there is lost.";
+            case JobSwitch.Replace:
+                var lost = Campaign.Replaced(Config);
+                var kept = lost == t ? Config.ParkedRun : t;
+                return $"Both save slots are taken: {JobName(lost.JobId)} ({Where(lost)}) and {JobName(kept.JobId)} ({Where(kept)}). Starting as {me} "
+                       + $"deletes {JobName(lost.JobId)}'s run and starts from floor 1 in its slot. {JobName(kept.JobId)}'s is kept.";
+            default:
+                return null;
+        }
+
+        static string Where(TitleRunState run) => run.NextFloor > 1 ? $"floor {run.NextFloor}" : "just started";
     }
 
-    /// <param name="jobSwitchConfirmed">The player agreed to lose the other job's title run (see <see cref="JobSwitchQuestion"/>).</param>
+    /// <summary>Whether the start <see cref="JobSwitchQuestion"/> asks about deletes a title run.</summary>
+    public bool JobSwitchDeletes => Campaign.SwitchFor(Config, GameActions.JobId) == JobSwitch.Replace;
+
+    /// <param name="jobSwitchConfirmed">The player agreed to the slot being reset (see <see cref="JobSwitchQuestion"/>).</param>
     /// <param name="resuming">Started by itself after a reload: on the wrong job, it changes back to the title run's gear set first.</param>
     public bool Start(bool jobSwitchConfirmed = false, bool resuming = false)
     {
         if (Running) return true;
         var issues = Preflight();
-        // Another job's title run is in the slot: only with the player's say-so is it thrown away.
         var t = Config.TitleRun;
-        if (issues.Count == 0 && JobSwitchQuestion() is { } question)
+        var change = GameActions.Player == null ? JobSwitch.None : Campaign.SwitchFor(Config, GameActions.JobId);
+        if (issues.Count == 0 && change != JobSwitch.None)
         {
             // Picking the run back up on the wrong job: the title run's job is the one to go back to, not a question
             // for the player.
-            if (resuming && !jobSwitchConfirmed && GearsetFor(t.JobId) is var set and >= 0)
+            if (resuming && t.Active && !jobSwitchConfirmed && GearsetFor(t.JobId) is var set and >= 0)
             {
                 startAfterJob = t.JobId;
                 startAfterJobUntil = DateTime.UtcNow.AddSeconds(20);
@@ -190,16 +205,20 @@ public sealed partial class Runner : IDisposable
                 EquipGearset(set);
                 return true;
             }
-            if (!jobSwitchConfirmed)
+            // A slot is only reset with the player's say-so.
+            if (!jobSwitchConfirmed && JobSwitchQuestion() is { } question)
                 issues.Add($"{question} Confirm it in the {Dungeon.Current.PluginName} window.");
             else
             {
-                var old = JobName(t.JobId);
-                t.Active = false;
-                t.JobId = 0;
-                t.NextFloor = 1;
+                var me = GameActions.JobAbbreviation;
+                var deleted = change == JobSwitch.Replace ? JobName(Campaign.Replaced(Config).JobId) : null;
+                Campaign.SwitchTo(Config, GameActions.JobId);
                 plugin.ConfigService.Save();
-                Say($"New job ({GameActions.JobAbbreviation}): {old}'s title run deleted, starting over from floor 1.");
+                var other = Config.ParkedRun is { Active: true } parked
+                    ? $" {JobName(parked.JobId)}'s run (floor {parked.NextFloor}) stays in slot {Config.FarmSlot + 1}." : string.Empty;
+                Say(change == JobSwitch.Resume
+                    ? $"{me}'s title run picked up from slot {Config.TitleSlot + 1}, floor {Config.TitleRun.NextFloor}.{other}"
+                    : $"{me} starts from floor 1 in slot {Config.TitleSlot + 1}.{(deleted != null ? $" {deleted}'s run was deleted." : string.Empty)}{other}");
             }
         }
         if (issues.Count > 0)

@@ -19,9 +19,54 @@ public sealed record PlannedRun(RunKind Kind, int Slot, int StartFloor, bool Res
 /// <summary>How a floor is going to be played: what VBM is told, plus AutoPalace's own caution.</summary>
 public sealed record FloorPlan(Arm Arm, ClearMode Clear, int MaxPull, bool OpenChests, bool FullClear, bool Caution, double EmergencyHp, string Why);
 
-/// <summary>Decides between farming, practising and the title run.</summary>
+/// <summary>What starting as a job does to the title runs saved in the two slots.</summary>
+public enum JobSwitch
+{
+    /// <summary>The current run is this job's, or there's none.</summary>
+    None,
+    /// <summary>This job's run is the parked one: the two change places.</summary>
+    Resume,
+    /// <summary>The current run is parked, and this job starts in the other slot.</summary>
+    OtherSlot,
+    /// <summary>Both slots hold other jobs' runs: the one on the lower floor makes room.</summary>
+    Replace,
+}
+
+/// <summary>Decides which title run is played, and in which slot.</summary>
 public static class Campaign
 {
+    public static JobSwitch SwitchFor(Configuration c, uint job)
+    {
+        if (job == 0 || (c.TitleRun.Active && (c.TitleRun.JobId == 0 || c.TitleRun.JobId == job))) return JobSwitch.None;
+        if (c.ParkedRun.Active && c.ParkedRun.JobId == job) return JobSwitch.Resume;
+        if (!c.TitleRun.Active) return JobSwitch.None;
+        return c.ParkedRun.Active ? JobSwitch.Replace : JobSwitch.OtherSlot;
+    }
+
+    /// <summary>The run <see cref="JobSwitch.Replace"/> gives up.</summary>
+    public static TitleRunState Replaced(Configuration c)
+        => c.ParkedRun.NextFloor < c.TitleRun.NextFloor ? c.ParkedRun : c.TitleRun;
+
+    /// <summary>Makes <paramref name="job"/>'s run the current one, its slot with it.</summary>
+    public static void SwitchTo(Configuration c, uint job)
+    {
+        var what = SwitchFor(c, job);
+        if (what == JobSwitch.None) return;
+        if (what != JobSwitch.Replace || Replaced(c) == c.ParkedRun) SwapRuns(c);
+        if (what == JobSwitch.Resume) return;
+        c.TitleRun = new TitleRunState { Attempts = c.TitleRun.Attempts, BestFloor = c.TitleRun.BestFloor };
+    }
+
+    /// <summary>The current and the parked run change places. Each stays in the slot it's saved in.</summary>
+    public static void SwapRuns(Configuration c)
+    {
+        (c.TitleRun, c.ParkedRun) = (c.ParkedRun, c.TitleRun);
+        (c.TitleSlot, c.FarmSlot) = (c.FarmSlot, c.TitleSlot);
+        // Both count for the character, not for one run.
+        c.TitleRun.Attempts = Math.Max(c.TitleRun.Attempts, c.ParkedRun.Attempts);
+        c.TitleRun.BestFloor = Math.Max(c.TitleRun.BestFloor, c.ParkedRun.BestFloor);
+    }
+
     public static int Aetherpool(Configuration c) => Math.Min(c.AetherpoolArm, c.AetherpoolArmor);
 
     /// <summary>Null when the campaign is over.</summary>
