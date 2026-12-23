@@ -626,7 +626,7 @@ public sealed unsafe partial class Runner
     private void InstantPotion(DateTime now)
     {
         var item = Dungeon.Current.InstantPotionItem;
-        if (item == 0 || !GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= 0.7f) return;
+        if (item == 0 || !GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= 0.8f) return;
         var bag = GameActions.ItemCount(item);
         if (GameActions.HpRatio < 0.3f && now - lastInstantLog > TimeSpan.FromSeconds(15))
         {

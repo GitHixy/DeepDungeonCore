@@ -6,10 +6,14 @@ public static class InstantPotionRule
     /// <summary>The last two wait for half HP; any beyond them are there to be used.</summary>
     public const int Reserve = 2;
 
+    /// <summary>From here on they won't run out: one goes in as soon as it isn't wasted (it heals about 17%).</summary>
+    public const int Plenty = 10;
+
     /// <summary>The HP share under which one goes in; 0 with none left.</summary>
     public static float Line(int inBag, int enemiesOnUs, bool boss)
         => inBag <= 0 ? 0f
             : inBag <= Reserve ? 0.5f
+            : inBag >= Plenty ? 0.8f
             : boss || enemiesOnUs >= 3 ? 0.7f
             : 0.6f;
 

@@ -36,7 +36,7 @@ public sealed unsafe partial class Runner
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
-            if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom)) continue;
+            if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             // One to hide from reaches across the room.
             if (Vector3.Distance(n.Position, player.Position) > n.HitboxRadius + (a.HideFrom ? 40f : 15f)) continue;
             caster = n;
@@ -94,10 +94,10 @@ public sealed unsafe partial class Runner
             goal = PastTraps(-facing, caster.HitboxRadius + 1.5f) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
             how = "getting behind it";
         }
-        else if (move.GetOut)
+        else if (move.GetOut || move.DrawsIn)
         {
             // Radius unknown: "huge" ones get more room.
-            var safe = caster.HitboxRadius + (HugeGetOut(caster, move) ? 13f : 9f);
+            var safe = caster.HitboxRadius + (move.DrawsIn ? 6f : HugeGetOut(caster, move) ? 13f : 9f);
             if (len >= safe) { HoldStill(); return; }
             if (PastTraps(dir, safe + 1f) is { } clear) goal = clear;
             else
@@ -156,6 +156,14 @@ public sealed unsafe partial class Runner
                 spot => Walls.Clear(player.Position, spot));
         }
     }
+
+    /// <summary>
+    /// Still close to a draw-in with its cast nearly over: immune to it (Inner Release, Arm's Length), VBM stays and
+    /// hits. The AoE that follows a second later isn't stopped by that and takes over a third of a tank's HP.
+    /// </summary>
+    private static bool StayedForDrawIn(IBattleNpc caster, BeastAbility move, Vector3 at)
+        => move.DrawsIn && caster.TotalCastTime - caster.CurrentCastTime < 1.2f
+           && GameActions.FlatDistance(caster.Position, at) < caster.HitboxRadius + 5f;
 
     private Vector3? hideGoal;
     /// <summary>The open-room goal taken after the hide spot proved unreachable, kept for the rest of the cast.</summary>
