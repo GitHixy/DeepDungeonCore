@@ -1,0 +1,19 @@
+name: Explain changes
+
+# Posts every pushed commit that explains itself (a body under its title) to the core's Discord channel.
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  explain:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/explain.py "$GITHUB_EVENT_PATH"
+        env:
+          CORE_CHANGES_WEBHOOK: ${{ secrets.CORE_CHANGES_WEBHOOK }}
