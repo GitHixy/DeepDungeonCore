@@ -28,6 +28,30 @@ public static class DodgeSpot
     }
 
     /// <summary>
+    /// <see cref="Around"/> at each radius in turn. When every one of those walks passes a possible trap: the spot whose
+    /// walk passes the fewest, the first radius and the straightest way first. Null when none is walkable.
+    /// </summary>
+    public static Vector3? AroundOrFewestTraps(Vector3 from, Vector3 caster, Vector3 toward, IReadOnlyList<float> radii,
+        IReadOnlyCollection<Vector3> traps, float clearance, Func<Vector3, bool> walkable)
+    {
+        foreach (var radius in radii)
+        {
+            if (Around(from, caster, toward, radius, traps, clearance, walkable) is { } clean) return clean;
+        }
+        // One spot at a time with nothing in its way: only the walkable ones are left to compare.
+        var open = new List<Vector3>();
+        foreach (var radius in radii)
+        {
+            Around(from, caster, toward, radius, [], clearance, spot =>
+            {
+                if (walkable(spot)) open.Add(spot);
+                return false;
+            });
+        }
+        return open.Count == 0 ? null : open.MinBy(spot => traps.Count(t => Crosses(from, spot, [t], clearance)));
+    }
+
+    /// <summary>
     /// The area of a cast: stay out of it (a blast) or in it (the safe middle of a donut). Round, unless
     /// <see cref="Line"/> or <see cref="Cone"/> made it.
     /// </summary>

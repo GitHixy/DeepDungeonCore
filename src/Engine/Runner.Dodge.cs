@@ -126,12 +126,8 @@ public sealed unsafe partial class Runner
             var facing = new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation)) * (move.Backward ? -1f : 1f);
             // Already well out of it (more than 75° off its middle): stay and keep hitting.
             if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
-            if (PastTraps(-facing, caster.HitboxRadius + 1.5f) is { } behind) goal = behind;
-            else
-            {
-                goal = caster.Position - facing * (caster.HitboxRadius + 1.5f);
-                if (BetterTaken(goal)) { TakeIt(); return; }
-            }
+            goal = PastTraps(-facing) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
+            if (BetterTaken(goal)) { TakeIt(); return; }
             how = move.Backward ? "getting in front of it" : "getting behind it";
         }
         else if (move.GetOut || move.DrawsIn)
@@ -250,16 +246,16 @@ public sealed unsafe partial class Runner
             if (dodgeHeld && Navmesh.Busy) Navmesh.Stop();
         }
 
-        // A spot that way round the caster with no possible trap on the walk: a mine takes far more than most casts.
-        // The one we're already walking to stays the goal while it holds, so the walk doesn't start over.
-        Vector3? PastTraps(Vector3 toward, float radius)
+        // A spot that way round the caster with no possible trap on the walk, or as few as can be: a mine takes far more
+        // than most casts. Just past the hitbox, else right behind its middle, else farther out.
+        // The one we're already walking to stays the goal while it's on that side, so the walk doesn't start over.
+        Vector3? PastTraps(Vector3 toward)
         {
             var traps = TrapsMatter ? TrapSpots() : [];
             if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy
-                && MathF.Abs(GameActions.FlatDistance(dodgeGoal, caster.Position) - radius) < 1f
-                && Vector3.Dot(Vector3.Normalize(dodgeGoal - caster.Position), toward) > 0.2f
-                && !DodgeSpot.Crosses(player.Position, dodgeGoal, traps, TrapClearance)) return dodgeGoal;
-            return DodgeSpot.Around(player.Position, caster.Position, toward, radius, traps, TrapClearance,
+                && Vector3.Dot(Vector3.Normalize(dodgeGoal - caster.Position), toward) > 0.2f) return dodgeGoal;
+            var hitbox = caster.HitboxRadius;
+            return DodgeSpot.AroundOrFewestTraps(player.Position, caster.Position, toward, [hitbox + 1.5f, hitbox * 0.5f, hitbox + 4f], traps, TrapClearance,
                 spot => Walls.Clear(player.Position, spot));
         }
     }
