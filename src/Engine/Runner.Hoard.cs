@@ -47,6 +47,10 @@ public sealed unsafe partial class Runner
         return best != null && bestDist < 100f ? best : null;
     }
 
+    /// <summary>Shown, not dug up nor given up, and we're going for it.</summary>
+    private bool HoardAhead => !hoardDone && Config.DigHoard && !Snap.IsBossFloor && !behindSchedule && hoardDugAt < floorStart
+                               && pomanderTookEffect.Contains(Pomander.Intuition) && FindHoard() != null;
+
     /// <summary>Out of combat, before the Cairn: true while busy with the hoard.</summary>
     private bool UpdateHoard(DateTime now)
     {

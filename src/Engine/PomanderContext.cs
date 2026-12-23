@@ -34,6 +34,10 @@ public sealed class PomanderContext
     public HashSet<Pomander> UsedThisFloor = [];
     /// <summary>The game said "You sense the Accursed Hoard calling you..." on entering this floor.</summary>
     public bool HoardSensed;
+    /// <summary>The Accursed Hoard is in sight and we're going to dig it up, which a transformation puts off.</summary>
+    public bool HoardAhead;
+    /// <summary>Monsters alive within a transformation's reach (40 y), those on us included.</summary>
+    public int MonstersNear;
     /// <summary>The set clock runs late: behind schedule, or past 100 more than 4.2 minutes a floor so far.</summary>
     public bool SetLate;
     /// <summary>25 minutes or less left in the set with floors still to go, or behind schedule: Rage for the kills.</summary>

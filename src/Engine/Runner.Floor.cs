@@ -1873,6 +1873,9 @@ public sealed unsafe partial class Runner
             // Sensed on entering, not as the answer to our own Intuition, and not dug up yet.
             HoardSensed = hoardSensedAt >= floorStart - TimeSpan.FromSeconds(10)
                           && !usedThisFloor.Contains(Pomander.Intuition) && hoardDugAt < floorStart,
+            HoardAhead = HoardAhead,
+            MonstersNear = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable
+                                                                              && GameActions.FlatDistance(n.Position, player.Position) < 40f),
             Transfigured = GameActions.HasStatus(Ids.Transfigured),
             ItemPenalty = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked,
             KnockbackPenalty = GameActions.HasStatus(Ids.KnockbackPenalty),
