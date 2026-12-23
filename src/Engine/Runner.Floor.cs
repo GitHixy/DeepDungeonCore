@@ -953,13 +953,14 @@ public sealed unsafe partial class Runner
             Plugin.Log.Debug("Floor {Floor}: couldn't open on {Name} myself (status {Status})", floor, picked.En(), strikeStatus);
         }
 
-        // Stuck again where the last step back started, with possible-trap circles all around:
-        // that's the circles boxing us in, not a wall. More steps back won't help, unblock now.
+        // Stuck again where the last step back started: the possible-trap circles, not a wall. More steps back won't
+        // help, unblock now. They can close the way farther on, with none next to us, so above the deep floors and healthy
+        // they needn't be around us.
         if (backOffsInARow >= 1 && Vector3.Distance(player.Position, backOffFrom) < 3f && TrapsMatter)
         {
             var p2 = new Vector2(player.Position.X, player.Position.Z);
             var close = TrapSpots().Count(s => Vector2.Distance(new Vector2(s.X, s.Z), p2) < 6f);
-            if (close >= 3)
+            if (close >= 3 || (floor < Dungeon.Current.DeepFloor && GameActions.HpRatio >= 0.8f))
             {
                 Plugin.Log.Debug("Floor {Floor}: stuck at the same spot with {Count} possible traps around: boxed in", floor, close);
                 backOffsInARow = 3;
