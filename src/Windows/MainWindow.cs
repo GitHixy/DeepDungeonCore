@@ -493,7 +493,10 @@ public sealed partial class MainWindow : Window
         if (Theme.ToggleRow("Dig up the Accursed Hoard", ref dig,
                 $"When a {Palace.Name(Pomander.Intuition)} shows the hoard, walk there (around the traps) and dig it up before the {Dungeon.Current.PassageName}. Skipped with fewer than 3 free inventory slots, on boss floors, and after 45s."))
         { Config.DigHoard = dig; Changed(); }
-        DrawDungeonSettings();
+        var sacks = Config.OpenSacks;
+        if (Theme.ToggleRow("Have the hoard sacks appraised", ref sacks,
+                $"Between runs, {Dungeon.Current.AppraiserName}, next to {Dungeon.Current.EntryNpcName} in {Dungeon.Current.EntryPlace}, appraises the sacks from the Accursed Hoard (they can't be opened any other way). Needs at least 2 free inventory slots."))
+        { Config.OpenSacks = sacks; Changed(); }
 
         DrawTomestones();
 
@@ -594,8 +597,6 @@ public sealed partial class MainWindow : Window
         if (Theme.GhostButton("What's new")) plugin.ChangelogWindow.ShowAll();
     }
 
-    /// <summary>The settings only this dungeon has, under the campaign's (the plugin's own MainWindow part).</summary>
-    partial void DrawDungeonSettings();
 
     private void Toggle(string label, Func<bool> get, Action<bool> set, string? help = null)
     {

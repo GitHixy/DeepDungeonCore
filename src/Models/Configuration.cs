@@ -132,7 +132,7 @@ public sealed class Configuration
     /// <summary>After a Pomander of Intuition shows the Accursed Hoard, go dig it up before the Cairn.</summary>
     public bool DigHoard { get; set; } = true;
 
-    /// <summary>Have the Expedition Bishop appraise the Accursed Hoard's trimmed sacks at Quarrymill between runs.</summary>
+    /// <summary>Have the Accursed Hoard's sacks appraised between runs, next to the entry NPC.</summary>
     public bool OpenSacks { get; set; } = true;
 
     /// <summary>Between runs, have Knightshopper buy a saved tomestone list when a tomestone reaches its line.</summary>

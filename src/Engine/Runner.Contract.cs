@@ -40,10 +40,4 @@ public sealed unsafe partial class Runner
 
     /// <summary>The dungeon's item rules: which pomander to use now, and why.</summary>
     private partial (Pomander Pomander, string Why)? DecidePomander(PomanderContext c);
-
-    /// <summary>A new visit outside starts: forget the last one's errands.</summary>
-    private partial void ResetOutsideErrands();
-
-    /// <summary>Outside, between runs, before the potions: the dungeon's own errands. True while busy.</summary>
-    private partial bool UpdateOutsideErrands(DateTime now);
 }

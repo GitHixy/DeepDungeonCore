@@ -36,7 +36,7 @@ public sealed unsafe partial class Runner
         captainSince = DateTime.MinValue;
         queuedSince = DateTime.MinValue;
         ResetShopState();
-        ResetOutsideErrands();
+        ResetSackState();
         ResetTomestones();
         ResetTravel();
     }
@@ -127,8 +127,8 @@ public sealed unsafe partial class Runner
             return;
         }
 
-        // The Accursed Hoard's sacks: the Expedition Bishop appraises them, while there's room for what comes out.
-        if (queuedSince == DateTime.MinValue && saveMode == SaveMenuMode.None && UpdateOutsideErrands(now))
+        // The Accursed Hoard's sacks: the appraiser opens them, while there's room for what comes out.
+        if (queuedSince == DateTime.MinValue && saveMode == SaveMenuMode.None && UpdateSacks(now))
             return;
 
         // Potions first, while we're standing next to the vendor anyway.

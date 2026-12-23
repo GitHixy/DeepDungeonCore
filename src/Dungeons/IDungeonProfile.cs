@@ -83,6 +83,15 @@ public interface IDungeonProfile
     string EntryWarpNpcName => "";
     Vector3 EntryWarpNpcPosition => default;
 
+    /// <summary>
+    /// Who opens the Accursed Hoard's sacks, how a sentence names them, where they stand (next to the entry NPC), and
+    /// how the sacks' English names end.
+    /// </summary>
+    uint AppraiserNpc { get; }
+    string AppraiserName { get; }
+    Vector3 AppraiserPosition { get; }
+    string SackSuffix { get; }
+
     // ------------------------------------------------------------ objects
     /// <summary>The object that opens with kills and takes us to the next floor.</summary>
     uint PassageObject { get; }
