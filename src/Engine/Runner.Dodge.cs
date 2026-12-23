@@ -258,10 +258,11 @@ public sealed unsafe partial class Runner
     /// <summary>
     /// Still close to a draw-in with its cast nearly over: immune to it (Inner Release, Arm's Length), VBM stays and
     /// hits. The AoE that follows a second later isn't stopped by that and takes over a third of a tank's HP.
+    /// A dodge under way counts until the cast is over: let go of on the edge, VBM walks straight back in.
     /// </summary>
-    private static bool StayedForDrawIn(IBattleNpc caster, BeastAbility move, Vector3 at)
+    private bool StayedForDrawIn(IBattleNpc caster, BeastAbility move, Vector3 at)
         => move.DrawsIn && caster.TotalCastTime - caster.CurrentCastTime < 1.2f
-           && GameActions.FlatDistance(caster.Position, at) < caster.HitboxRadius + 5f;
+           && (GameActions.FlatDistance(caster.Position, at) < caster.HitboxRadius + 5f || (dodgeHeld && dodgeCaster == caster.GameObjectId));
 
     /// <summary>The Dragon's Voice and its like leave 8 y around the caster safe.</summary>
     private const float DonutMiddle = 8f;
