@@ -60,6 +60,8 @@ public sealed unsafe partial class Runner
         var dir = len > 0.5f ? to / len : new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
         Vector3 goal;
         string how;
+        // Something stopped the last walk: off again, however near the new spot is to the old one.
+        var again = false;
         // Two at once (a pair of chimeras: one to get away from, one to stay close to): a spot safe from both, not from
         // the first one found. When there's none, that first one as usual.
         if (zones.Count >= 2 && (move.GetOut || move.GetIn) && !move.HideFrom && SafeFromAll() is { } both)
@@ -95,7 +97,9 @@ public sealed unsafe partial class Runner
             {
                 blockedHides.Clear();
                 wayCheck = null;
+                ForgetWayRound();
             }
+            else if (WayRound(caster, safe + 0.5f, player.Position, now)) return;
             else if (WayRefused() is { } refused)
             {
                 blockedHides.Add(refused);
@@ -107,12 +111,16 @@ public sealed unsafe partial class Runner
                 RememberBump(player.Position, []);
                 dodgeMovedAt = now;
                 Plugin.Log.Debug("Floor {Floor}: something solid on the way out of {Move}, another way", floor, ActionName(caster.CastActionId));
+                if (LookWayRound(caster, safe + 0.5f, player.Position)) return;
+                again = true;
             }
             if (WayOut(safe + 0.5f, TrapsMatter ? TrapSpots() : []) is { } clear) goal = clear;
             else
             {
-                // Every open way passes a possible trap: the nearest open one. None at all: where there's most room.
-                goal = WayOut(safe + 0.5f, []) ?? RoomyWayOut(player.Position, dir, safe + 0.5f - len);
+                // Every open way passes a possible trap: the nearest open one. None at all: one with turns, or where there's most room.
+                var open = WayOut(safe + 0.5f, []);
+                if (open == null && dodgeHeld && dodgeCaster == caster.GameObjectId && LookWayRound(caster, safe + 0.5f, player.Position)) return;
+                goal = open ?? RoomyWayOut(player.Position, dir, safe + 0.5f - len);
                 if (BetterTaken(goal)) { TakeIt(); return; }
             }
             how = "getting out of it";
@@ -140,7 +148,7 @@ public sealed unsafe partial class Runner
         // or the walk stopped.
         if (goal == player.Position) { dodgeGoal = goal; HoldStill(); return; }
         if (!fresh && GameActions.FlatDistance(player.Position, goal) < 0.5f) { dodgeGoal = goal; HoldStill(); return; }
-        if (fresh || !Navmesh.Busy || GameActions.FlatDistance(goal, dodgeGoal) > 2.5f)
+        if (fresh || again || !Navmesh.Busy || GameActions.FlatDistance(goal, dodgeGoal) > 2.5f)
         {
             dodgeGoal = goal;
             BossMoveTo(goal, 2f);
@@ -462,6 +470,7 @@ public sealed unsafe partial class Runner
         wayCheck = null;
         dodgeYielded = false;
         yieldExit = null;
+        ForgetWayRound();
         Navmesh.Stop();
         if (!Halted && DungeonMovementHold() == null && !dragHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }
