@@ -1293,8 +1293,10 @@ public sealed unsafe partial class Runner
 
         if (inCombat)
         {
-            // Not the pull-away's own walk (Runner.Dodge): stopped here every tick, it would stand still.
-            if (Navmesh.Busy && !lookingAway && !dragHeld && combatWalkUntil == DateTime.MinValue) Navmesh.Stop();
+            // Only a leftover exploring walk. Not our own moves in the fight (a dodge, the pull-away: Runner.Dodge):
+            // stopped here every tick, they would start over each time and stutter on the spot.
+            if (Navmesh.Busy && !lookingAway && !dragHeld && !dodgeHeld && now > ownBossMoveUntil
+                && combatWalkUntil == DateTime.MinValue) Navmesh.Stop();
             watchSince = DateTime.MinValue;
             ReleaseRecoveryHold();
             PinOnCairn(false);
