@@ -101,7 +101,12 @@ public sealed unsafe partial class Runner
             var facing = new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation));
             // Already well beside or behind it (more than 75° off its nose): stay and keep hitting.
             if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
-            goal = PastTraps(-facing, caster.HitboxRadius + 1.5f) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
+            if (PastTraps(-facing, caster.HitboxRadius + 1.5f) is { } behind) goal = behind;
+            else
+            {
+                goal = caster.Position - facing * (caster.HitboxRadius + 1.5f);
+                if (BetterTaken(goal)) { TakeIt(); return; }
+            }
             how = "getting behind it";
         }
         else if (move.GetOut || move.DrawsIn)
@@ -116,6 +121,7 @@ public sealed unsafe partial class Runner
                 goal = caster.Position + dir * (safe + 1f);
                 // Straight away from it runs into a wall: the most open way that still leads away.
                 if (!Walls.Clear(player.Position, goal)) goal = RoomyWayOut(player.Position, dir, safe + 1f - len);
+                if (BetterTaken(goal)) { TakeIt(); return; }
             }
             how = "getting out of it";
         }
@@ -148,6 +154,21 @@ public sealed unsafe partial class Runner
         {
             dodgeGoal = goal;
             BossMoveTo(goal, 2f);
+        }
+
+        // The only walk crosses a trap a Sight has shown, a sure hit of up to 80% of max HP: a cast known to take less
+        // than half is taken standing.
+        bool BetterTaken(Vector3 to)
+            => pomanderTookEffect.Contains(Pomander.Sight) && TrapsMatter
+               && DodgeSpot.Crosses(player.Position, to, TrapSpots(), TrapClearance)
+               && Brain.WorstHit(ActionName(caster.CastActionId)) is > 0 and < 0.5;
+
+        void TakeIt()
+        {
+            HoldStill();
+            if (takenNoted == caster.GameObjectId) return;
+            takenNoted = caster.GameObjectId;
+            Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, every way out crosses a trap: taking it.");
         }
 
         // The spot we're already walking to stays the goal while it's still safe from all of them.
@@ -201,6 +222,7 @@ public sealed unsafe partial class Runner
     /// <summary>The open-room goal taken after the hide spot proved unreachable, kept for the rest of the cast.</summary>
     private Vector3? roomGoal;
     private ulong hiddenNoted;
+    private ulong takenNoted;
     /// <summary>Times the same dodge walk was asked for again because vnavmesh wasn't walking it.</summary>
     private int dodgeRetries;
 

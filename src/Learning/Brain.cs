@@ -449,6 +449,13 @@ public sealed class Brain
     public double ExpectedHit(string castName)
         => Math.Max(Data.Hits.TryGetValue(castName, out var h) ? h.Expect : 0, CommunityKnowledge.ExpectedHit(castName));
 
+    /// <summary>
+    /// The worst a cast has ever done, 0 when it has never hurt. <see cref="ExpectedHit"/> averages in the times it was
+    /// dodged, so a deadly cast that's usually dodged looks mild there.
+    /// </summary>
+    public double WorstHit(string castName)
+        => Math.Max(Data.Hits.TryGetValue(castName, out var h) ? h.Max : 0, CommunityKnowledge.ExpectedHit(castName));
+
     public MobStats? Mob(uint baseId) => Data.Mobs.GetValueOrDefault(baseId);
 
     /// <summary>A monster that stops a tank's packs while it's in the fight (see MobStats.BreaksPacks).</summary>
