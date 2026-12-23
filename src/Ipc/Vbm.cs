@@ -43,6 +43,15 @@ public sealed class Vbm
         ("BossMod.Autorotation.xan.MeleeAI", "Dash", "Disabled"),
     ];
 
+    /// <summary>
+    /// Where potions only come from the vendor. VBM drinks one whenever a job other than a tank is under 60% HP, however few
+    /// are left: about 14 in ten floors, gone before the deep ones. There the runner alone decides.
+    /// </summary>
+    private static readonly (string Module, string Track, string Option)[] ScarcePotionOverrides =
+    [
+        ("BossMod.Autorotation.xan.DeepDungeonAI", "Potion", "Disabled"),
+    ];
+
     private readonly ICallGateSubscriber<IReadOnlyList<string>, bool, List<string>> configuration;
     private readonly ICallGateSubscriber<bool> aiIsEnabled;
     private readonly ICallGateSubscriber<string, string?> presetsGet;
@@ -258,7 +267,7 @@ public sealed class Vbm
                 if (!modules.ContainsKey(extra))
                     modules[extra] = new JsonArray();
 
-            foreach (var (module, track, option) in Overrides)
+            foreach (var (module, track, option) in Dungeons.Dungeon.Current.PotionsDrop ? Overrides : [.. Overrides, .. ScarcePotionOverrides])
             {
                 if (modules[module] is not JsonArray tracks) continue;
                 for (var i = tracks.Count - 1; i >= 0; i--)
