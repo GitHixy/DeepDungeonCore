@@ -186,10 +186,26 @@ public static class Walls
         for (var i = 1; i <= steps; i++)
         {
             var next = Standing(Vector3.Lerp(from, to, i / (float)steps));
-            if (Math.Abs(next.Y - at.Y) > 1.8f || Between(at, next, Sight | Body)) return false;
+            if (Math.Abs(next.Y - at.Y) > 1.8f || (Hits(at, next, Chest) && Hits(at, next, Chest + 1.5f))) return false;
             at = next;
         }
         return true;
+
+        // Anything at all on the way: a step that ends inside a wall would start the next one behind it.
+        static bool Hits(Vector3 a, Vector3 b, float height)
+        {
+            var d = b - a;
+            var len = d.Length();
+            if (len < 0.01f) return false;
+            try
+            {
+                return Cast(a + new Vector3(0, height, 0), d / len, len, Sight | Body, sweep: false, out _);
+            }
+            catch
+            {
+                return false;
+            }
+        }
     }
 
     /// <summary>The tighter of the ray and the sweep.</summary>

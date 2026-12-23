@@ -44,7 +44,9 @@ public sealed unsafe partial class Runner
             if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : n.HitboxRadius + 15f)) continue;
             if (a.GetOut && !a.HideFrom) zones.Add(new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
             else if (a.GetIn) zones.Add(new(n.Position, DonutMiddle - 1f, StayIn: true));
-            if (caster != null) continue;
+            // One to hide from comes before the rest: stepping out of a smaller blast gives up the cover it needs. Of two,
+            // the one that lands first. The others' areas are YieldToArea's.
+            if (caster != null && !(a.HideFrom && (!move!.HideFrom || CastLeft(n) < CastLeft(caster)))) continue;
             caster = n;
             move = a;
         }
@@ -285,6 +287,8 @@ public sealed unsafe partial class Runner
             ? a.EffectRange + (a.CastType == 5 ? caster.HitboxRadius : 0f)
             : unknown > 0 ? caster.HitboxRadius + unknown : 0f;
     }
+
+    private static float CastLeft(IBattleNpc n) => n.TotalCastTime - n.CurrentCastTime;
 
     private Vector3 dodgeMovedFrom;
     private DateTime dodgeMovedAt;
