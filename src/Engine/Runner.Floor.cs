@@ -216,6 +216,7 @@ public sealed unsafe partial class Runner
         ReleaseExploringHalts("new floor");
         trapHintsOffUntil = DateTime.MinValue;
         trapUnblocks = 0;
+        boxedInAt = null;
         ResetSafeNav();
         EndLookAway();
         ResetHoard();
@@ -881,15 +882,23 @@ public sealed unsafe partial class Runner
 
     private DateTime trapHintsOffUntil = DateTime.MinValue;
     private int trapUnblocks;
+    private Vector3? boxedInAt;
 
     /// <summary>
     /// VBM steers around every spot Palantir says a trap *can* be. Once a Safety (no traps) or a
     /// Sight (the real ones shown, which VBM always avoids) was used, those circles only get in
     /// the way, so they're switched off for the rest of the floor.
+    /// Switched off to get out of a spot, they're back on as soon as a fight starts, and on the deep floors once we're out.
     /// </summary>
     private void UpdateTrapAvoidance(DateTime now)
     {
         var known = pomanderTookEffect.Contains(Pomander.Safety) || pomanderTookEffect.Contains(Pomander.Sight);
+        if (boxedInAt is { } spot && GameActions.Player is { } me
+            && (GameActions.InCombat || (floor >= Dungeon.Current.DeepFloor && GameActions.FlatDistance(me.Position, spot) > 6f)))
+        {
+            boxedInAt = null;
+            trapHintsOffUntil = DateTime.MinValue;
+        }
         var on = !known && now >= trapHintsOffUntil;
         Vbm.Set("AutoDDConfig", "TrapHints", on ? "true" : "false");
     }
@@ -918,6 +927,7 @@ public sealed unsafe partial class Runner
         else
         {
             trapHintsOffUntil = now + TimeSpan.FromSeconds(12);
+            boxedInAt = me;
             Note($"Floor {floor}: boxed in by possible-trap spots, ignoring them for 12s to get out.");
         }
         UpdateTrapAvoidance(now);
@@ -1397,6 +1407,7 @@ public sealed unsafe partial class Runner
             // 70% of max HP (PackedCoffer puts them back after the fight).
             if (GameActions.HasStatus(Ids.Transfigured)
                 || (!Snap.IsBossFloor && GameActions.Player is { } fighter && SilverNear(fighter.Position))) BlockChests(true);
+            UpdateTrapAvoidance(now);
             FightBack();
             if (!passageHold) UpdateCombatStuck(now);
             return;

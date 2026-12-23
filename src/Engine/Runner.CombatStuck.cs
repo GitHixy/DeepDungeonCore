@@ -451,6 +451,7 @@ public sealed unsafe partial class Runner
         if (TrapsMatter && disengages % 2 == 1 && TrapSpots().Any(sp => Vector2.Distance(new Vector2(sp.X, sp.Z), tp) < 6f))
         {
             trapHintsOffUntil = now + TimeSpan.FromSeconds(10);
+            boxedInAt = null;
             UpdateTrapAvoidance(now);
             Note($"Floor {floor}: {target.En()}'s HP hasn't moved in 45s and it stands among trap circles: ignoring them for 10s to get to it ({disengages}).");
             return false;
