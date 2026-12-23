@@ -8,13 +8,14 @@ namespace AutoPalace.Engine;
 /// <summary>
 /// The Accursed Hoard: a Pomander of Intuition shows where it's buried. Walk there (around the
 /// traps), dig it up, then carry on to the Cairn. VBM doesn't go for it on its own.
-/// Skipped on boss floors, with a nearly full inventory (the reward would be lost) and after 45s.
+/// Skipped on boss floors, with a nearly full inventory (the reward would be lost) and after 45s, fights not counted.
 /// </summary>
 public sealed unsafe partial class Runner
 {
     private const float HoardReach = 2f;
 
     private DateTime hoardSince = DateTime.MinValue;
+    private DateTime hoardLook = DateTime.MinValue;
     private bool hoardDone;
     private bool hoardActive;
     private int hoardDigs;
@@ -54,6 +55,9 @@ public sealed unsafe partial class Runner
     /// <summary>Out of combat, before the Cairn: true while busy with the hoard.</summary>
     private bool UpdateHoard(DateTime now)
     {
+        // Not called during a fight: the time it took is given back.
+        if (hoardSince != DateTime.MinValue && now - hoardLook > TimeSpan.FromSeconds(1)) hoardSince += now - hoardLook;
+        hoardLook = now;
         // Dug up in passing, during a fight or transformed: its spot can stay in the object table.
         if (hoardDugAt >= floorStart) hoardDone = true;
         // Only once a Pomander of Intuition went through: the hoard object can be in the table
