@@ -274,12 +274,20 @@ public sealed unsafe partial class Runner
             combatWatchPos = player.Position;
             return false;
         }
+        // Standing still with a target in reach is just fighting, and with none there's nowhere to be stuck from: none of
+        // that time counts, or the next target far off would look stuck the moment this one dies.
+        var melee = GameActions.Role is "Tank" or "Melee";
+        if (Plugin.TargetManager.Target is not IBattleNpc target || target.IsDead || !GameActions.IsEnemy(target)
+            || Vector3.Distance(player.Position, target.Position)
+               <= target.HitboxRadius + player.HitboxRadius + (!inCombat ? 6f : melee ? 3.5f : 24f))
+        {
+            combatWatchSince = now;
+            return false;
+        }
         if (now - combatWatchSince < TimeSpan.FromSeconds(inCombat ? 6 : 5) || combatWalks >= 6) return false;
         // Out of combat the passage walk and the Cairn have their own helpers.
         if (!inCombat && (Snap.PassageActive || SafeNavBusy || Navmesh.Busy || backingOff || holdingForRecovery)) return false;
 
-        // Only when the target is out of reach: standing still next to it is just fighting.
-        if (Plugin.TargetManager.Target is not IBattleNpc target || target.IsDead || !GameActions.IsEnemy(target)) return false;
         // In a fight, never walk over to one still asleep (VBM may pick a sleeper far off and the walk ends in its
         // group with the current fight still on us): the ones awake first.
         if (inCombat && !InFight(target))
@@ -297,10 +305,7 @@ public sealed unsafe partial class Runner
                 return false;
             }
         }
-        var melee = GameActions.Role is "Tank" or "Melee";
-        var reach = target.HitboxRadius + player.HitboxRadius + (!inCombat ? 6f : melee ? 3.5f : 24f);
         var dist = Vector3.Distance(player.Position, target.Position);
-        if (dist <= reach) return false;
 
         // In a fight: one awake close by first, and never a walk up to a far one with sleepers around it (it's awake,
         // it comes to us; the walk would wake its group too).
