@@ -1325,6 +1325,7 @@ public sealed unsafe partial class Runner
         record.Engaged = engaged.Keys.ToList();
         record.Map = mapRecorder.Finish();
         Telemetry.Add(record);
+        if (record.Died || record.TimedOut || Dungeon.Current.IsBossFloor(record.Floor)) Community.SendSoon();
         Brain.Learn(record, engaged);
         lastFloorRough = died || record.MinHp < 0.5;
         SessionFloors++;

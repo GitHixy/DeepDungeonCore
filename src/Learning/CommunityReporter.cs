@@ -57,6 +57,13 @@ public sealed class CommunityReporter : IDisposable
         nextAttempt = DateTime.UtcNow.AddSeconds(5);
     }
 
+    /// <summary>A boss killed or the run over, which the site may announce: sent within half a minute, not at the next round.</summary>
+    public void SendSoon()
+    {
+        var soon = DateTime.UtcNow.AddSeconds(5);
+        if (soon < nextAttempt) nextAttempt = soon;
+    }
+
     private DateTime NewestFloorTime()
     {
         try
