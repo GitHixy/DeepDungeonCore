@@ -97,6 +97,15 @@ public static class DodgeSpot
         return best;
     }
 
+    /// <summary>Walking to the spot keeps our back to the caster (within 80 degrees of straight away from it).</summary>
+    public static bool BackTo(Vector3 caster, Vector3 from, Vector3 spot)
+    {
+        var away = new Vector2(from.X - caster.X, from.Z - caster.Z);
+        var way = new Vector2(spot.X - from.X, spot.Z - from.Z);
+        return away.LengthSquared() > 1e-4f && way.LengthSquared() > 1e-4f
+               && Vector2.Dot(Vector2.Normalize(away), Vector2.Normalize(way)) > 0.17f;
+    }
+
     /// <summary>A place where something solid stopped a walk, and the way it was heading.</summary>
     public readonly record struct Bump(Vector3 At, Vector3 Heading);
 

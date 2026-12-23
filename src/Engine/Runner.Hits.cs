@@ -39,6 +39,7 @@ public sealed unsafe partial class Runner
             if (now - at < TimeSpan.FromSeconds(1.2)) continue;
             pendingHits.RemoveAt(i);
             var drop = GameActions.IsDead ? before : before - hp;
+            if (Learning.DeathBlame.SomeoneElses(drop, new(string.Empty, name, before, 0, at), endedCasts, Brain.WorstHit)) continue;
             // Dodged or harmless counts too (0): otherwise only the hits that landed would be remembered.
             Brain.LearnHit(name, Math.Max(0f, drop));
             // Shared with the other installations (the site sums up everyone's worst).

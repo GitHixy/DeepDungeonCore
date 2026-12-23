@@ -91,10 +91,15 @@ public sealed unsafe partial class Runner
             return;
         }
         lookAwayUntil = now + TimeSpan.FromSeconds(left + 0.6);
-        if (lookingAway && gazeCaster == caster.GameObjectId) return;
+        if (lookingAway && gazeCaster == caster.GameObjectId)
+        {
+            LeaveCircles(caster, player.Position);
+            return;
+        }
 
         lookingAway = true;
         gazeCaster = caster.GameObjectId;
+        circleExit = null;
         Halt("gaze", true);
         if (Navmesh.Busy) Navmesh.Stop();
 
@@ -152,6 +157,34 @@ public sealed unsafe partial class Runner
             // No clean step anywhere: turn on the spot instead, back to the caster.
             ((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)player.Address)->SetRotation(baseAngle);
             Note($"Floor {floor}: {caster.En()} is casting a gaze; no trap-free way to step away, turning on the spot.");
+        }
+    }
+
+    /// <summary>Where we're walking, back to the gaze, to get out of a circle.</summary>
+    private Vector3? circleExit;
+
+    /// <summary>
+    /// A circle cast on us while we look away: out of it at once, only in directions that keep our back to the gaze.
+    /// Waiting for the gaze to end leaves half a second.
+    /// </summary>
+    private void LeaveCircles(IBattleNpc gazer, Vector3 at)
+    {
+        if (ConeNotGaze(gazer.CastActionId)) return;
+        var circles = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => n.GameObjectId != gazer.GameObjectId && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting)
+            .Select(n => (Caster: n, Zone: CircleOf(n))).Where(c => c.Zone != null).Select(c => (c.Caster, Zone: c.Zone!.Value)).ToList();
+        if (circles.All(c => c.Zone.Safe(at))) return;
+        if (circleExit is { } going && Navmesh.Busy && circles.All(c => c.Zone.Safe(going))) return;
+        var exit = DodgeSpot.Among(at, circles.ConvertAll(c => c.Zone), TrapsMatter ? TrapSpots() : [], TrapClearance,
+            spot => DodgeSpot.BackTo(gazer.Position, at, spot) && Walls.Clear(at, spot) && Navmesh.OnMesh(spot));
+        if (exit is not { } goal) return;
+        var first = circleExit == null;
+        circleExit = goal;
+        Navmesh.MoveTo(goal);
+        if (first)
+        {
+            var worst = circles.First(c => !c.Zone.Safe(at)).Caster;
+            Note($"Floor {floor}: {ActionName(worst.CastActionId)} from the {worst.En()} is on us too, out of it with our back to the gaze.");
         }
     }
 

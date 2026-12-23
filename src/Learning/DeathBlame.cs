@@ -19,6 +19,16 @@ public static class DeathBlame
     /// <summary>Below this much HP a plain attack is as likely as the cast.</summary>
     private const float PlainAttackHp = 0.3f;
 
+    /// <summary>
+    /// Another cast that ended about when <paramref name="mine"/> did explains this drop better: more than mine has ever
+    /// taken, and the other is known to take more.
+    /// </summary>
+    public static bool SomeoneElses(double drop, EndedCast mine, IEnumerable<EndedCast> casts, Func<string, double> worst)
+    {
+        var known = worst(mine.Action);
+        return drop > known + 0.1 && casts.Any(c => c.Action != mine.Action && Math.Abs((c.At - mine.At).TotalSeconds) <= LandsWithin && worst(c.Action) > known);
+    }
+
     /// <summary>The cast that killed us at <paramref name="diedAt"/>, or null when no cast explains it.</summary>
     public static EndedCast? Blow(IEnumerable<EndedCast> casts, DateTime diedAt)
         => casts

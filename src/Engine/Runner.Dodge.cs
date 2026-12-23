@@ -353,19 +353,22 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>The caster's circle (placed on the ground, or around itself) reaches the spot; not one known to be mild.</summary>
-    private bool CircleCovers(IBattleNpc n, Vector3 spot)
+    private bool CircleCovers(IBattleNpc n, Vector3 spot) => CircleOf(n) is { } circle && !circle.Safe(spot);
+
+    /// <summary>The circle a monster is casting, with half a yalm to spare. Null when it casts none, or one known to be mild.</summary>
+    private DodgeSpot.Zone? CircleOf(IBattleNpc n)
     {
         if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId)
-            is not { CastType: 2, EffectRange: > 0 and <= 15 } a) return false;
-        if (Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15) return false;
+            is not { CastType: 2, EffectRange: > 0 and <= 15 } a) return null;
+        if (Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15) return null;
         var center = n.Position;
         if (a.Range != 0)
         {
             var cast = ((FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara*)n.Address)->GetCastInfo();
-            if (cast == null) return false;
+            if (cast == null) return null;
             center = cast->TargetLocation;
         }
-        return GameActions.FlatDistance(center, spot) < a.EffectRange + 0.5f;
+        return new(center, a.EffectRange + 0.5f, StayIn: false);
     }
 
     /// <summary>The navmesh's own path to the way out just chosen, to check that it is one.</summary>
