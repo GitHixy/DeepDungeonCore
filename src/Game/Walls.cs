@@ -2,6 +2,7 @@ using System;
 using System.Numerics;
 using System.Collections.Generic;
 using System.Linq;
+using AutoPalace.Learning;
 using FFXIVClientStructs.FFXIV.Common.Component.BGCollision;
 
 namespace AutoPalace.Game;
@@ -22,6 +23,7 @@ public static class Walls
         dir.Y = 0;
         if (dir.LengthSquared() < 1e-6f) return max;
         dir = Vector3.Normalize(dir);
+        max = ClosedCorridors.Room(from, dir, max, ClosedCorridors.Current);
         try
         {
             var origin = from + new Vector3(0, Chest, 0);
@@ -48,6 +50,7 @@ public static class Walls
         dir.Y = 0;
         if (dir.LengthSquared() < 1e-6f) return max;
         dir = Vector3.Normalize(dir);
+        max = ClosedCorridors.Room(from, dir, max, ClosedCorridors.Current);
         try
         {
             var origin = from + new Vector3(0, Chest, 0);
@@ -125,6 +128,9 @@ public static class Walls
         }
         return found.Count == 0 ? "nothing" : string.Join("; ", found);
     }
+
+    /// <summary>A walk from one spot to the other goes through a wall: one the rays see, or a closed corridor.</summary>
+    public static bool WalkBlocked(Vector3 from, Vector3 to) => SightBlocked(from, to) || ClosedCorridors.Between(from, to, ClosedCorridors.Current);
 
     /// <summary>The tighter of the ray and the sweep.</summary>
     public static float BodyClearance(Vector3 from, Vector3 dir, float max) => Math.Min(Clearance(from, dir, max), SweepClearance(from, dir, max));

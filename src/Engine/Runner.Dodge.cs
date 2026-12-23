@@ -425,8 +425,8 @@ public sealed unsafe partial class Runner
         hideWalksFrom = from;
         hideWalks = [.. spots.Select(s => (Spot: s, Path: Navmesh.Pathfind(from, s))).Where(w => w.Path != null).Select(w => (w.Spot, w.Path!))];
         hidePath = [];
-        // Off at once towards one that isn't past a wall we already ran into, if there is one.
-        return spots.Count > 0 ? spots.OrderBy(s => IntoBump(from, s)).First() : null;
+        // Off at once towards one with a clear way to it, if there is one.
+        return spots.Count > 0 ? spots.OrderBy(s => IntoBump(from, s) || Walls.WalkBlocked(from, s)).First() : null;
     }
 
     /// <summary>Once, when vnavmesh has answered for every spot: the one with the shortest walk that no wall stops.</summary>
@@ -446,8 +446,11 @@ public sealed unsafe partial class Runner
         if (spot is { } far && GameActions.FlatDistance(hideWalksFrom, far) > 20f) GameActions.Sprint(inFight: true);
         return spot;
 
-        bool Open(Vector3 a, Vector3 b) => !Walls.SightBlocked(a, b) && !IntoBump(a, b);
+        bool Open(Vector3 a, Vector3 b) => !Walls.WalkBlocked(a, b) && !IntoBump(a, b);
     }
+
+    /// <summary>Past a corridor this floor doesn't have: the way round, if there is one, takes longer than any cast.</summary>
+    private static bool BehindClosed(Vector3 from, Vector3 spot) => ClosedCorridors.Between(from, spot, ClosedCorridors.Current);
 
     /// <summary>Yalms a second on foot, without Sprint.</summary>
     private const float RunSpeed = 6f;
@@ -456,7 +459,7 @@ public sealed unsafe partial class Runner
     private List<Vector3> FarSpots(Vector3 caster, Vector3 from, float radius)
         => [.. Enumerable.Range(0, 36)
             .Select(i => caster + new Vector3(MathF.Sin(i * MathF.PI / 18f), 0, MathF.Cos(i * MathF.PI / 18f)) * radius)
-            .Where(s => blockedHides.All(b => GameActions.FlatDistance(b, s) >= 3f) && Navmesh.OnMesh(s))
+            .Where(s => !BehindClosed(from, s) && blockedHides.All(b => GameActions.FlatDistance(b, s) >= 3f) && Navmesh.OnMesh(s))
             .OrderBy(s => GameActions.FlatDistance(s, from))
             .Take(8)];
 
@@ -474,7 +477,7 @@ public sealed unsafe partial class Runner
             {
                 var a = i * MathF.PI * 2 / 24;
                 var spot = from + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * r;
-                if (!Covered(caster, spot) || blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f)) continue;
+                if (!Covered(caster, spot) || BehindClosed(from, spot) || blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f)) continue;
                 // A little past the corner, not on it: the cast's edge reaches round a wall's end.
                 var away = spot - caster;
                 away.Y = 0;

@@ -132,6 +132,10 @@ public static unsafe class Palace
         }
         s.RoomsRevealed = revealed;
         s.RoomsTotal = total;
+
+        Span<int> doors = stackalloc int[25];
+        for (var i = 0; i < doors.Length && i < dd->MapData.Length; i++) doors[i] = (int)dd->MapData[i];
+        AutoPalace.Learning.ClosedCorridors.Update(s.DungeonId, s.Floor, dd->LayoutInitializationType, doors);
     }
 
     /// <summary>Uses a pomander. Returns false when it isn't held or the director is gone.</summary>

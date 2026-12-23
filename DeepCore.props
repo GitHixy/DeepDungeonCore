@@ -9,5 +9,6 @@
   -->
   <ItemGroup>
     <Compile Include="$(MSBuildThisFileDirectory)src\**\*.cs" Link="core\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)data\closed-corridors.json" LogicalName="closed-corridors.json" />
   </ItemGroup>
 </Project>

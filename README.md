@@ -10,3 +10,6 @@ dungeon's profile (places, objects, items, floors, bosses) and its own content.
 It's shared source, not a library: a plugin imports `DeepCore.props` and the files in `src/` are compiled into it.
 Plugins take it as a git submodule in `core/`; on a machine with this repo next to the plugin's, the plugin builds
 against the sibling folder instead, so one edit reaches every plugin.
+
+`data/closed-corridors.json` (where a room's closed sides are walled off) comes from
+[ffxiv_bossmod](https://github.com/awgil/ffxiv_bossmod), BSD 3-Clause: see `data/LICENSE-ffxiv_bossmod.txt`.
