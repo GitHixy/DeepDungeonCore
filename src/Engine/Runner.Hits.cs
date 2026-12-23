@@ -15,7 +15,8 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed unsafe partial class Runner
 {
-    private readonly Dictionary<ulong, (uint Action, string Name)> castsSeen = [];
+    private readonly Dictionary<ulong, (uint Action, string Name, string Caster)> castsSeen = [];
+    private readonly List<Learning.EndedCast> endedCasts = [];
     private readonly List<(string Name, float HpBefore, DateTime At)> pendingHits = [];
     private DateTime lastHitScan = DateTime.MinValue;
     private float lastScanHp = -1f;
@@ -26,7 +27,9 @@ public sealed unsafe partial class Runner
         lastHitScan = now;
         var player = GameActions.Player;
         if (player == null || player.MaxHp == 0) return;
-        var hp = GameActions.HpRatio;
+        var hp = GameActions.IsDead ? 0f : GameActions.HpRatio;
+        // A hit can land in the same scan that sees its cast gone: the HP before it is the last scan's.
+        var hpBefore = Math.Max(hp, lastScanHp);
         NoteSuddenDrop(hp);
 
         // Hits waiting to be measured: the damage lands within about a second of the cast ending.
@@ -57,13 +60,16 @@ public sealed unsafe partial class Runner
             if (Vector3.Distance(n.Position, player.Position) > 40f) continue;
             stillCasting.Add(n.GameObjectId);
             if (!castsSeen.TryGetValue(n.GameObjectId, out var c) || c.Action != n.CastActionId)
-                castsSeen[n.GameObjectId] = (n.CastActionId, ActionName(n.CastActionId));
+                castsSeen[n.GameObjectId] = (n.CastActionId, ActionName(n.CastActionId), n.En());
         }
 
+        endedCasts.RemoveAll(c => deadSince == DateTime.MinValue && now - c.At > TimeSpan.FromSeconds(5));
         // Casts that just ended: measure what they do to us.
         foreach (var id in castsSeen.Keys.Where(k => !stillCasting.Contains(k)).ToList())
         {
-            pendingHits.Add((castsSeen[id].Name, hp, now));
+            var (_, action, caster) = castsSeen[id];
+            pendingHits.Add((action, hpBefore, now));
+            endedCasts.Add(new(caster, action, hpBefore, Brain.ExpectedHit(action), now));
             castsSeen.Remove(id);
         }
     }

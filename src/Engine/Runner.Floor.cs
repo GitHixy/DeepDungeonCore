@@ -1839,7 +1839,9 @@ public sealed unsafe partial class Runner
         SessionDeaths++;
         // The result screen without being knocked out: the set's timer ran out.
         var timedOut = !GameActions.IsDead && Addons.IsReady(Addons.DeepDungeonResult);
-        var killer = timedOut ? "the clock" : engaged.OrderBy(e => e.Value.MinHp).Select(e => e.Value.Name).FirstOrDefault();
+        var blow = timedOut ? null : Learning.DeathBlame.Blow(endedCasts, deadSince);
+        if (blow is { } b) Plugin.Log.Info("Floor {Floor}: killed by {Action} from {Caster}, at {Hp:P0} HP when it landed", floor, b.Action, b.Caster, b.HpBefore);
+        var killer = timedOut ? "the clock" : blow?.Caster ?? engaged.OrderBy(e => e.Value.MinHp).Select(e => e.Value.Name).FirstOrDefault();
         FinishFloor(died: true, killedBy: timedOut ? null : killer, timedOut: timedOut);
 
         if (Run?.Kind == RunKind.Title)
