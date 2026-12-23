@@ -90,6 +90,25 @@ public static class Walls
     }
 
     /// <summary>
+    /// The spot on the surface the character stands on there, found from above. The navmesh can have a floor yalms under
+    /// a mound, and seen from inside the mound everything is covered. As given when nothing is found.
+    /// </summary>
+    public static Vector3 Standing(Vector3 spot)
+    {
+        const float Above = 5f;
+        try
+        {
+            if (Cast(spot + new Vector3(0, Above, 0), -Vector3.UnitY, Above + 1f, Sight | Body, sweep: false, out var point))
+                return spot with { Y = point.Y };
+        }
+        catch
+        {
+            // No collision data: the height as given.
+        }
+        return spot;
+    }
+
+    /// <summary>
     /// A wall stands between two spots: rays from one to the other (not flattened, so a slope between them isn't a
     /// wall) at chest height and again higher up. A step or a low ledge stops only the first; a wall stops both.
     /// </summary>
@@ -154,6 +173,24 @@ public static class Walls
 
     /// <summary>A walk from one spot to the other goes through a wall: one that stops the character, or a closed corridor.</summary>
     public static bool WalkBlocked(Vector3 from, Vector3 to) => Between(from, to, Sight | Body) || ClosedCorridors.Between(from, to, ClosedCorridors.Current);
+
+    /// <summary>
+    /// A straight walk that follows the ground: a mound the navmesh runs under blocks the straight line and not the
+    /// character. Steps of 3 y, each no steeper than the character climbs and with no wall in it.
+    /// </summary>
+    public static bool ClearOverGround(Vector3 from, Vector3 to)
+    {
+        if (ClosedCorridors.Between(from, to, ClosedCorridors.Current)) return false;
+        var steps = Math.Max(1, (int)MathF.Ceiling(Vector3.Distance(from, to) / 3f));
+        var at = Standing(from);
+        for (var i = 1; i <= steps; i++)
+        {
+            var next = Standing(Vector3.Lerp(from, to, i / (float)steps));
+            if (Math.Abs(next.Y - at.Y) > 1.8f || Between(at, next, Sight | Body)) return false;
+            at = next;
+        }
+        return true;
+    }
 
     /// <summary>The tighter of the ray and the sweep.</summary>
     public static float BodyClearance(Vector3 from, Vector3 dir, float max) => Math.Min(Clearance(from, dir, max), SweepClearance(from, dir, max));

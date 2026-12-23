@@ -516,13 +516,13 @@ public sealed unsafe partial class Runner
         var reach = Math.Max(0f, caster.TotalCastTime - caster.CurrentCastTime - 1f) * RunSpeed;
         var spot = DodgeSpot.Reachable(hideWalksFrom, walks, reach, (a, b) => Open(a, b) && !DodgeSpot.Crosses(a, b, traps, TrapClearance))
                    ?? DodgeSpot.Reachable(hideWalksFrom, walks, reach, Open);
-        Plugin.Log.Debug("Hiding: {Count} spots, {Chosen}", hideWalks.Count, spot is { } s ? $"walk clear to {s.X:F1}, {s.Z:F1}" : "no walk holds in time");
+        Plugin.Log.Debug("Hiding: {Count} spots, {Chosen}", hideWalks.Count, spot is { } s ? $"walk clear to {s.X:F1}, {s.Y:F1}, {s.Z:F1}" : "no walk holds in time");
         hideWalks = [];
         if (spot is { } chosen) hidePath = walks.First(w => w.Spot == chosen).Item2;
         if (spot is { } far && GameActions.FlatDistance(hideWalksFrom, far) > 20f) GameActions.Sprint(inFight: true);
         return spot;
 
-        bool Open(Vector3 a, Vector3 b) => !Walls.WalkBlocked(a, b) && !IntoBump(a, b);
+        bool Open(Vector3 a, Vector3 b) => !IntoBump(a, b) && (!Walls.WalkBlocked(a, b) || Walls.ClearOverGround(a, b));
     }
 
     /// <summary>Past a corridor this floor doesn't have: the way round, if there is one, takes longer than any cast.</summary>
@@ -555,8 +555,10 @@ public sealed unsafe partial class Runner
                 var spot = from + new Vector3(MathF.Sin(a), 0, MathF.Cos(a)) * r;
                 if (BehindClosed(from, spot) || blockedHides.Any(b => GameActions.FlatDistance(b, spot) < 3f)) continue;
                 // On a slope a wall can cover the height we stand at now and not the ground over there.
+                // Nor does the inside of a mound count: covered where the navmesh has its floor and where we'd really stand.
                 if (Navmesh.Ground(spot) is not { } ground || !Covered(caster, ground)) continue;
-                spot = ground;
+                spot = Walls.Standing(ground);
+                if (spot.Y - ground.Y > 0.5f && !Covered(caster, spot)) continue;
                 // A little past the corner, not on it: the cast's edge reaches round a wall's end.
                 var away = spot - caster;
                 away.Y = 0;
