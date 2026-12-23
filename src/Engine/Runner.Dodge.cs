@@ -423,10 +423,11 @@ public sealed unsafe partial class Runner
     private bool AreaCovers(IBattleNpc n, Vector3 spot) => !KnownMild(n) && AreaOf(n) is { } area && !area.Safe(spot);
 
     /// <summary>
-    /// A cast that never took much. Where every area kills, that only says it was always dodged.
+    /// A cast that never took much. Where every area kills, that only says it was always dodged. Tanks only: what's known
+    /// comes from every job, and a tank's scratch takes most of another's HP.
     /// </summary>
     private bool KnownMild(IBattleNpc n)
-        => floor < Dungeon.Current.AreasKillFrom && Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15;
+        => GameActions.Role == "Tank" && floor < Dungeon.Current.AreasKillFrom && Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15;
 
     /// <summary>The circle, line or cone a monster is casting, with half a yalm to spare. Null when it casts none.</summary>
     private static DodgeSpot.Zone? AreaOf(IBattleNpc n)
@@ -693,6 +694,18 @@ public sealed unsafe partial class Runner
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
             || GameActions.HasStatus(Ids.Transfigured) || dodgeHeld || DungeonMovementHold() != null || witchedFight || TankPacks)
         { EndDrag(); return; }
+
+        // Never a walk into what's being cast: from out of its reach, one went through the caster's cone (the Look, 70% of
+        // a Machinist's HP). The dodging is VBM's until it lands.
+        var casts = Plugin.ObjectTable.OfType<IBattleNpc>().Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting)
+            .Select(n => (Zone: AreaOf(n), Left: CastLeft(n))).Where(c => c.Zone != null).ToList();
+        if (dragHeld && casts.Any(c => DodgeSpot.WalksInto(c.Zone!.Value, player.Position, DodgeSpot.Along(player.Position, dragGoal, Math.Max(2f, c.Left * RunSpeed)))))
+        {
+            Plugin.Log.Debug("Floor {Floor}: pull-away over, it goes into an area being cast", floor);
+            EndDrag();
+            return;
+        }
+        if (!dragHeld && casts.Count > 0) return;
 
         if (dragHeld)
         {

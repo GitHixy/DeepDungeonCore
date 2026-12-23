@@ -157,6 +157,15 @@ public static class DodgeSpot
         return hazards.All(h => SegmentDistance(h.Center, spot, landing) >= h.Radius);
     }
 
+    /// <summary>The walk ends in the area, or passes through it from outside. Out of it from inside is fine.</summary>
+    public static bool WalksInto(Zone area, Vector3 from, Vector3 to)
+    {
+        if (!area.Safe(to)) return true;
+        if (!area.Safe(from)) return false;
+        var steps = (int)MathF.Ceiling(Flat(from, to));
+        return Enumerable.Range(1, Math.Max(0, steps - 1)).Any(i => !area.Safe(Vector3.Lerp(from, to, i / (float)steps)));
+    }
+
     /// <summary>
     /// The shortest walk with one turn, within <paramref name="reach"/> yalms, to any of the goals: past no trap, and with
     /// both legs <paramref name="open"/>. Null when there's none.
