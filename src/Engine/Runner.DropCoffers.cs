@@ -1,3 +1,4 @@
+using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -10,7 +11,8 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// Coffers monsters drop (more of them under Fortune), with no monster around, are always opened (a calculated risk);
-/// the floor's own coffers are left to VBM. VBM opens them most of the time; when one sits within
+/// the floor's own coffers are left to VBM until the way out is open: from then on VBM walks past them, and the ones a
+/// short detour from the way there are opened too (<see cref="CofferDetour"/>). VBM opens them most of the time; when one sits within
 /// reach and VBM isn't getting any closer to it, we walk over and open it ourselves. Not transformed (it can't be
 /// opened), not in a fight, not with a monster asleep around it or along the way, not when behind schedule,
 /// one try per coffer. Above floor 180 only the ones close by.
@@ -66,7 +68,9 @@ public sealed partial class Runner
             if (fresh) droppedByMobs.Add(c.GameObjectId);
         }
         var coffers = Plugin.ObjectTable
-            .Where(o => IsCoffer(o) && droppedByMobs.Contains(o.GameObjectId) && !SilverUseless(o) && Vector3.Distance(o.Position, player.Position) < reach)
+            .Where(o => IsCoffer(o) && !SilverUseless(o) && Vector3.Distance(o.Position, player.Position) < reach
+                        && (droppedByMobs.Contains(o.GameObjectId) || o.GameObjectId == dropGoing || OnTheWayOut(o))
+                        && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
             .ToList();
         foreach (var c in coffers)
         {
@@ -126,8 +130,10 @@ public sealed partial class Runner
         // or idle). One getting closer is VBM on its way there: let it.
         var left = coffers
             .Where(o => !dropTried.Contains(o.GameObjectId) && !packedCoffersLeft.Contains(o.GameObjectId)
-                        && now - dropSeen[o.GameObjectId] > TimeSpan.FromSeconds(4)
-                        && now - dropCloser[o.GameObjectId].At > TimeSpan.FromSeconds(3)
+                        // On the way out VBM has stopped opening them: no waiting to see whether it does.
+                        && (!droppedByMobs.Contains(o.GameObjectId)
+                            || (now - dropSeen[o.GameObjectId] > TimeSpan.FromSeconds(4)
+                                && now - dropCloser[o.GameObjectId].At > TimeSpan.FromSeconds(3)))
                         && Vector3.Distance(o.Position, player.Position) >= 2.5f
                         && SleepersAround(o.Position, GuardRadius).Count == 0
                         && !SleeperOnTheWay(player.Position, o.Position))
@@ -142,6 +148,17 @@ public sealed partial class Runner
         Note($"Floor {floor}: a coffer {Vector3.Distance(left.Position, player.Position):F0} y away with no monster around, opening it.");
         Halt("dropped coffer", true);
         return true;
+
+        // The way out open, and we're not standing on it already.
+        bool OnTheWayOut(IGameObject o)
+        {
+            if (!Snap.PassageActive || now - onCairnAt < TimeSpan.FromSeconds(10) || dropTried.Contains(o.GameObjectId)) return false;
+            var exit = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position;
+            var toCoffer = GameActions.FlatDistance(player.Position, o.Position);
+            return CofferDetour.Worth(toCoffer, exit is { } e ? GameActions.FlatDistance(o.Position, e) : null,
+                       exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, floorOverdue || DeepTitleFloor)
+                   && !Walls.WalkBlocked(player.Position, o.Position);
+        }
     }
 
     /// <summary>A monster asleep within its reach of the straight line there.</summary>
