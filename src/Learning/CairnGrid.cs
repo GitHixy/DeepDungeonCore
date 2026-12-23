@@ -40,15 +40,33 @@ public static class CairnGrid
     {
         var order = new List<int> { from };
         for (var i = 0; i < order.Count; i++)
-        {
-            var r = order[i];
-            foreach (var (door, open, to) in new[] { (1, r >= 5, r - 5), (2, r < 20, r + 5), (4, r % 5 > 0, r - 1), (8, r % 5 < 4, r + 1) })
-                if ((rooms[r] & door) != 0 && open && rooms[to] != 0 && !order.Contains(to)) order.Add(to);
-        }
+            order.AddRange(NextDoor(rooms, order[i]).Where(to => !order.Contains(to)));
         var left = order.Skip(1).Where(r => !skip.Contains(r)).ToList();
         if (left.Count == 0) return null;
         var unseen = left.Where(r => (rooms[r] & 128) == 0).ToList();
         return unseen.Count > 0 ? unseen[0] : left[^1];
+    }
+
+    /// <summary>The rooms to walk through, the last one <paramref name="to"/>, by the fewest open doors. Empty when there's no way.</summary>
+    /// <param name="rooms">As in <see cref="NextRoom"/>.</param>
+    public static List<int> Way(IReadOnlyList<int> rooms, int from, int to)
+    {
+        var cameFrom = new Dictionary<int, int> { [from] = from };
+        var queue = new Queue<int>([from]);
+        while (queue.TryDequeue(out var r) && r != to)
+            foreach (var next in NextDoor(rooms, r))
+                if (cameFrom.TryAdd(next, r)) queue.Enqueue(next);
+        var way = new List<int>();
+        if (!cameFrom.ContainsKey(to)) return way;
+        for (var r = to; r != from; r = cameFrom[r]) way.Insert(0, r);
+        return way;
+    }
+
+    /// <summary>The rooms an open door leads to.</summary>
+    private static IEnumerable<int> NextDoor(IReadOnlyList<int> rooms, int r)
+    {
+        foreach (var (door, open, to) in new[] { (1, r >= 5, r - 5), (2, r < 20, r + 5), (4, r % 5 > 0, r - 1), (8, r % 5 < 4, r + 1) })
+            if ((rooms[r] & door) != 0 && open && rooms[to] != 0) yield return to;
     }
 
     /// <summary>"2 rooms south and 1 room east", or "this room".</summary>

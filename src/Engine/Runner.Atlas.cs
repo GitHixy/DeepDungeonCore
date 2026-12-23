@@ -14,7 +14,7 @@ namespace AutoPalace.Engine;
 /// The community atlas at work (Learning/Atlas.cs) and the floor's real corridors.
 /// - Corridors: vnavmesh knows every corridor a floor could have, the floor has only some (a path can lead
 ///   into a wall where a corridor isn't). Each leg of a planned path is checked against the game's own
-///   collision, where a closed corridor is a wall: a path through one isn't walked.
+///   collision, where a closed corridor is a wall: a path through one is planned again through the open doors.
 /// - Walking distance: a monster behind a wall counts as farther away than the straight line says.
 /// - Nothing in sight and the Cairn closed: off to the nearest spot where monsters usually stand.
 /// - The overlay says whether the floor is known (how many times the community recorded it).
@@ -75,6 +75,58 @@ public sealed partial class Runner
             a = b;
         }
         return false;
+    }
+
+    /// <summary>
+    /// The middle of each room between ours and the goal's, by the open doors; for the room next door, the door. Empty for
+    /// our own room and when the rooms aren't known.
+    /// </summary>
+    private List<Vector3> RoomsOnTheWay(Vector3 goal, float height)
+    {
+        var rooms = mapRecorder.Rooms;
+        if (rooms.Count < 25 || mapRecorder.Room is not (>= 0 and < 25 and var mine)) return [];
+        var passage = Snap.PassageActive ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) : null;
+        var flat = new Vector2(goal.X, goal.Z);
+        var known = Enumerable.Range(0, 25).Where(r => rooms[r] != 0 && mapRecorder.Middle(r) != null).ToList();
+        if (known.Count == 0) return [];
+        var last = passage != null && GameActions.FlatDistance(passage.Position, goal) < 3f && known.Exists(r => (rooms[r] & 32) != 0)
+            ? known.Find(r => (rooms[r] & 32) != 0)
+            : known.MinBy(r => Vector2.Distance(mapRecorder.Middle(r)!.Value, flat));
+        var way = CairnGrid.Way(rooms, mine, last);
+        var middles = way.Count == 1
+            ? [(mapRecorder.Middle(mine)!.Value + mapRecorder.Middle(last)!.Value) / 2]
+            : way.SkipLast(1).Select(r => mapRecorder.Middle(r)!.Value).ToList();
+        var stops = new List<Vector3>();
+        foreach (var m in middles)
+        {
+            if (Navmesh.Near(new Vector3(m.X, height, m.Y), 25f) is not { } stop) return [];
+            stops.Add(stop);
+        }
+        if (stops.Count > 0)
+            Plugin.Log.Debug("Floor {Floor}: a closed corridor on the way to {What}, planning through rooms {Rooms}", floor, safeWhat,
+                string.Join(" > ", way));
+        return stops;
+    }
+
+    /// <summary>A path to the walk's goal, by way of the rooms it goes through once those are set, around one circle if given.</summary>
+    private Task<List<Vector3>>? PlanWay(Vector3 from, Vector3? avoid = null, float radius = 0)
+    {
+        if (safeRooms.Count == 0) return Navmesh.Pathfind(from, safeGoal, avoid, radius);
+        var legs = new List<Task<List<Vector3>>>();
+        foreach (var stop in safeRooms.Append(safeGoal))
+        {
+            if (Navmesh.Pathfind(from, stop, avoid, radius) is not { } leg) return null;
+            legs.Add(leg);
+            from = stop;
+        }
+        return Join(legs);
+
+        // A leg without a path is no path.
+        static async Task<List<Vector3>> Join(List<Task<List<Vector3>>> legs)
+        {
+            var parts = await Task.WhenAll(legs).ConfigureAwait(false);
+            return parts.Any(p => p.Count == 0) ? [] : parts.SelectMany(p => p).ToList();
+        }
     }
 
     private int wallPathFloor;

@@ -30,6 +30,7 @@ public sealed unsafe partial class Runner
 
     private Task<List<Vector3>>? safeTask;
     private Vector3 safeGoal;
+    private List<Vector3> safeRooms = [];
     private string safeWhat = string.Empty;
     private int safeTries;
     private List<Vector3>? bestPath;
@@ -306,6 +307,7 @@ public sealed unsafe partial class Runner
             return Navmesh.MoveTo(goal);
 
         safeGoal = goal;
+        safeRooms = [];
         safeWhat = what;
         safeTries = 0;
         bumpTries = 0;
@@ -315,7 +317,7 @@ public sealed unsafe partial class Runner
         cleanAggro = int.MaxValue;
         aggroTries = 0;
         safeSince = now;
-        safeTask = Navmesh.Pathfind(player.Position, goal);
+        safeTask = PlanWay(player.Position);
         if (safeTask == null)
         {
             Plugin.Log.Debug("vnavmesh wouldn't plan a path to {What}: leaving it to VBM", what);
@@ -363,9 +365,12 @@ public sealed unsafe partial class Runner
             return;
         }
 
-        // Through a corridor this floor doesn't have: VBM, which knows the floor's corridors, walks instead.
+        // Through a corridor this floor doesn't have: room by room through the open doors. No such way, or a wall there
+        // too: VBM walks instead.
         if (Snap.InPalace && PathHitsWall(player.Position, path, out var wallAt))
         {
+            if (safeRooms.Count == 0 && (safeRooms = RoomsOnTheWay(safeGoal, player.Position.Y)).Count > 0
+                && (safeTask = PlanWay(player.Position)) != null) return;
             NoteWallPath(safeWhat, wallAt);
             if (safeOptional) safeOptionalFailed = true;
             else selfWalkBlockedUntil = now + TimeSpan.FromSeconds(20);
@@ -383,7 +388,7 @@ public sealed unsafe partial class Runner
             }
             bumpTries++;
             var radius = 1.5f * (bumpTries + bumpRounds);
-            safeTask = Navmesh.Pathfind(player.Position, safeGoal, bump.At + bump.Heading * (radius + 0.8f), radius);
+            safeTask = PlanWay(player.Position, bump.At + bump.Heading * (radius + 0.8f), radius);
             if (safeTask != null) return;
         }
 
@@ -408,7 +413,7 @@ public sealed unsafe partial class Runner
             {
                 aggroTries++;
                 var z = woken[0];
-                safeTask = Navmesh.Pathfind(player.Position, safeGoal, z.Center, z.Radius + 1f);
+                safeTask = PlanWay(player.Position, z.Center, z.Radius + 1f);
                 if (safeTask != null) return;
             }
             var walk = cleanPath ?? path;
@@ -434,7 +439,7 @@ public sealed unsafe partial class Runner
         {
             safeTries++;
             var spot = hits.OrderBy(h => Vector3.DistanceSquared(h, player.Position)).First();
-            safeTask = Navmesh.Pathfind(player.Position, safeGoal, spot, TrapClearance + (pomanderTookEffect.Contains(Pomander.Sight) ? 0.6f : 1.2f));
+            safeTask = PlanWay(player.Position, spot, TrapClearance + (pomanderTookEffect.Contains(Pomander.Sight) ? 0.6f : 1.2f));
             if (safeTask != null) return;
         }
 
@@ -625,7 +630,8 @@ public sealed unsafe partial class Runner
         {
             bumpTries = 1;
             safeSince = now;
-            safeTask = Navmesh.Pathfind(player.Position, safeGoal);
+            safeRooms = [];
+            safeTask = PlanWay(player.Position);
             return;
         }
         if (Walls.StepCost(path[^1], safeGoal) != null) path.Add(safeGoal);
