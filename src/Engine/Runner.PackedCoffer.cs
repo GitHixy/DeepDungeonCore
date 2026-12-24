@@ -332,6 +332,7 @@ public sealed partial class Runner
             lureHeld = true;
             SetFocus(true);
             Vbm.Set("AIConfig", "ForbidMovement", "true");
+            Vbm.HoldStill(Config.VbmPreset);
         }
         if (Plugin.TargetManager.Target?.GameObjectId != guard.GameObjectId)
             Plugin.TargetManager.Target = guard;
@@ -401,6 +402,7 @@ public sealed partial class Runner
         Halt("lure", false);
         if (!lureHeld) return;
         lureHeld = false;
+        if (!coverHeld) Vbm.LetWalk();
         if (!Halted && DungeonMovementHold() == null && !dragHeld && !dodgeHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
         if (!GameActions.InCombat) SetFocus(false);
     }

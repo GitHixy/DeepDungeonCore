@@ -39,6 +39,8 @@ public sealed class Vbm
         ("BossMod.Autorotation.xan.DRG", "Dive", "NoMove"),   // no Dragonfire Dive / Stardiver leaps
         ("BossMod.Autorotation.xan.PLD", "Intervene", "Delay"),
         ("BossMod.Autorotation.xan.RDM", "Dash", "Disabled"), // Corps-a-corps
+        // Halfway through a combo it otherwise does nothing at all until the target is back in reach.
+        ("BossMod.Autorotation.xan.RDM", "Combo", "Break"),
         // The melee role AI dashes to the target (Winged Glide, Thunderclap, Shukuchi, Gyoten, Hell's
         // Ingress, Slither), and a dash can land in the middle of a pack.
         ("BossMod.Autorotation.xan.MeleeAI", "Dash", "Disabled"),
