@@ -193,6 +193,26 @@ public sealed class Vbm
         Plugin.Log.Debug("VBM's walking back on");
     }
 
+    /// <summary>
+    /// VBM can hold the character still until its cast is over (a setting of its own). For a walk that can't wait it's
+    /// off, so that moving breaks the cast; then back to what the user had. Never saved to VBM's file.
+    /// </summary>
+    public void WalkOverCasts(bool on)
+    {
+        if (on == walkingOverCasts) return;
+        walkingOverCasts = on;
+        if (on)
+        {
+            var had = string.Join("", Try(() => configuration.InvokeFunc([CastTweaks, HoldForCast], false), null) ?? []);
+            castHoldWasOn = had.Contains("true", StringComparison.OrdinalIgnoreCase);
+            Plugin.Log.Debug("VBM holding still for casts: {Had}", had);
+        }
+        if (castHoldWasOn) Set(CastTweaks, HoldForCast, on ? "false" : "true", force: true, optional: true);
+    }
+
+    private bool walkingOverCasts, castHoldWasOn;
+    private const string CastTweaks = "ActionTweaksConfig", HoldForCast = "PreventMovingWhileCasting";
+
     private const string WalkingModule = "BossMod.Autorotation.MiscAI.NormalMovement";
 
     private string? noPicksPreset;

@@ -274,8 +274,9 @@ public sealed unsafe partial class Runner
     /// <summary>A dodge walk under way that hasn't moved us for a while: something solid is in the way.</summary>
     private bool DodgeStalled(Vector3 at, DateTime now)
     {
-        // Following, not Busy: standing still while vnavmesh is planning says nothing about walls.
-        if (GameActions.FlatDistance(at, dodgeMovedFrom) > 0.4f || !Navmesh.Following || GameActions.Incapacitated)
+        // Following, not Busy: standing still while vnavmesh is planning says nothing about walls. Nor does our own cast.
+        if (GameActions.FlatDistance(at, dodgeMovedFrom) > 0.4f || !Navmesh.Following || GameActions.Incapacitated
+            || GameActions.Player is { IsCasting: true })
         {
             dodgeMovedFrom = at;
             dodgeMovedAt = now;

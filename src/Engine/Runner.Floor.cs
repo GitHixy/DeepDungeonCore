@@ -110,6 +110,8 @@ public sealed unsafe partial class Runner
         // Stopping the cast first: an interrupt or stun spares the invulnerability.
         ControlCasts(now);
         DodgeDirectional(now);
+        // Casting on, we'd stand in what we're running from.
+        Vbm.WalkOverCasts(dodgeHeld && Navmesh.Busy);
         DungeonMobsFirst(now);
         KillBlowUpsInTime(now);
         FocusOneTarget(now);
@@ -1174,6 +1176,7 @@ public sealed unsafe partial class Runner
         halts.Clear();
         coverHeld = false;
         Vbm.LetWalk();
+        Vbm.WalkOverCasts(false);
         Vbm.PickTargets();
         Vbm.Set("AIConfig", "ForbidMovement", "false", force: true);
     }
