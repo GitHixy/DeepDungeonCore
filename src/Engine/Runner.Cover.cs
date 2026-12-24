@@ -114,8 +114,10 @@ public sealed unsafe partial class Runner
             Search();
         }
 
+        // A short cast leaves no time to look in small bites: Quake's 5 s are just enough to run out of it.
+        var bite = CastLeft(caster) < 6f ? 15 : 3;
         var started = Stopwatch.GetTimestamp();
-        var done = coverSearch!.Run(() => Stopwatch.GetElapsedTime(started).TotalMilliseconds > 3);
+        var done = coverSearch!.Run(() => Stopwatch.GetElapsedTime(started).TotalMilliseconds > bite);
         coverTicks += Stopwatch.GetTimestamp() - started;
         if (!done) return;
         var path = coverSearch.Path;

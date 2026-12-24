@@ -17,8 +17,15 @@ public sealed partial class Runner
 {
     private const string ClearHalt = "keep clear";
 
-    /// <summary>The longest a floor waits on them altogether: past that the exploring goes on.</summary>
-    private static readonly TimeSpan ClearBudget = TimeSpan.FromSeconds(120);
+    /// <summary>
+    /// The longest a floor waits on them altogether: past that the exploring goes on. Longer for one in front of the open
+    /// way out, with time to spare: walking on means walking into it.
+    /// </summary>
+    private TimeSpan ClearBudget => TimeSpan.FromSeconds(Snap.PassageActive && SetTime < TimeSpan.FromMinutes(40) ? 300 : 120);
+
+    /// <summary>On the way to the open passage behind the back of one, or out of its sight.</summary>
+    private bool slipping;
+    private DateTime slipWalkedAt;
 
     private bool clearing;
     private int clearFloor;
@@ -58,6 +65,7 @@ public sealed partial class Runner
         }
         var at = player.Position;
         var ahead = NeverWakes(at, KeepClearRule.TurnAt).Where(n => !Walls.SightBlocked(at, n.Position)).ToList();
+        if (clearing && clearSpent + (now - clearSince) <= ClearBudget && SlipPast(now, at)) return Hold(ahead);
         if (clearing)
         {
             var walking = Navmesh.Busy || SafeNavBusy || safeWaitFor != null;
@@ -94,6 +102,7 @@ public sealed partial class Runner
         roundWalls = null;
         Navmesh.Stop();
 
+        if (SlipPast(now, at)) return Hold(ahead);
         var beasts = NeverWakes(at, 90f).ConvertAll(n => n.Position);
         var passage = Snap.PassageActive ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) : null;
         clearToPassage = passage != null && now >= nextClearPassage && KeepClearRule.Pick(at, beasts, [passage.Position]) == 0;
@@ -136,6 +145,61 @@ public sealed partial class Runner
         return Hold(ahead);
     }
 
+    /// <summary>
+    /// One patrols in front of the open way out. True while we stand and watch it from a safe distance, or walk past: that
+    /// starts when the whole way is out of its notice, and is given up when it turns round early on.
+    /// </summary>
+    private bool SlipPast(DateTime now, Vector3 at)
+    {
+        if (!Snap.PassageActive || GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) is not { } passage)
+        {
+            slipping = false;
+            return false;
+        }
+        var goal = passage.Position;
+        var left = GameActions.FlatDistance(at, goal);
+        var beasts = NeverWakes(at, 90f);
+        // On it: it takes a few seconds to work.
+        if (left < 2f) return beasts.All(n => GameActions.FlatDistance(n.Position, at) > KeepClearRule.BehindIt);
+        var unseen = beasts.All(n => KeepClearRule.Unseen(at, goal, n.Position, n.Rotation));
+        if (slipping)
+        {
+            if (Navmesh.Busy || SafeNavBusy) slipWalkedAt = now;
+            var ended = now - slipWalkedAt > TimeSpan.FromSeconds(1);
+            // Nearly there, going back is no shorter.
+            if (!ended && (unseen || left < 10f)) return true;
+            slipping = false;
+            nextClearPassage = now + TimeSpan.FromSeconds(ended ? 10 : 1);
+            StopWalk();
+            return false;
+        }
+        if (beasts.Count == 0 || now < nextClearPassage || !Walls.Clear(at, goal)) return false;
+        if (!unseen)
+        {
+            if (beasts.Any(n => GameActions.FlatDistance(n.Position, at) < KeepClearRule.WayClear)) return false;
+            StopWalk();
+            return true;
+        }
+        StopWalk();
+        slipping = true;
+        slipWalkedAt = now;
+        if (!SafeMoveTo(goal, $"the {Dungeon.Current.PassageName}", now, optional: true))
+        {
+            slipping = false;
+            return false;
+        }
+        GameActions.Sprint();
+        Note($"Floor {floor}: the {beasts[0].En()} isn't looking, past it to the {Dungeon.Current.PassageName} ({left:F0} y).");
+        return true;
+
+        void StopWalk()
+        {
+            safeTask = null;
+            roundWalls = null;
+            if (Navmesh.Busy) Navmesh.Stop();
+        }
+    }
+
     /// <summary>The nearest room we're not in that is clear of them, each once before starting over.</summary>
     private (int Room, Vector3 At)? RoomClearOf(Vector3 at, List<Vector3> beasts)
     {
@@ -176,8 +240,9 @@ public sealed partial class Runner
     {
         if (!clearing) return;
         clearing = false;
+        slipping = false;
         clearSpent += now - clearSince;
-        nextClear = now + TimeSpan.FromSeconds(clearSpent > ClearBudget ? 600 : 1);
+        nextClear = now + TimeSpan.FromSeconds(1);
         Halt(ClearHalt, false);
     }
 }

@@ -38,6 +38,29 @@ public static class KeepClearRule
     public static float Clearance(Vector3 from, Vector3 beast)
         => System.Math.Clamp(Flat(beast - from).Length() - 1f, 0f, WayClear);
 
+    /// <summary>In front of one or beside it, nearer than this is noticed: 10 y at most in the recordings, and it may take a step.</summary>
+    public const float Noticed = 12f;
+
+    /// <summary>More than 110 degrees off its nose nobody was noticed from farther than 6 y, and some passed at 2.</summary>
+    public const float BehindIt = 7f;
+
+    /// <summary>True when the straight walk there stays out of its notice, the way it's looking now.</summary>
+    public static bool Unseen(Vector3 from, Vector3 to, Vector3 beast, float rotation)
+    {
+        var looks = new Vector2(System.MathF.Sin(rotation), System.MathF.Cos(rotation));
+        var steps = (int)System.MathF.Ceiling(Flat(to - from).Length());
+        for (var i = 0; i <= steps; i++)
+        {
+            var off = Flat(Vector3.Lerp(from, to, steps == 0 ? 0f : i / (float)steps) - beast);
+            var behind = Vector2.Dot(off, looks) <= -0.34f * off.Length();
+            if (off.Length() < (behind ? BehindIt : Noticed)) return false;
+        }
+        return true;
+    }
+
+    /// <summary>How near the straight walk there comes to one: a path instead of it stays at least as far.</summary>
+    public static float Nearest(Vector3 from, Vector3 to, Vector3 beast) => ClosestTo(Flat(to - from), Flat(beast - from));
+
     /// <summary>A spot to carry a fight on at, with one near: well clear of it, or at least clearly farther than here.</summary>
     public static bool FightOn(Vector3 from, Vector3 spot, Vector3 beast)
         => Flat(beast - spot).Length() >= System.Math.Min(GoalClear, Flat(beast - from).Length() + 8f);
@@ -47,10 +70,14 @@ public static class KeepClearRule
     {
         var way = Flat(to - at);
         var toBeast = Flat(beast - at);
-        var along = Vector2.Dot(toBeast, way);
-        if (along <= 0f) return true;
-        var closest = way * System.Math.Min(1f, along / way.LengthSquared());
-        return Vector2.Distance(closest, toBeast) >= WayClear;
+        return Vector2.Dot(toBeast, way) <= 0f || ClosestTo(way, toBeast) >= WayClear;
+    }
+
+    private static float ClosestTo(Vector2 way, Vector2 beast)
+    {
+        var length = way.LengthSquared();
+        var along = length < 0.01f ? 0f : System.Math.Clamp(Vector2.Dot(beast, way) / length, 0f, 1f);
+        return Vector2.Distance(way * along, beast);
     }
 
     private static Vector2 Flat(Vector3 v) => new(v.X, v.Z);

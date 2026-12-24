@@ -1136,8 +1136,10 @@ public sealed unsafe partial class Runner
     private uint trapDataCheckedFor;
     private int trapsKnown;
     private bool trapDataWarned;
-    /// <summary>Every set of floors has about 200 spots or more.</summary>
-    private const int FewTraps = 20;
+    /// <summary>
+    /// Every set of floors has 179 spots or more on the shared map. A few dozen are only those Palantir saw here itself.
+    /// </summary>
+    private const int FewTraps = 120;
 
     /// <summary>
     /// VBM avoids traps at the positions Palantir knows. Palantir that never synced with its

@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AutoPalace.Game;
@@ -41,11 +42,34 @@ public sealed unsafe partial class Runner
             : n.CurrentCastTime < 0.6f;
     }
 
+    /// <summary>
+    /// Monsters (by name) a stun did nothing to, whatever the bestiary says: the Orthos Acheron, the Deep Palace Effigy. The
+    /// stun is kept for another one from then on.
+    /// </summary>
+    private readonly HashSet<uint> stunProof = [];
+    /// <summary>Stunned before: the game lets each further one in a row do less, that says nothing about the monster.</summary>
+    private readonly HashSet<ulong> stunnedBefore = [];
+    private (ulong Id, uint Cast, DateTime At)? stunTried;
+
+    private void CheckStun(DateTime now)
+    {
+        if (stunTried is not { } tried || now - tried.At < TimeSpan.FromSeconds(0.9)) return;
+        stunTried = null;
+        var n = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId == tried.Id);
+        var first = stunnedBefore.Add(tried.Id);
+        // The same cast still going, not one begun since.
+        if (n is not { IsDead: false, IsCasting: true } || n.CastActionId != tried.Cast || n.CurrentCastTime < (now - tried.At).TotalSeconds) return;
+        if (!first || !stunProof.Add(n.NameId)) return;
+        lastControlledId = 0;
+        Note($"Floor {floor}: the {n.En()} can't be stunned, no more stuns on it.");
+    }
+
     private void ControlCasts(DateTime now)
     {
         if (!GameActions.InCombat || GameActions.IsDead) return;
         if (now - lastControlScan < TimeSpan.FromMilliseconds(150)) return;
         lastControlScan = now;
+        CheckStun(now);
         if (now - lastControl < TimeSpan.FromSeconds(1)) return;
         // Transformed, the action bar isn't ours.
         if (GameActions.HasStatus(Ids.Transfigured)) return;
@@ -87,8 +111,12 @@ public sealed unsafe partial class Runner
 
             // A dangerous cast of a monster that can be stunned: a stun ends it. Scream also gets the stun when
             // the interrupt is on cooldown: if the stun doesn't take, 25s of Low Blow is all it cost.
-            if (stun != 0 && (dangerous || lockdown) && ((beast?.Stun ?? false) || lockdown) && TryControl(stun, n, name, "stun", now))
+            if (stun != 0 && (dangerous || lockdown) && ((beast?.Stun ?? false) || lockdown) && !stunProof.Contains(n.NameId)
+                && TryControl(stun, n, name, "stun", now))
+            {
+                stunTried = (n.GameObjectId, n.CastActionId, now);
                 return;
+            }
         }
     }
 

@@ -36,7 +36,8 @@ public sealed partial class Runner
             if (NeverWake(n))
             {
                 // All round, and wider: they patrol, so they may have turned by the time we get there.
-                zones.Add(new AggroZone(n, n.Position, KeepClearRule.Clearance(from, n.Position), false));
+                var reach = slipping ? KeepClearRule.Nearest(from, goal, n.Position) - 0.5f : KeepClearRule.WayClear;
+                zones.Add(new AggroZone(n, n.Position, Math.Min(reach, KeepClearRule.Clearance(from, n.Position)), false));
                 continue;
             }
             // Under Rage nothing else is worth going round: it dies in a couple of hits.
