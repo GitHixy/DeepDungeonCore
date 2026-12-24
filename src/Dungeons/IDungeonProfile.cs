@@ -51,6 +51,9 @@ public interface IDungeonProfile
     /// <summary>The first floor of the deep half, where monsters hit hard enough to play it with more care (101 in the Palace).</summary>
     int DeepFloor { get; }
 
+    /// <summary>From this floor two monsters at once are too much for anyone but a tank: pairs are pulled apart too.</summary>
+    int PairsApartFrom => DeepFloor;
+
     /// <summary>From this floor nearly every area a monster marks on the ground kills in one hit (31 in Eureka Orthos).</summary>
     int AreasKillFrom => int.MaxValue;
 

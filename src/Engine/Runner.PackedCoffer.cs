@@ -30,6 +30,7 @@ public sealed partial class Runner
     private readonly HashSet<ulong> packedCoffersLeft = [];
     /// <summary>Monsters a pull from range didn't work on: VBM goes for them its own way.</summary>
     private readonly HashSet<ulong> lureFailed = [];
+    private int lureKills;
     private bool chestsBlocked;
     private bool silverSkipNoted;
     private ulong lureTarget;
@@ -86,6 +87,13 @@ public sealed partial class Runner
             EndLure();
             chestsBlockedAt = DateTime.MinValue;
             BlockChests(false);
+        }
+        // One monster fewer: what couldn't be pulled on its own before may be now.
+        if (lureKills != (record?.Kills ?? 0))
+        {
+            lureKills = record?.Kills ?? 0;
+            lureFailed.Clear();
+            lureSpotFor = 0;
         }
         // Transformed, coffers can't be opened: VBM is told to leave them.
         if (GameActions.HasStatus(Ids.Transfigured))
@@ -181,10 +189,10 @@ public sealed partial class Runner
 
     /// <summary>
     /// The pull from range slows the run where it isn't needed (a run of 155 pulls lost 12 minutes, 44% of them given
-    /// up): only with three or more together. Without potions two are enough: of 41 recorded floors under Item Penalty played
-    /// by jobs other than tanks, the 26 with never more than one on us had no death, the 15 others had three.
+    /// up): only with three or more together, or a pair where two at once are too much (<see cref="LureRule"/>).
     /// </summary>
-    private static bool WorthLuring(List<IBattleNpc> company) => company.Count >= (GameActions.ItemsBlocked ? 1 : 2);
+    private bool WorthLuring(List<IBattleNpc> company)
+        => company.Count >= LureRule.Company(GameActions.ItemsBlocked, GameActions.Role == "Tank", behindSchedule, floor, Dungeon.Current.PairsApartFrom);
 
     /// <summary>
     /// Not given up on. One that a possible trap kept us from is tried again, twice at most, once VBM has walked on: it
