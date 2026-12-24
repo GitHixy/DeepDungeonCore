@@ -1506,14 +1506,14 @@ public sealed unsafe partial class Runner
                 if (passageWaitSince == DateTime.MinValue) passageWaitSince = now;
                 // VBM normally walks us there; help if it hasn't after a while.
                 // Not right after standing on it: that's the transference starting, not VBM stalling.
-                // VBM walks there around the traps; only step in when it has really stalled
-                // (not moving for 6s) or is taking far too long.
-                var vbmStalled = watchSince != DateTime.MinValue && now - watchSince > TimeSpan.FromSeconds(6);
+                // VBM walks there around the traps; only step in when it has really stalled or is taking far too long.
+                // Before the watchdog's back-off at 5s: that starts the clock again, and VBM stands still again after it.
+                var vbmStalled = watchSince != DateTime.MinValue && now - watchSince > TimeSpan.FromSeconds(4);
                 var tooLong = now - passageWaitSince > TimeSpan.FromSeconds(45);
                 // Past 100, or 3:30 on this floor, we don't wait for VBM to wander over: we walk as soon as the Cairn
                 // opens. Closed, Passage mode kills what opens it.
-                var waitFirst = rush ? TimeSpan.FromSeconds(2) : TimeSpan.FromSeconds(20);
-                if (now - passageWaitSince > waitFirst && (vbmStalled || tooLong || rush)
+                var waited = now - passageWaitSince;
+                if ((tooLong || (vbmStalled && waited > TimeSpan.FromSeconds(4)) || (rush && waited > TimeSpan.FromSeconds(2)))
                     && now - onCairnAt > TimeSpan.FromSeconds(10) && now >= selfWalkBlockedUntil
                     && !GameActions.BetweenAreas && !Navmesh.Busy && !SafeNavBusy && ActionReady(3))
                 {
