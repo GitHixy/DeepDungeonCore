@@ -312,9 +312,11 @@ public sealed partial class Runner
                 // each, then VBM walked in). On along the path until
                 // no wall is between us, or a few yards closer when none shows, and again.
                 lureNeedsSight = !shot && status == 0 && Walls.SightBlocked(guard.Position, player.Position);
-                if (lureNeedsSight || (!shot && status == 0 && GameActions.RangedPullReach - 1f - lureCloser > 10f))
+                // It has walked off out of range while we stood there: after it.
+                var walkedOff = !shot && reachToGuard > pullReach;
+                if (lureNeedsSight || walkedOff || (!shot && status == 0 && GameActions.RangedPullReach - 1f - lureCloser > 10f))
                 {
-                    if (!lureNeedsSight) lureCloser += 5f;
+                    if (!lureNeedsSight && !walkedOff) lureCloser += 5f;
                     lureAtSpotSince = DateTime.MinValue;
                     lureBest = float.MaxValue;
                     lureProgressAt = now;
