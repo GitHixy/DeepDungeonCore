@@ -335,9 +335,14 @@ public sealed partial class Runner
         }
         if (Plugin.TargetManager.Target?.GameObjectId != guard.GameObjectId)
             Plugin.TargetManager.Target = guard;
-        // Nothing landed in 8s (no line of sight from here).
-        if (now - lureAtSpotSince > TimeSpan.FromSeconds(5))
+        // Nothing landed in 5 s. A spell still on its way out gets to finish.
+        var waited = now - lureAtSpotSince;
+        if (waited > TimeSpan.FromSeconds(player.IsCasting ? 8 : 5))
+        {
+            Plugin.Log.Debug("Floor {Floor}: no hit on {Name} from {Dist:F0} y in {S:F1} s: casting {Cast}, wall between {Wall}",
+                floor, guard.En(), reachToGuard, waited.TotalSeconds, player.IsCasting ? player.CastActionId : 0u, Walls.SightBlocked(guard.Position, player.Position));
             return Fail($"{guard.En()} couldn't be hit from out here");
+        }
         return LureState.Busy;
 
         LureState Fail(string what)
