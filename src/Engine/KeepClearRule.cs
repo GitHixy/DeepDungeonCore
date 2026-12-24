@@ -34,6 +34,10 @@ public static class KeepClearRule
         return best;
     }
 
+    /// <summary>How far a walk from here has to stay from one: already closer than <see cref="WayClear"/>, it mustn't get closer still.</summary>
+    public static float Clearance(Vector3 from, Vector3 beast)
+        => System.Math.Clamp(Flat(beast - from).Length() - 1f, 0f, WayClear);
+
     /// <summary>Already closer than that, the way only has to lead away from it.</summary>
     private static bool WayFrom(Vector3 at, Vector3 to, Vector3 beast)
     {

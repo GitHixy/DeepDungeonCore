@@ -316,6 +316,7 @@ public sealed unsafe partial class Runner
         bestHits = int.MaxValue;
         cleanPath = null;
         cleanAggro = int.MaxValue;
+        cleanDeadly = false;
         aggroTries = 0;
         safeSince = now;
         safeTask = PlanWay(player.Position);
@@ -405,18 +406,21 @@ public sealed unsafe partial class Runner
             // Trap-free. Does it brush past someone asleep? Then try going round them (3 tries);
             // aggro is never worth a pomander, so after that the path waking the fewest it is.
             var woken = AggroOnPath(player.Position, path, safeGoal);
-            if (woken.Count < cleanAggro)
+            var deadly = woken.FindIndex(w => NeverWake(w.Mob));
+            if (cleanPath == null || (deadly >= 0, woken.Count).CompareTo((cleanDeadly, cleanAggro)) < 0)
             {
                 cleanAggro = woken.Count;
+                cleanDeadly = deadly >= 0;
                 cleanPath = path;
             }
             if (woken.Count > 0 && aggroTries < 3)
             {
                 aggroTries++;
-                var z = woken[0];
+                var z = woken[Math.Max(0, deadly)];
                 safeTask = PlanWay(player.Position, z.Center, z.Radius + 1f);
                 if (safeTask != null) return;
             }
+            if (RefuseDeadly(now)) return;
             var walk = cleanPath ?? path;
             if (cleanAggro > 0)
                 Plugin.Log.Debug("Floor {Floor}: path to {What} wakes {Count} sleeping monster(s), no way round ({Tries} tries)", floor, safeWhat, cleanAggro, aggroTries);
@@ -430,6 +434,7 @@ public sealed unsafe partial class Runner
         // A re-plan around a monster brought a trap back: the earlier trap-free path will do.
         if (cleanPath != null)
         {
+            if (RefuseDeadly(now)) return;
             Plugin.Log.Debug("Floor {Floor}: going round a monster crossed a trap spot; trap-free path to {What} waking {Count}", floor, safeWhat, cleanAggro);
             WalkPath(cleanPath, now);
             return;
@@ -460,6 +465,9 @@ public sealed unsafe partial class Runner
     /// <summary>Every way there passes a trap, possible or real.</summary>
     private void NoCleanWay(DateTime now)
     {
+        cleanDeadly = bestPath != null && GameActions.Player is { } p
+                      && AggroOnPath(p.Position, bestPath, safeGoal).Any(z => NeverWake(z.Mob));
+        if (RefuseDeadly(now)) return;
         // Allowed to (the way round to a monster we're stuck on): past a few possible traps, healthy and
         // up to 100, rather than refusing walk after walk.
         if (safeOptional && safeFewTrapsOk && bestHits <= BearableTraps)

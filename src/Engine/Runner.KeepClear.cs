@@ -29,6 +29,10 @@ public sealed partial class Runner
     /// <summary>Backing off this often on a floor, what's left to fight is past the monster: another room instead.</summary>
     private const int BackOffs = 3;
     private int backedOff;
+    /// <summary>The best path found so far passes one of them.</summary>
+    private bool cleanDeadly;
+    private bool clearToPassage;
+    private DateTime nextClearPassage;
     private readonly HashSet<int> clearRooms = [];
 
     private static List<IBattleNpc> NeverWakes(Vector3 at, float radius)
@@ -49,6 +53,8 @@ public sealed partial class Runner
             backedOff = 0;
             clearRooms.Clear();
             nextClear = DateTime.MinValue;
+            nextClearPassage = DateTime.MinValue;
+            clearToPassage = false;
         }
         var at = player.Position;
         var ahead = NeverWakes(at, KeepClearRule.TurnAt).Where(n => !Walls.SightBlocked(at, n.Position)).ToList();
@@ -56,7 +62,9 @@ public sealed partial class Runner
         {
             var walking = Navmesh.Busy || SafeNavBusy || safeWaitFor != null;
             var close = ahead.Any(n => GameActions.FlatDistance(n.Position, at) < KeepClearRule.WayClear);
-            var stale = now - clearWalkAt > TimeSpan.FromSeconds(3);
+            var refused = safeOptionalFailed && !walking;
+            if (refused && clearToPassage) nextClearPassage = now + TimeSpan.FromSeconds(10);
+            var stale = now - clearWalkAt > TimeSpan.FromSeconds(refused ? 0.5 : 3);
             if (walking && !(close && stale) && now - clearWalkAt < TimeSpan.FromSeconds(20)) return Hold(ahead);
             // Nobody in the way any more.
             if (ahead.Count == 0) { EndKeepClear(now); return false; }
@@ -88,8 +96,8 @@ public sealed partial class Runner
 
         var beasts = NeverWakes(at, 90f).ConvertAll(n => n.Position);
         var passage = Snap.PassageActive ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) : null;
-        if (passage != null && KeepClearRule.Pick(at, beasts, [passage.Position]) == 0
-            && SafeMoveTo(passage.Position, $"the {Dungeon.Current.PassageName}", now, optional: true))
+        clearToPassage = passage != null && now >= nextClearPassage && KeepClearRule.Pick(at, beasts, [passage.Position]) == 0;
+        if (clearToPassage && SafeMoveTo(passage!.Position, $"the {Dungeon.Current.PassageName}", now, optional: true))
             return Hold(ahead);
         var others = Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !InFight(n) && !Feared(n)
@@ -108,13 +116,13 @@ public sealed partial class Runner
             }
         }
         // Another monster to pull is on its far side, and VBM heads for it again each time: a room away from it, where new
-        // monsters show up in the meantime.
-        if (passage == null && ++backedOff > BackOffs && RoomClearOf(at, beasts) is { } room)
+        // monsters show up in the meantime. The same with the way out open and the monster in front of it.
+        if ((passage != null || ++backedOff > BackOffs) && RoomClearOf(at, beasts) is { } room)
         {
             clearRooms.Add(room.Room);
             if (SafeMoveTo(room.At, $"room {room.Room}", now, optional: true))
             {
-                Note($"Floor {floor}: {ahead[0].En()} is in the way of what's left, to room {room.Room} until it moves on or something else shows up.");
+                Note($"Floor {floor}: {ahead[0].En()} is in the way{(passage != null ? $" to the {Dungeon.Current.PassageName}" : " of what's left")}, to room {room.Room} until it moves on or something else shows up.");
                 return Hold(ahead);
             }
         }
@@ -143,6 +151,17 @@ public sealed partial class Runner
             clearRooms.Clear();
         }
         return null;
+    }
+
+    /// <summary>No path but past one of them: no walk, until the floor has waited long enough.</summary>
+    private bool RefuseDeadly(DateTime now)
+    {
+        if (!cleanDeadly || NeverWakeHandled || (!safeOptional && clearSpent > ClearBudget)) return false;
+        Plugin.Log.Debug("Floor {Floor}: every path to {What} passes a monster that must not notice us, not going", floor, safeWhat);
+        bestPath = null;
+        if (safeOptional) safeOptionalFailed = true;
+        else selfWalkBlockedUntil = now + TimeSpan.FromSeconds(10);
+        return true;
     }
 
     private bool Hold(List<IBattleNpc> ahead)
