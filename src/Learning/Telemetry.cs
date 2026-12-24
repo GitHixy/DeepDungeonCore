@@ -30,8 +30,8 @@ public sealed class FloorRecord
     public int AetherpoolArm { get; set; }
     public int AetherpoolArmor { get; set; }
     public int StuckEvents { get; set; }
-    /// <summary>Trap spots Palantir gave us for this floor. 0: every trap was walked past blind.</summary>
-    public int TrapsKnown { get; set; }
+    /// <summary>Trap spots Palantir gave us for this floor. 0: every trap was walked past blind. Null: played before this was noted.</summary>
+    public int? TrapsKnown { get; set; }
     public List<string> Pomanders { get; set; } = [];
     public List<uint> Engaged { get; set; } = [];
     public string? KilledBy { get; set; }
