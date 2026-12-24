@@ -14,12 +14,12 @@ namespace AutoPalace.Learning;
 /// </summary>
 public sealed class FightRecording : IDisposable
 {
-    public const byte Format = 1;
+    public const byte Format = 2;
 
     /// <summary>Past this a floor stops being recorded (the end is still written).</summary>
     public const int MaxBytes = 1024 * 1024;
 
-    private enum Event : byte { Actor = 1, Move, CastStart, CastEnd, Hp, StatusOn, StatusOff, Dead, Combat, OnUs, End }
+    private enum Event : byte { Actor = 1, Move, CastStart, CastEnd, Hp, StatusOn, StatusOff, Dead, Combat, OnUs, End, Hit, Act }
 
     private readonly MemoryStream stream = new();
     private readonly BinaryWriter writer;
@@ -90,6 +90,22 @@ public sealed class FightRecording : IDisposable
     public void OnUs(double sec, int who, bool on)
     {
         if (Begin(Event.OnUs, sec, who)) writer.Write(on);
+    }
+
+    /// <summary>Damage to us, from a monster (0: from something else, or from one not seen yet).</summary>
+    public void Hit(double sec, int who, uint action, uint damage)
+    {
+        if (!Begin(Event.Hit, sec, who)) return;
+        writer.Write7BitEncodedInt64(action);
+        writer.Write7BitEncodedInt64(damage);
+    }
+
+    /// <summary>Something we used: the game's kind of action (1 a skill, 2 an item) and its id.</summary>
+    public void Act(double sec, byte kind, uint action)
+    {
+        if (!Begin(Event.Act, sec, 0)) return;
+        writer.Write(kind);
+        writer.Write7BitEncodedInt64(action);
     }
 
     /// <summary>The finished file. Compressing takes a moment: not on the game's thread.</summary>

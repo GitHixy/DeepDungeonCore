@@ -576,7 +576,7 @@ public sealed partial class MainWindow : Window
         if (Config.ShareAnonymousStats)
         {
             Toggle("Share fight recordings", () => Config.ShareFights, v => Config.ShareFights = v,
-                "Also sends a small recording of each floor (about 6 KB): where you and the monsters stood, what was cast, HP, the effects on you. "
+                "Also sends a small recording of each floor (about 6 KB): where you and the monsters stood, what was cast, HP, the effects on you, the hits you took and the skills and items you used. "
                 + "It's how dodges, pulls and boss fights get better. No names and no other players. Turned off, whatever is still waiting on your PC is deleted.");
             if (Config.ShareFights) ImGui.TextDisabled($"    {Runner.Fights.LastResult}");
         }

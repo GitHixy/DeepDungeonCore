@@ -37,7 +37,22 @@ public sealed unsafe class FightRecorder : IDisposable
     private DateTime lastScan;
     private bool inCombat;
 
-    public void Dispose() => Drop();
+    private readonly ActionResults results;
+
+    public FightRecorder() => results = new ActionResults(HitUs, WeUsed);
+
+    public void Dispose()
+    {
+        Drop();
+        results.Dispose();
+    }
+
+    private double Seconds => (DateTime.UtcNow - start).TotalSeconds;
+
+    private void HitUs(uint attacker, uint action, uint damage)
+        => recording?.Hit(Seconds, actors.TryGetValue(attacker, out var seen) ? seen.Index : 0, action, damage);
+
+    private void WeUsed(byte kind, uint action) => recording?.Act(Seconds, kind, action);
 
     /// <summary>A new floor. What was being recorded is thrown away.</summary>
     public void Begin(DateTime now)
@@ -45,6 +60,7 @@ public sealed unsafe class FightRecorder : IDisposable
         Drop();
         if (GameActions.Player is not { MaxHp: > 0 } player) return;
         recording = new FightRecording(GameActions.Territory, player.MaxHp);
+        results.On(true);
         start = now;
         lastScan = DateTime.MinValue;
         us = new Seen();
@@ -57,6 +73,7 @@ public sealed unsafe class FightRecorder : IDisposable
     {
         recording?.Dispose();
         recording = null;
+        results.On(false);
     }
 
     public void Tick(DateTime now)
