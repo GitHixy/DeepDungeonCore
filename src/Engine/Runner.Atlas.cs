@@ -213,7 +213,7 @@ public sealed partial class Runner
         if (anyone || Snap.PassageActive || Snap.IsBossFloor || GameActions.InCombat || Plan == null)
         {
             nothingSince = DateTime.MinValue;
-            if (lookGoal != null) { lookGoal = null; Halt("atlas", false); }
+            EndLookout();
             return false;
         }
         if (nothingSince == DateTime.MinValue) nothingSince = now;
@@ -261,7 +261,7 @@ public sealed partial class Runner
 
     private void EndLookout()
     {
-        if (lookGoal == null) return;
+        // Whether or not there's a goal: the last one refused leaves none, and VBM paused.
         lookGoal = null;
         Halt("atlas", false);
     }

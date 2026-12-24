@@ -1157,9 +1157,13 @@ public sealed unsafe partial class Runner
     /// <summary>What only exploring pauses VBM for: none of it may outlive its floor, nor run on a boss floor.</summary>
     private static readonly string[] ExploringHalts = ["back-off", "coffer", "combat-walk", "dropped coffer", "landmine", "lure", "next monster", "ranged pull", "atlas", ClearHalt];
 
-    private void ReleaseExploringHalts(string why)
+    private static readonly string[] BetweenFights = ["back-off", "coffer", "dropped coffer", "lure", "atlas", ClearHalt];
+
+    private void ReleaseExploringHalts(string why) => ReleaseHalts(ExploringHalts, why);
+
+    private void ReleaseHalts(string[] reasons, string why)
     {
-        var stale = ExploringHalts.Where(halts.Contains).ToList();
+        var stale = reasons.Where(halts.Contains).ToList();
         if (stale.Count == 0) return;
         Plugin.Log.Info("Floor {Floor}: VBM was still paused for {Halts}, letting it go ({Why})", floor, string.Join(", ", stale), why);
         foreach (var h in stale) Halt(h, false);
@@ -1446,6 +1450,8 @@ public sealed unsafe partial class Runner
             EndLookout();
             // The coffer walk halts VBM: never into a fight, or VBM doesn't attack.
             EndDrop(retry: true);
+            // Whatever is still pausing VBM for a walk between fights: paused, it doesn't fight back at all.
+            ReleaseHalts(BetweenFights, "in a fight");
             // VBM opens coffers mid-fight too: none while transformed, nor with a silver one near, which can blow up for
             // 70% of max HP (PackedCoffer puts them back after the fight).
             if (GameActions.HasStatus(Ids.Transfigured)
