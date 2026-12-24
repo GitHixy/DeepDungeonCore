@@ -32,6 +32,9 @@ public sealed unsafe partial class Runner
     private bool setCleared;
     private bool caution;
     private bool behindSchedule;
+
+    /// <summary>From here on, 25 minutes or less of the set's hour are left.</summary>
+    private static readonly TimeSpan LastStretch = TimeSpan.FromMinutes(35);
     /// <summary>3:00 on this floor: straight for the Cairn, no coffers.</summary>
     private bool floorOverdue;
     private static readonly TimeSpan FloorLimit = TimeSpan.FromSeconds(180);
@@ -1917,7 +1920,8 @@ public sealed unsafe partial class Runner
             UsedThisFloor = usedThisFloor,
             SetLate = behindSchedule || (floor >= Dungeon.Current.DeepFloor && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2)),
             // 25 minutes left in the set (Rage for the kills), on any floor, with two or more floors still before the boss.
-            RageForTime = behindSchedule || (SetTime >= TimeSpan.FromMinutes(35) && 9 - (floor - 1) % 10 >= 2),
+            HourEnding = SetTime >= LastStretch,
+            RageForTime = behindSchedule || (SetTime >= LastStretch && 9 - (floor - 1) % 10 >= 2),
             // Sensed on entering, not as the answer to our own Intuition, and not dug up yet.
             HoardSensed = hoardSensedAt >= floorStart - TimeSpan.FromSeconds(10)
                           && !usedThisFloor.Contains(Pomander.Intuition) && hoardDugAt < floorStart,

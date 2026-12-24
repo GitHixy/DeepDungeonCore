@@ -44,6 +44,8 @@ public sealed class PomanderContext
     public bool SetLate;
     /// <summary>25 minutes or less left in the set with floors still to go, or behind schedule: Rage for the kills.</summary>
     public bool RageForTime;
+    /// <summary>25 minutes or less left in the set, whatever the pace: nothing is worth keeping for later floors of it.</summary>
+    public bool HourEnding;
 
     // What the character has on it, read from the game by the Runner, so the rules below are pure and testable.
     /// <summary>Transformed by Rage, Lust or Resolution.</summary>

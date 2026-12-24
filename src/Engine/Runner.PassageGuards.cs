@@ -20,9 +20,6 @@ public sealed partial class Runner
     /// <summary>How close to the passage we start on its guards: before VBM has walked us in among them.</summary>
     private const float GuardsFrom = 40f;
 
-    /// <summary>Behind schedule this far into the set, there's no time left to pull them one at a time.</summary>
-    private static readonly TimeSpan NoTimeForGuards = TimeSpan.FromMinutes(35);
-
     private bool pullingGuard;
 
     /// <summary>
@@ -76,7 +73,7 @@ public sealed partial class Runner
     private bool PassageGuards(DateTime now, IPlayerCharacter player)
     {
         pullingGuard = false;
-        if (!Snap.PassageActive || TankPacks || InKillForm || (behindSchedule && SetTime >= NoTimeForGuards) || GameActions.HasStatus(Ids.Transfigured)) return false;
+        if (!Snap.PassageActive || TankPacks || InKillForm || (behindSchedule && SetTime >= LastStretch) || GameActions.HasStatus(Ids.Transfigured)) return false;
         if (!Vbm.HasFocusPreset || !(CanPullFromRange(player) || GameActions.HasRangedPull)) return false;
         var passage = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false);
         var close = passage != null && GameActions.FlatDistance(passage.Position, player.Position) <= GuardsFrom;

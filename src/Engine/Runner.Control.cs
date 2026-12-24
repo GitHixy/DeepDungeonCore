@@ -17,6 +17,11 @@ namespace AutoPalace.Engine;
 public sealed unsafe partial class Runner
 {
     private const uint Interject = 7538, LowBlow = 7540, LegSweep = 7863, HeadGraze = 7551;
+    /// <summary>
+    /// The Orthos Spriggan's (42-45), about 20 s into the fight: from then on its hardest hit comes with every attack, up to
+    /// 30% of a DPS's HP every 3 s. By name, since the bestiary has it under another action.
+    /// </summary>
+    private const string SelfHaste = "Haste";
     private DateTime lastControl = DateTime.MinValue;
     private DateTime lastControlScan = DateTime.MinValue;
     /// <summary>The monster we last interrupted or stunned: its cast still shows for a moment after.</summary>
@@ -67,7 +72,8 @@ public sealed unsafe partial class Runner
             var dangerous = hurts >= 0.2 || KnownDeadly(name) || Config.DeadlyCasts.ContainsKey(n.CastActionId)
                             || (book?.Note.Contains("inflicts", StringComparison.OrdinalIgnoreCase) ?? false)
                             // Tailwind: another monster hits twice as hard for a minute.
-                            || (book?.Note.Contains("grants damage up", StringComparison.OrdinalIgnoreCase) ?? false);
+                            || (book?.Note.Contains("grants damage up", StringComparison.OrdinalIgnoreCase) ?? false)
+                            || name.Equals(SelfHaste, StringComparison.OrdinalIgnoreCase);
 
             // Anything interruptible: the cast is lost for them, the 30s cooldown is all it costs us.
             // Charybdis (90% of max HP) can be interrupted: with such a monster in the fight, only dangerous casts
