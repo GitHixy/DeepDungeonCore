@@ -309,6 +309,7 @@ public sealed unsafe partial class Runner
             Aetherpool = Campaign.Aetherpool(Config),
             AetherpoolArm = Config.AetherpoolArm,
             AetherpoolArmor = Config.AetherpoolArmor,
+            TrapsKnown = trapsKnown,
             PackPull = TankPackPull,
             EmergencyHp = Math.Round(Brain.Tuning(Snap.Bracket).EmergencyHp, 3),
         };
@@ -1131,6 +1132,10 @@ public sealed unsafe partial class Runner
     }
 
     private uint trapDataCheckedFor;
+    private int trapsKnown;
+    private bool trapDataWarned;
+    /// <summary>Every set of floors has about 200 spots or more.</summary>
+    private const int FewTraps = 20;
 
     /// <summary>
     /// VBM avoids traps at the positions Palantir knows. Palantir that never synced with its
@@ -1141,17 +1146,23 @@ public sealed unsafe partial class Runner
         var territory = GameActions.Territory;
         if (territory == trapDataCheckedFor) return;
         trapDataCheckedFor = territory;
+        trapsKnown = 0;
         try
         {
-            var traps = Plugin.PluginInterface.GetIpcSubscriber<ushort, List<Vector3>>("Palantir.GetTraps").InvokeFunc((ushort)territory);
-            Plugin.Log.Info("Palantir knows {Count} trap spots here (territory {Territory})", traps?.Count ?? 0, territory);
-            if ((traps?.Count ?? 0) < 20)
-                Note($"Palantir knows only {traps?.Count ?? 0} trap spots on these floors: VBM can't steer around the others. Make sure Palantir is connected to its server so it downloads the shared trap map.");
+            trapsKnown = Plugin.PluginInterface.GetIpcSubscriber<ushort, List<Vector3>>("Palantir.GetTraps").InvokeFunc((ushort)territory)?.Count ?? 0;
+            Plugin.Log.Info("Palantir knows {Count} trap spots here (territory {Territory})", trapsKnown, territory);
         }
         catch (Exception ex)
         {
-            Plugin.Log.Debug("Palantir trap data unavailable: {Message}", ex.Message);
+            Plugin.Log.Info("Palantir trap data unavailable: {Message}", ex.Message);
         }
+        // Once, and in the chat whatever the settings say about it: nothing else shows that traps are walked into blind.
+        if (trapsKnown >= FewTraps || trapDataWarned) return;
+        trapDataWarned = true;
+        var warning = $"Palantir knows {(trapsKnown == 0 ? "no" : $"only {trapsKnown}")} trap spots on these floors, so traps can't be avoided. "
+                      + "Check in Palantir's settings that it's online and connected: it then downloads the shared trap map.";
+        Note(warning);
+        Plugin.ChatGui.PrintError(warning, Dungeon.Current.PluginName);
     }
 
     /// <summary>What only exploring pauses VBM for: none of it may outlive its floor, nor run on a boss floor.</summary>
