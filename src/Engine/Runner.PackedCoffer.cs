@@ -242,7 +242,8 @@ public sealed partial class Runner
         var pullReach = shooter ? GameActions.RangedPullReach - 1f - lureCloser : LureDistance + 2f;
         var reachToGuard = Vector3.Distance(player.Position, guard.Position) - guard.HitboxRadius;
         var clearHere = !SleepersAround(player.Position, AggroReach + 3f).Any(n => n.GameObjectId != guard.GameObjectId);
-        var unseen = lureNeedsSight && Walls.SightBlocked(guard.Position, player.Position);
+        // A caster's range often starts behind a corner: on until the monster is in sight.
+        var unseen = (lureNeedsSight || !shooter) && Walls.SightBlocked(guard.Position, player.Position);
         if (lureAtSpotSince == DateTime.MinValue && (reachToGuard > pullReach || !clearHere || unseen))
         {
             if (!clearHere && StepBackToPull(now, player, guard, pullReach))
