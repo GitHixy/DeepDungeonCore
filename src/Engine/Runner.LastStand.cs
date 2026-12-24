@@ -106,23 +106,9 @@ public sealed unsafe partial class Runner
                 deadly = n;
         }
 
-        // Scream with an add up: the add's Tornado (72-100% of max HP) follows under Fear, when nothing can be used.
-        // The invulnerability goes up in the last two seconds of the Scream cast, unless the defensives already
-        // up leave the Tornado short of what we have.
         string? tornadoNote = null;
-        if (deadly == null && ScreamWithAddUp(out var screamLeft) is { } tornadoAdd && screamLeft < 2f)
-        {
-            // Measured at 93% of max HP with Rampart up, so about 115% before it: the defensives alone never hold it.
-            var share = 1.15;
-            if (player0.ClassJob.Value.Role == 1)
-            {
-                var (_, _, bigStatus) = TankKit(player0.ClassJob.RowId);
-                if (GameActions.HasStatus(RampartStatus)) share *= 0.8;
-                if (bigStatus != 0 && GameActions.HasStatus(bigStatus)) share *= 0.7;
-            }
-            if (share >= GameActions.HpRatio - 0.1)
-                tornadoNote = $"Floor {floor}: Scream with {tornadoAdd} still up, its Tornado follows under Fear: invulnerability up now.";
-        }
+        if (deadly == null && TornadoComing(now) is { } add)
+            tornadoNote = $"Floor {floor}: Scream with {add} still up, its Tornado follows: invulnerability up now.";
 
         if (deadly == null && tornadoNote == null && GameActions.HpRatio >= 0.2f) return;
         if (now - lastStandAt < TimeSpan.FromSeconds(3)) return;
@@ -132,9 +118,9 @@ public sealed unsafe partial class Runner
         if (action == 0) return;
         var am = ActionManager.Instance();
         if (am == null || am->GetActionStatus(ActionType.Action, action) != 0) return;
+        if (!am->UseAction(ActionType.Action, action, player.GameObjectId)) return; // mid-animation: again next time
         lastStandAt = now;
-        if (am->UseAction(ActionType.Action, action, player.GameObjectId))
-            Note(tornadoNote != null ? tornadoNote
+        Note(tornadoNote != null ? tornadoNote
                 : deadly != null
                 ? $"Floor {floor}: {ActionName(deadly.CastActionId)} is about to land, invulnerability up."
                 : $"Floor {floor}: HP {GameActions.HpRatio:P0}, last stand: invulnerability up.");

@@ -143,32 +143,29 @@ public sealed unsafe partial class Runner
     private bool LearnedLethal(string castName)
         => Brain.ExpectedHit(castName) is var e && e >= 0.5 && e >= GameActions.HpRatio - 0.02;
 
+    private DateTime screamLands = DateTime.MinValue;
+
     /// <summary>
-    /// Ixtab (40) and Ah Puch (140): an add still up when the boss's Scream lands uses Tornado, 72-100% of max HP
-    /// (community: 5 tank deaths in 23 Ah Puch fights, every one with Tornado; Maygi on Ixtab: "the adds will use
-    /// Tornado, which will most likely one shot you"). Scream also brings Fear: no actions once it lands, so whatever
-    /// goes up for the Tornado goes up during the Scream cast. The add's name, or null.
+    /// Ixtab (40) and Ah Puch (140): an add still up when the boss's Scream lands uses Tornado, 99,999 damage that no
+    /// defensive holds. Scream also freezes us in Terror a second later, until after the Tornado: the invulnerability goes up
+    /// between the two. Not before: it lasts 10 s, and the boss's Shadow Flare lands 8 s after the Scream on whoever the
+    /// Tornado left at 1 HP. The add's name while it's time, or null.
     /// </summary>
-    private string? ScreamWithAddUp(out float castLeft)
+    private string? TornadoComing(DateTime now)
     {
-        castLeft = 99f;
-        if (!Snap.IsBossFloor) return null;
         var player = GameActions.Player;
-        if (player == null) return null;
-        IBattleNpc? screamer = null;
+        if (!Snap.IsBossFloor || player == null) return null;
         string? add = null;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
-            if (!GameActions.IsEnemy(n) || n.IsDead || n.CurrentHp == 0) continue;
-            if (Vector3.Distance(n.Position, player.Position) > 45f) continue;
-            if (n.IsCasting && n.CastActionId != 0 && ActionName(n.CastActionId).Equals("Scream", StringComparison.OrdinalIgnoreCase)
-                && (n.GameObjectId == bossActorId || n.En().Contains("Ixtab", StringComparison.OrdinalIgnoreCase)
-                    || n.En().Contains("Ah Puch", StringComparison.OrdinalIgnoreCase)))
-                screamer = n;
-            else if (n.GameObjectId != bossActorId) add = n.En();
+            if (!GameActions.IsEnemy(n) || n.IsDead || n.CurrentHp == 0 || Vector3.Distance(n.Position, player.Position) > 50f) continue;
+            if (!n.En().Contains("Ixtab", StringComparison.OrdinalIgnoreCase) && !n.En().Contains("Ah Puch", StringComparison.OrdinalIgnoreCase))
+            {
+                if (n.GameObjectId != bossActorId) add = n.En();
+            }
+            else if (n.IsCasting && n.CastActionId != 0 && ActionName(n.CastActionId).Equals("Scream", StringComparison.OrdinalIgnoreCase))
+                screamLands = now + TimeSpan.FromSeconds(n.TotalCastTime - n.CurrentCastTime);
         }
-        if (screamer == null || add == null) return null;
-        castLeft = screamer.TotalCastTime - screamer.CurrentCastTime;
-        return add;
+        return TornadoRule.Now((now - screamLands).TotalSeconds) ? add : null;
     }
 }

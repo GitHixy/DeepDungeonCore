@@ -95,12 +95,6 @@ public sealed unsafe partial class Runner
             biggest = 0.7;
             biggestName = "Final Sting (on its clock)";
         }
-        // Scream with an add up: Tornado next, and Fear in between (nothing can go up after the Scream).
-        if (biggest < 0.9 && ScreamWithAddUp(out _) is { } tornadoAdd)
-        {
-            biggest = 0.9;
-            biggestName = $"Tornado after Scream ({tornadoAdd} still up)";
-        }
         if (onUs == 0 && biggest < 0.25) return;
 
         var am = ActionManager.Instance();
