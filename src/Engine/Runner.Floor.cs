@@ -1242,11 +1242,14 @@ public sealed unsafe partial class Runner
     {
         // Every half second in a fight: another plugin adding its own VBM preset next to ours (VBM runs them all)
         // brings back its auto targeting, and the held target jumped every 5-6 s while this looked every 4.
-        if (now - lastAiCheck < TimeSpan.FromSeconds(GameActions.InCombat ? 0.5 : 4)) return;
+        if (now >= vbmMeddledUntil && now - lastAiCheck < TimeSpan.FromSeconds(GameActions.InCombat ? 0.5 : 4)) return;
         lastAiCheck = now;
         if (Halted) return;
         if (!Vbm.AiEnabled)
+        {
+            NoteMeddling(now, "AI", "VbmAiOff");
             Vbm.EnableAi(true);
+        }
         Vbm.TameMultibox();
         // VBM's own "VBM Multibox" always runs beside ours with the AI on: not a foreign preset.
         if (Vbm.OurActivePreset != WantedPreset)
@@ -1256,6 +1259,7 @@ public sealed unsafe partial class Runner
                 lastPresetNote = now;
                 Plugin.Log.Info("VBM presets active: {List} (wanted only {Wanted}), putting ours back alone", Vbm.ActivePresetList, WantedPreset);
             }
+            NoteMeddling(now, "preset", "VbmPresetOff");
             if (!Vbm.ActivatePreset(WantedPreset))
                 Vbm.EnsurePreset(Config.VbmPreset);
         }
