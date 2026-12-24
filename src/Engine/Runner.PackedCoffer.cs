@@ -47,6 +47,11 @@ public sealed partial class Runner
 
     /// <summary>A shot was refused with a wall between us: on toward it until we see it.</summary>
     private bool lureNeedsSight;
+
+    /// <summary>The monster a possible trap right on the way kept us from, where we stood then, and how many times.</summary>
+    private ulong lureBlockedFor;
+    private Vector3 lureBlockedAt;
+    private int lureBlocks;
     private DateTime lureShotAt = DateTime.MinValue;
     /// <summary>The monster a tank or melee just shot at from range: Runner.Dodge backs off so it comes to us.</summary>
     private ulong pulledOut;
@@ -75,8 +80,10 @@ public sealed partial class Runner
             lureFloor = floor;
             packedCoffersLeft.Clear();
             lureFailed.Clear();
+            lureBlockedFor = 0;
             silverSkipNoted = false;
             EndLure();
+            chestsBlockedAt = DateTime.MinValue;
             BlockChests(false);
         }
         // Transformed, coffers can't be opened: VBM is told to leave them.
@@ -152,7 +159,7 @@ public sealed partial class Runner
         // ------------------------------------------------ the monster VBM is about to pull, with company
         // Only while VBM is out pulling (once the Cairn is open it heads there and pulls nothing).
         if (canLure && !Snap.PassageActive && Plugin.TargetManager.Target is IBattleNpc next && GameActions.IsEnemy(next) && !next.IsDead
-            && next.IsTargetable && !InFight(next) && !lureFailed.Contains(next.GameObjectId)
+            && next.IsTargetable && !InFight(next) && MayLure(next, player.Position)
             && Vector3.Distance(next.Position, player.Position) < 45f)
         {
             var companyList = SleepersAround(next.Position, next.HitboxRadius + AggroReach + 4f)
@@ -177,6 +184,18 @@ public sealed partial class Runner
     /// by jobs other than tanks, the 26 with never more than one on us had no death, the 15 others had three.
     /// </summary>
     private static bool WorthLuring(List<IBattleNpc> company) => company.Count >= (GameActions.ItemsBlocked ? 1 : 2);
+
+    /// <summary>
+    /// Not given up on. One that a possible trap kept us from is tried again, twice at most, once VBM has walked on: it
+    /// steps round the circles more finely than a path does.
+    /// </summary>
+    private bool MayLure(IBattleNpc n, Vector3 at)
+    {
+        if (!lureFailed.Contains(n.GameObjectId)) return true;
+        if (lureBlockedFor != n.GameObjectId || lureBlocks > 2 || GameActions.FlatDistance(at, lureBlockedAt) < 5f) return false;
+        lureFailed.Remove(n.GameObjectId);
+        return true;
+    }
 
     /// <summary>One monster out of its group: walk until it's in reach and the others aren't, then pull it.</summary>
     private LureState Lure(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IBattleNpc guard, string why)
@@ -242,6 +261,10 @@ public sealed partial class Runner
                     lureWalkAt = now;
                     return LureState.Busy;
                 }
+                lureBlocks = lureBlockedFor == guard.GameObjectId ? lureBlocks + 1 : 1;
+                lureBlockedFor = guard.GameObjectId;
+                lureBlockedAt = player.Position;
+                return Fail($"a possible trap right on the way to {guard.En()}");
             }
             if (!Navmesh.Busy && safeTask == null && safeWaitFor == null && now - lureWalkAt > TimeSpan.FromSeconds(1))
             {
@@ -328,8 +351,16 @@ public sealed partial class Runner
                         && Vector3.Distance(n.Position, at) < radius + n.HitboxRadius)
             .ToList();
 
+    private DateTime chestsBlockedAt = DateTime.MinValue;
+
+    /// <summary>
+    /// Off stays off for ten seconds: where a coffer to leave comes in and out of range, VBM went back and forth between
+    /// it and the way out several times a second.
+    /// </summary>
     private void BlockChests(bool on)
     {
+        if (on) chestsBlockedAt = DateTime.UtcNow;
+        else if (DateTime.UtcNow - chestsBlockedAt < TimeSpan.FromSeconds(10)) on = true;
         // Sent every time (Vbm.Set skips repeats): a new plan mid-floor puts the coffers back on.
         Vbm.SetChests(!on && (Plan?.OpenChests ?? false));
         if (chestsBlocked == on) return;

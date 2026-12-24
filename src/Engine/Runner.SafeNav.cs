@@ -597,6 +597,7 @@ public sealed unsafe partial class Runner
         walked = path;
         walkedAt = GameActions.Player?.Position ?? default;
         walkedMoved = now;
+        NoteGuardsOnTheWay(path);
         Navmesh.Follow(path);
     }
 

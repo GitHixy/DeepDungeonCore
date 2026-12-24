@@ -1532,13 +1532,14 @@ public sealed unsafe partial class Runner
                         selfWalkBlockedUntil = now + TimeSpan.FromSeconds(60);
                         Note($"Floor {floor}: walking to the {Dungeon.Current.PassageName} myself isn't getting closer ({cairnDist:F0} y), leaving it to VBM for a minute.");
                     }
-                    else if (SafeMoveTo(cairn.Position, $"the {Dungeon.Current.PassageName}", now))
+                    else if (SafeMoveTo(cairn.Position, PassageWalk, now))
                     {
                         cairnWalks++;
                         Note($"Floor {floor}: VBM isn't getting to the {Dungeon.Current.PassageName}, walking there myself (around the traps).");
                     }
                 }
             }
+            else if (GameActions.Player is { } me && PredictedCairn(me.Position) is { } guess) WalkToUnseenPassage(now, guess, me);
         }
         else
         {
