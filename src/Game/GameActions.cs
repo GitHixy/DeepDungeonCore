@@ -149,7 +149,7 @@ public static unsafe class GameActions
     public static bool NoNaturalRegen => HasStatusNamed("Auto-heal Penalty", "Auto-Heal Penalty");
 
     /// <summary>The floor's "Item Penalty": no potions.</summary>
-    public static bool ItemsBlocked => HasStatusNamed("Item Penalty");
+    public static bool ItemsBlocked => HasStatus(Ids.ItemPenalty) || HasStatusNamed("Item Penalty");
 
     /// <summary>Empty slots in the four main inventory bags.</summary>
     public static int FreeBagSlots()

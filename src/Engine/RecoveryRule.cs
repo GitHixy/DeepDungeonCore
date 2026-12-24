@@ -22,5 +22,11 @@ public static class RecoveryRule
     public static float RestTo(string role, bool deep, bool careful)
         => role == "Melee" && !deep ? MeleeReady : Math.Min(StartUnder(role, deep, careful) + 0.25f, 0.95f);
 
+    /// <summary>
+    /// With no potions allowed, whether to start each fight close to full HP. Tanks and healers have enough of their own for
+    /// the first fifty floors.
+    /// </summary>
+    public static bool FullWithoutItems(string role, int floor) => floor > 50 || role is not ("Tank" or "Healer");
+
     private const float MeleeReady = 0.8f;
 }

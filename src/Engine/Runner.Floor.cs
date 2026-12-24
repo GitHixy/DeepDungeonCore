@@ -588,7 +588,7 @@ public sealed unsafe partial class Runner
     {
         if (now - raisedAt < TimeSpan.FromSeconds(90)) return 0.9f;
         // Item Penalty: no potion and no pomander can save the next fight, so it starts from full.
-        if (GameActions.ItemsBlocked && floor > 50) return holdingForRecovery ? 0.95f : 0.85f;
+        if (GameActions.ItemsBlocked && RecoveryRule.FullWithoutItems(GameActions.Role, floor)) return holdingForRecovery ? 0.95f : 0.85f;
         return holdingForRecovery ? RecoveryRule.RestTo(GameActions.Role, Deep, Plan is { Caution: true }) : RecoverBelowHp();
     }
 

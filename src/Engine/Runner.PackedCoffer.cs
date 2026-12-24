@@ -44,6 +44,9 @@ public sealed partial class Runner
     private int lureShots;
     /// <summary>Yards taken off the pull distance after the game turned the shot down (no line of sight).</summary>
     private float lureCloser;
+
+    /// <summary>A shot was refused with a wall between us: on toward it until we see it.</summary>
+    private bool lureNeedsSight;
     private DateTime lureShotAt = DateTime.MinValue;
     /// <summary>The monster a tank or melee just shot at from range: Runner.Dodge backs off so it comes to us.</summary>
     private ulong pulledOut;
@@ -155,7 +158,7 @@ public sealed partial class Runner
             var companyList = SleepersAround(next.Position, next.HitboxRadius + AggroReach + 4f)
                 .Where(n => n.GameObjectId != next.GameObjectId).ToList();
             var company = companyList.Count;
-            if (company > 0 && WorthLuring(next, companyList))
+            if (company > 0 && WorthLuring(companyList))
             {
                 if (Lure(now, player, next, $"{company} more asleep next to it") == LureState.Busy) return true;
                 lureFailed.Add(next.GameObjectId);
@@ -170,9 +173,10 @@ public sealed partial class Runner
 
     /// <summary>
     /// The pull from range slows the run where it isn't needed (a run of 155 pulls lost 12 minutes, 44% of them given
-    /// up): only with three or more together.
+    /// up): only with three or more together. Without potions two are enough: of 41 recorded floors under Item Penalty played
+    /// by jobs other than tanks, the 26 with never more than one on us had no death, the 15 others had three.
     /// </summary>
-    private static bool WorthLuring(IBattleNpc next, List<IBattleNpc> company) => company.Count >= 2;
+    private static bool WorthLuring(List<IBattleNpc> company) => company.Count >= (GameActions.ItemsBlocked ? 1 : 2);
 
     /// <summary>One monster out of its group: walk until it's in reach and the others aren't, then pull it.</summary>
     private LureState Lure(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IBattleNpc guard, string why)
@@ -192,6 +196,7 @@ public sealed partial class Runner
             lureBest = float.MaxValue;
             lureProgressAt = now;
             lureShots = 0;
+            lureNeedsSight = false;
             lureShotAt = DateTime.MinValue;
             lureCloser = 0f;
             Note($"Floor {floor}: {guard.En()} ({why}): pulling it out on its own from range.");
@@ -207,7 +212,8 @@ public sealed partial class Runner
         var pullReach = shooter ? GameActions.RangedPullReach - 1f - lureCloser : LureDistance + 2f;
         var reachToGuard = Vector3.Distance(player.Position, guard.Position) - guard.HitboxRadius;
         var clearHere = !SleepersAround(player.Position, AggroReach + 3f).Any(n => n.GameObjectId != guard.GameObjectId);
-        if (lureAtSpotSince == DateTime.MinValue && (reachToGuard > pullReach || !clearHere))
+        var unseen = lureNeedsSight && Walls.SightBlocked(guard.Position, player.Position);
+        if (lureAtSpotSince == DateTime.MinValue && (reachToGuard > pullReach || !clearHere || unseen))
         {
             if (!clearHere && StepBackToPull(now, player, guard, pullReach))
             {
@@ -271,10 +277,12 @@ public sealed partial class Runner
                 Plugin.Log.Debug("Floor {Floor}: ranged pull on {Name} at {Dist:F0} y: {Result}, status {Status} ({Job})",
                     floor, guard.En(), reachToGuard, shot ? "sent" : "refused", status, GameActions.JobAbbreviation);
                 // Ready (status 0) and still turned down: no line of sight from here (floors 32, 36, 39: three refusals
-                // each, then VBM walked in). A few yards closer, along the path, and again.
-                if (!shot && status == 0 && GameActions.RangedPullReach - 1f - lureCloser > 10f)
+                // each, then VBM walked in). On along the path until
+                // no wall is between us, or a few yards closer when none shows, and again.
+                lureNeedsSight = !shot && status == 0 && Walls.SightBlocked(guard.Position, player.Position);
+                if (lureNeedsSight || (!shot && status == 0 && GameActions.RangedPullReach - 1f - lureCloser > 10f))
                 {
-                    lureCloser += 5f;
+                    if (!lureNeedsSight) lureCloser += 5f;
                     lureAtSpotSince = DateTime.MinValue;
                     lureBest = float.MaxValue;
                     lureProgressAt = now;
