@@ -233,6 +233,7 @@ public sealed unsafe partial class Runner
         CheckTrapData();
         Vbm.ForgetAiState();
         lastAiCheck = DateTime.MinValue;
+        pullingGuard = false;
         if (newFloor % 10 == 1 || setStart == DateTime.MinValue || previous == 0)
             setStart = now;
         // Each set of ten is its own instance: a Raising from the last set is gone.
@@ -795,6 +796,13 @@ public sealed unsafe partial class Runner
             Vbm.PickTargets();
             // Back to the plan after a fight that switched the module to "All".
             Vbm.Set("AutoDDConfig", "AutoClear", (Plan.Clear == ClearMode.Passage && ClearsAsItGoes ? ClearMode.All : Plan.Clear).ToString());
+            return;
+        }
+        // Pulling one of the monsters by the passage: VBM may have it as its target.
+        if (pullingGuard)
+        {
+            Vbm.PickTargets();
+            Vbm.Set("AutoDDConfig", "AutoClear", nameof(ClearMode.All));
             return;
         }
         if (Plan.Clear == ClearMode.Passage || Plan.Clear == ClearMode.None)
@@ -1409,6 +1417,7 @@ public sealed unsafe partial class Runner
 
         if (inCombat)
         {
+            pullingGuard = false;
             // Only a leftover exploring walk. Not our own moves in the fight (a dodge, the pull-away: Runner.Dodge):
             // stopped here every tick, they would start over each time and stutter on the spot.
             if (Navmesh.Busy && !lookingAway && !dragHeld && !dodgeHeld && now > ownBossMoveUntil
@@ -1447,6 +1456,11 @@ public sealed unsafe partial class Runner
         if (UpdateHoard(now))
         {
             EndSeek();
+            EndDrop(retry: true);
+            return;
+        }
+        if (GameActions.Player is { } puller && PassageGuards(now, puller))
+        {
             EndDrop(retry: true);
             return;
         }
