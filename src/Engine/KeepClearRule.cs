@@ -58,6 +58,18 @@ public static class KeepClearRule
         return true;
     }
 
+    /// <summary>The same for a path, from a corner of it on.</summary>
+    public static bool UnseenAlong(IReadOnlyList<Vector3> path, int first, Vector3 beast, float rotation)
+    {
+        for (var i = first; i + 1 < path.Count; i++)
+            if (!Unseen(path[i], path[i + 1], beast, rotation)) return false;
+        return true;
+    }
+
+    /// <summary>True for a place on the far side of one: well clear of it, and the straight way there comes near it.</summary>
+    public static bool Beyond(Vector3 at, Vector3 place, Vector3 beast)
+        => Flat(place - beast).Length() >= GoalClear && !WayFrom(at, place, beast);
+
     /// <summary>How near the straight walk there comes to one: a path instead of it stays at least as far.</summary>
     public static float Nearest(Vector3 from, Vector3 to, Vector3 beast) => ClosestTo(Flat(to - from), Flat(beast - from));
 

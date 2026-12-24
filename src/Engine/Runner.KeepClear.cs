@@ -21,7 +21,7 @@ public sealed partial class Runner
     /// The longest a floor waits on them altogether: past that the exploring goes on. Longer for one in front of the open
     /// way out, with time to spare: walking on means walking into it.
     /// </summary>
-    private TimeSpan ClearBudget => TimeSpan.FromSeconds(Snap.PassageActive && SetTime < TimeSpan.FromMinutes(40) ? 300 : 120);
+    private TimeSpan ClearBudget => TimeSpan.FromSeconds(Snap.PassageActive && SetTime < TimeSpan.FromMinutes(40) ? 300 : 180);
 
     /// <summary>On the way to the open passage behind the back of one, or out of its sight.</summary>
     private bool slipping;
@@ -58,6 +58,7 @@ public sealed partial class Runner
             clearSpent = TimeSpan.Zero;
             clearTried.Clear();
             backedOff = 0;
+            ForgetWayPast();
             clearRooms.Clear();
             nextClear = DateTime.MinValue;
             nextClearPassage = DateTime.MinValue;
@@ -65,7 +66,7 @@ public sealed partial class Runner
         }
         var at = player.Position;
         var ahead = NeverWakes(at, KeepClearRule.TurnAt).Where(n => !Walls.SightBlocked(at, n.Position)).ToList();
-        if (clearing && clearSpent + (now - clearSince) <= ClearBudget && SlipPast(now, at)) return Hold(ahead);
+        if (clearing && clearSpent + (now - clearSince) <= ClearBudget && (SlipPast(now, at) || WayPast(now, at))) return Hold(ahead);
         if (clearing)
         {
             var walking = Navmesh.Busy || SafeNavBusy || safeWaitFor != null;
@@ -102,7 +103,7 @@ public sealed partial class Runner
         roundWalls = null;
         Navmesh.Stop();
 
-        if (SlipPast(now, at)) return Hold(ahead);
+        if (SlipPast(now, at) || WayPast(now, at)) return Hold(ahead);
         var beasts = NeverWakes(at, 90f).ConvertAll(n => n.Position);
         var passage = Snap.PassageActive ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) : null;
         clearToPassage = passage != null && now >= nextClearPassage && KeepClearRule.Pick(at, beasts, [passage.Position]) == 0;
@@ -241,6 +242,7 @@ public sealed partial class Runner
         if (!clearing) return;
         clearing = false;
         slipping = false;
+        ForgetWayPast();
         clearSpent += now - clearSince;
         nextClear = now + TimeSpan.FromSeconds(1);
         Halt(ClearHalt, false);

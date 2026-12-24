@@ -435,9 +435,14 @@ public sealed unsafe partial class Runner
         return Hidden(caster, spot) && Hidden(caster, spot + side) && Hidden(caster, spot - side);
     }
 
-    /// <summary>How far a cast to hide from reaches; the usual 40 y when its row doesn't say.</summary>
+    /// <summary>How far a cast to hide from reaches: a charge as far as it sees us; the usual 40 y when its row doesn't say.</summary>
     private static float HideRadius(uint castId)
-        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(castId) is { CastType: 2, EffectRange: > 0 } a ? a.EffectRange : 40f;
+        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(castId) switch
+        {
+            { CastType: 2, EffectRange: > 0 } a => a.EffectRange,
+            { CastType: 8 } => 50f,
+            _ => 40f,
+        };
 
     /// <summary>A spot a cast to hide from doesn't hit: well behind a wall, or farther than it reaches.</summary>
     private static bool OutOfItsWay(Vector3 caster, Vector3 spot, uint castId)

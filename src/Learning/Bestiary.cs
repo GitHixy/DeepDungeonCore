@@ -55,12 +55,13 @@ public sealed class BeastAbility
                                && !Note.Contains("can't be LoS", StringComparison.OrdinalIgnoreCase);
 
     /// <summary>
-    /// A wide one around the caster (or an enrage) that a wall blocks: hide instead of running. Cones keep being
-    /// dodged from behind, gap closers and charges aren't dodged.
+    /// A wide one around the caster (or an enrage) that a wall blocks, or a charge that kills: hide instead of running.
+    /// Cones keep being dodged from behind, gap closers and other charges aren't dodged.
     /// </summary>
     public bool HideFrom => LineOfSight && !Directional
                             && (GetOut || Note.Contains("pointblank", StringComparison.OrdinalIgnoreCase)
-                                || Note.Contains("enrage", StringComparison.OrdinalIgnoreCase));
+                                || Note.Contains("enrage", StringComparison.OrdinalIgnoreCase)
+                                || Note.Contains("otherwise kill you", StringComparison.OrdinalIgnoreCase));
     /// <summary>Pulls everyone near to the caster, with an AoE around it right after (Electromagnetism).</summary>
     public bool DrawsIn => Note.Contains("draws players in", StringComparison.OrdinalIgnoreCase);
     /// <summary>"huge" or "large" in the note: a wider escape.</summary>

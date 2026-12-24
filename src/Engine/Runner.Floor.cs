@@ -1584,6 +1584,7 @@ public sealed unsafe partial class Runner
 
         // VBM after a mob (or a coffer) it can't path to: the way round first, then the watchdog.
         if (UpdateCombatStuck(now)) return;
+        if (LastResort(now)) return;
         Watchdog(now);
     }
 
