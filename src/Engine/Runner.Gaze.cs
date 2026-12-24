@@ -230,8 +230,11 @@ public sealed unsafe partial class Runner
 
     /// <summary>What the monsters other than the one gazing are casting on the ground.</summary>
     private List<(IBattleNpc Caster, DodgeSpot.Zone Zone)> OtherAreas(IBattleNpc gazer)
+        => AreasBeingCast(gazer.GameObjectId);
+
+    private List<(IBattleNpc Caster, DodgeSpot.Zone Zone)> AreasBeingCast(ulong except = 0)
         => Plugin.ObjectTable.OfType<IBattleNpc>()
-            .Where(n => n.GameObjectId != gazer.GameObjectId && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && !KnownMild(n))
+            .Where(n => n.GameObjectId != except && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && !KnownMild(n))
             .Select(n => (Caster: n, Zone: AreaOf(n))).Where(c => c.Zone != null).Select(c => (c.Caster, c.Zone!.Value)).ToList();
 
     /// <summary>

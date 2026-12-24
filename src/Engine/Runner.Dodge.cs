@@ -51,7 +51,12 @@ public sealed unsafe partial class Runner
             caster = n;
             move = a;
         }
-        if (caster == null || move == null) { EndDodge(); return; }
+        if (caster == null || move == null)
+        {
+            if (!StepOut(now, player)) EndDodge();
+            return;
+        }
+        steppingOut = false;
         if (YieldToArea(caster, player.Position, now)) return;
 
         var to = player.Position - caster.Position;
