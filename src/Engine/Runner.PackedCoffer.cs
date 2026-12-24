@@ -209,6 +209,11 @@ public sealed partial class Runner
         var clearHere = !SleepersAround(player.Position, AggroReach + 3f).Any(n => n.GameObjectId != guard.GameObjectId);
         if (lureAtSpotSince == DateTime.MinValue && (reachToGuard > pullReach || !clearHere))
         {
+            if (!clearHere && StepBackToPull(now, player, guard, pullReach))
+            {
+                lureProgressAt = now;
+                return LureState.Busy;
+            }
             if (!clearHere && reachToGuard <= pullReach)
                 return Fail($"no spot to pull {guard.En()} from without waking the others");
             // Walk toward it along the real path (round walls and traps) until it's in reach.
