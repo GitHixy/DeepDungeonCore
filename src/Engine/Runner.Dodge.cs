@@ -531,6 +531,9 @@ public sealed unsafe partial class Runner
         if (trail.Count > 120) trail.RemoveAt(0);
     }
 
+    private Vector3 dragMovedFrom;
+    private DateTime dragMovedAt;
+
     private void DragFromPack(DateTime now)
     {
         var player = GameActions.Player;
@@ -546,6 +549,18 @@ public sealed unsafe partial class Runner
         if (dragHeld && casts.Any(c => DodgeSpot.WalksInto(c.Zone!.Value, player.Position, DodgeSpot.Along(player.Position, dragGoal, Math.Max(2f, c.Left * RunSpeed)))))
         {
             Plugin.Log.Debug("Floor {Floor}: pull-away over, it goes into an area being cast", floor);
+            EndDrag();
+            return;
+        }
+        // Standing in one, there already or stopped by something on the way: VBM needs all the time left to get out.
+        if (!dragHeld || GameActions.FlatDistance(player.Position, dragMovedFrom) > 0.4f)
+        {
+            dragMovedFrom = player.Position;
+            dragMovedAt = now;
+        }
+        if (dragHeld && now - dragMovedAt > TimeSpan.FromSeconds(0.3) && casts.Any(c => !c.Zone!.Value.Safe(player.Position)))
+        {
+            Plugin.Log.Debug("Floor {Floor}: pull-away over, standing in an area being cast", floor);
             EndDrag();
             return;
         }

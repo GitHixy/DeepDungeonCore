@@ -96,7 +96,10 @@ public sealed unsafe partial class Runner
             Navmesh.Follow(path);
             return true;
         }
-        if (GameActions.FlatDistance(player.Position, dragGoal) >= 2f && Navmesh.Busy && now - turnBackSince < TimeSpan.FromSeconds(7)) return true;
+        // Stopped on the way: holding on only keeps us from moving at all.
+        var stopped = now - dragMovedAt > TimeSpan.FromSeconds(1) && now - turnBackSince > TimeSpan.FromSeconds(1) && !player.IsCasting;
+        if (stopped) Plugin.Log.Debug("Floor {Floor}: stopped on the way to a quiet spot, leaving it", floor);
+        else if (GameActions.FlatDistance(player.Position, dragGoal) >= 2f && Navmesh.Busy && now - turnBackSince < TimeSpan.FromSeconds(7)) return true;
         nextTurnBack = now + TimeSpan.FromSeconds(3);
         EndDrag();
         return true;
