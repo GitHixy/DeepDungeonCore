@@ -26,6 +26,11 @@ public sealed partial class Runner
     private DateTime clearSince, clearWalkAt, nextClear;
     private readonly HashSet<ulong> clearTried = [];
 
+    /// <summary>Backing off this often on a floor, what's left to fight is past the monster: another room instead.</summary>
+    private const int BackOffs = 3;
+    private int backedOff;
+    private readonly HashSet<int> clearRooms = [];
+
     private static List<IBattleNpc> NeverWakes(Vector3 at, float radius)
         => Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && !InFight(n) && NeverWake(n)
@@ -41,6 +46,8 @@ public sealed partial class Runner
             clearFloor = floor;
             clearSpent = TimeSpan.Zero;
             clearTried.Clear();
+            backedOff = 0;
+            clearRooms.Clear();
             nextClear = DateTime.MinValue;
         }
         var at = player.Position;
@@ -100,6 +107,17 @@ public sealed partial class Runner
                 return Hold(ahead);
             }
         }
+        // Another monster to pull is on its far side, and VBM heads for it again each time: a room away from it, where new
+        // monsters show up in the meantime.
+        if (passage == null && ++backedOff > BackOffs && RoomClearOf(at, beasts) is { } room)
+        {
+            clearRooms.Add(room.Room);
+            if (SafeMoveTo(room.At, $"room {room.Room}", now, optional: true))
+            {
+                Note($"Floor {floor}: {ahead[0].En()} is in the way of what's left, to room {room.Room} until it moves on or something else shows up.");
+                return Hold(ahead);
+            }
+        }
         var away = at - ahead[0].Position;
         away.Y = 0;
         if (away.LengthSquared() > 0.01f)
@@ -108,6 +126,23 @@ public sealed partial class Runner
             SafeMoveTo(RoomyWayOut(at, Vector3.Normalize(away), 12f), "clear of it", now, optional: true);
         }
         return Hold(ahead);
+    }
+
+    /// <summary>The nearest room we're not in that is clear of them, each once before starting over.</summary>
+    private (int Room, Vector3 At)? RoomClearOf(Vector3 at, List<Vector3> beasts)
+    {
+        for (var round = 0; round < 2; round++)
+        {
+            List<(int Room, Vector3 At)> rooms = [];
+            for (var r = 0; r < mapRecorder.Rooms.Count; r++)
+                if (mapRecorder.Rooms[r] != 0 && r != mapRecorder.Room && !clearRooms.Contains(r) && mapRecorder.Middle(r) is { } middle
+                    && Navmesh.Near(new Vector3(middle.X, at.Y, middle.Y), 25f) is { } spot)
+                    rooms.Add((r, spot));
+            var pick = KeepClearRule.Pick(at, beasts, rooms.ConvertAll(r => r.At));
+            if (pick >= 0) return rooms[pick];
+            clearRooms.Clear();
+        }
+        return null;
     }
 
     private bool Hold(List<IBattleNpc> ahead)
