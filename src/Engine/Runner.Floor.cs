@@ -572,21 +572,14 @@ public sealed unsafe partial class Runner
         return true;
     }
 
-    /// <summary>
-    /// Where waiting for HP starts. Tanks and healers heal themselves through the next pull, so a little lower.
-    /// Out of combat HP comes back fast (about 60% in 17s), so waiting costs little. Past floor 100 and on careful
-    /// floors, two hits can take close to 40% each: from 85% there.
-    /// </summary>
-    private float RecoverBelowHp()
-    {
-        var deep = floor >= Dungeon.Current.DeepFloor || Plan is { Caution: true };
-        var sturdy = GameActions.Role is "Tank" or "Healer";
-        return deep ? (sturdy ? 0.75f : 0.85f) : (sturdy ? 0.6f : 0.7f);
-    }
+    private bool Deep => floor >= Dungeon.Current.DeepFloor;
+
+    /// <summary>Where waiting for HP starts.</summary>
+    private float RecoverBelowHp() => RecoveryRule.StartUnder(GameActions.Role, Deep, Plan is { Caution: true });
 
     /// <summary>
-    /// Waiting starts under <see cref="RecoverBelowHp"/>, but once standing still it goes on to a quarter more:
-    /// stopping the moment the threshold came back sent the next pull in at that HP. Right after a Raising, 90%
+    /// Waiting starts under <see cref="RecoverBelowHp"/>, but once standing still it goes on to
+    /// <see cref="RecoveryRule.RestTo"/>. Right after a Raising, 90%
     /// before the next step: a raised character at low HP dies again to the first thing it meets.
     /// </summary>
     private float RecoverGoalHp(DateTime now)
@@ -594,7 +587,7 @@ public sealed unsafe partial class Runner
         if (now - raisedAt < TimeSpan.FromSeconds(90)) return 0.9f;
         // Item Penalty: no potion and no pomander can save the next fight, so it starts from full.
         if (GameActions.ItemsBlocked && floor > 50) return holdingForRecovery ? 0.95f : 0.85f;
-        return holdingForRecovery ? Math.Min(RecoverBelowHp() + 0.25f, 0.95f) : RecoverBelowHp();
+        return holdingForRecovery ? RecoveryRule.RestTo(GameActions.Role, Deep, Plan is { Caution: true }) : RecoverBelowHp();
     }
 
     private DateTime lastPotion = DateTime.MinValue;
@@ -1140,7 +1133,7 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>What only exploring pauses VBM for: none of it may outlive its floor, nor run on a boss floor.</summary>
-    private static readonly string[] ExploringHalts = ["back-off", "coffer", "combat-walk", "dropped coffer", "landmine", "lure", "next monster", "ranged pull", "atlas"];
+    private static readonly string[] ExploringHalts = ["back-off", "coffer", "combat-walk", "dropped coffer", "landmine", "lure", "next monster", "ranged pull", "atlas", ClearHalt];
 
     private void ReleaseExploringHalts(string why)
     {
@@ -1153,6 +1146,7 @@ public sealed unsafe partial class Runner
     /// <summary>On Stop: never leave VBM unable to move.</summary>
     private void ReleaseVbmHolds()
     {
+        EndKeepClear(DateTime.UtcNow);
         EndBackOff();
         PinOnCairn(false);
         holdingForRecovery = false;
@@ -1421,6 +1415,7 @@ public sealed unsafe partial class Runner
             watchSince = DateTime.MinValue;
             ReleaseRecoveryHold();
             PinOnCairn(false);
+            EndKeepClear(now);
             EndCairnCoffer();
             EndLure();
             EndSeek();
@@ -1437,6 +1432,7 @@ public sealed unsafe partial class Runner
             return;
         }
 
+        if (GameActions.Player is { } walker && !GameActions.IsDead && !NeverWakeHandled && KeepClear(now, walker)) return;
         if (HoldForRecovery(now))
         {
             EndSeek();
@@ -1599,7 +1595,7 @@ public sealed unsafe partial class Runner
         // Nothing to walk to: the nearest monster still alive. VBM idle with nothing it wants to do (every room
         // "explored", the Cairn still closed) gets something to fight, and kills open the Cairn.
         var mob = Plugin.ObjectTable.OfType<Dalamud.Game.ClientState.Objects.Types.IBattleNpc>()
-            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && Vector3.Distance(n.Position, from) > 8)
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !NeverWake(n) && Vector3.Distance(n.Position, from) > 8)
             .OrderBy(n => Vector3.Distance(n.Position, from)).FirstOrDefault();
         if (mob != null && Vector3.Distance(mob.Position, from) < 80) return mob.Position;
         // Nothing at all: the most open way (a random one walked into walls).

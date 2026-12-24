@@ -438,7 +438,7 @@ public sealed unsafe partial class Runner
         => GameActions.FlatDistance(caster, spot) >= HideRadius(castId) + 0.5f || Covered(caster, spot);
 
     /// <summary>One we don't pull in as an extra: it hurt us before, or the bestiary flags it (enrages, huge hits).</summary>
-    private bool Feared(IBattleNpc n) => Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor);
+    private bool Feared(IBattleNpc n) => NeverWake(n) || Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor);
 
     /// <summary>Yalms a second on foot, without Sprint.</summary>
     private const float RunSpeed = 6f;

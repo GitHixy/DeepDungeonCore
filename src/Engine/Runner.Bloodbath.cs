@@ -9,8 +9,8 @@ namespace AutoPalace.Engine;
 /// <summary>
 /// Bloodbath (melee role action: 20s of lifesteal, 90s recast). VBM's melee AI only presses it at
 /// 30% HP, when there's little time left to hit anything with it. Solo it's our only self-heal
-/// besides Second Wind and potions, so it goes up as soon as a fight starts going badly: two or more
-/// enemies on us, HP under 75%, or a boss fight under 90%.
+/// besides Second Wind and potions, so it goes up as soon as a fight starts going badly
+/// (<see cref="BloodbathRule"/>).
 /// </summary>
 public sealed unsafe partial class Runner
 {
@@ -27,19 +27,17 @@ public sealed unsafe partial class Runner
         if (player == null) return;
 
         var hp = GameActions.HpRatio;
-        var aggro = Plugin.ObjectTable.OfType<IBattleNpc>()
-            .Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == player.GameObjectId);
-        var why = aggro >= 2 ? $"{aggro} enemies on us"
-            : hp < 0.75f ? $"HP {hp:P0}"
-            : Snap.IsBossFloor && bossEngaged && hp < 0.9f ? $"boss fight, HP {hp:P0}"
-            : null;
-        if (why == null) return;
+        var onUs = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.MaxHp > 0 && n.TargetObjectId == player.GameObjectId)
+            .ToList();
+        var left = onUs.Sum(n => (float)n.CurrentHp / n.MaxHp);
+        if (!BloodbathRule.Worth(hp, onUs.Count, left, Snap.IsBossFloor && bossEngaged)) return;
 
         lastBloodbathTry = now;
         var am = ActionManager.Instance();
         // Not a melee job, not learned yet or on recast: the game says no and that's the end of it.
         if (am == null || am->GetActionStatus(ActionType.Action, BloodbathId) != 0) return;
         if (am->UseAction(ActionType.Action, BloodbathId, player.GameObjectId))
-            Plugin.Log.Debug("Floor {Floor}: Bloodbath ({Why})", floor, why);
+            Plugin.Log.Debug("Floor {Floor}: Bloodbath at HP {Hp:P0}, {OnUs} on us with {Left:P0} HP left between them", floor, hp, onUs.Count, left);
     }
 }

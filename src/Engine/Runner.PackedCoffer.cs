@@ -115,6 +115,8 @@ public sealed partial class Runner
             }
             BlockChests(true);
         }
+        // A coffer next to a monster that must not notice us stays there.
+        else if (coffer != null && NeverWakes(coffer.Position, KeepClearRule.TurnAt).Count > 0) BlockChests(true);
         else if (SilverTooRisky(player)) BlockChests(true);
         else if (coffer != null)
         {

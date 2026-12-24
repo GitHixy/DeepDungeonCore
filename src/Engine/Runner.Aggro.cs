@@ -28,13 +28,20 @@ public sealed partial class Runner
     private List<AggroZone> SleepingZones(Vector3 from, Vector3 goal)
     {
         var zones = new List<AggroZone>();
-        // Under Rage nothing is worth going round: it dies in a couple of hits.
-        if (InKillForm) return zones;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsTargetable || n.CurrentHp == 0) continue;
             if ((n.StatusFlags & StatusFlags.InCombat) != 0) continue;
             if (Vector3.Distance(n.Position, from) > 70f) continue;
+            if (NeverWake(n))
+            {
+                // All round, and wider: they patrol, so they may have turned by the time we get there.
+                var wide = new AggroZone(n, n.Position, KeepClearRule.WayClear, false);
+                if (!InZone(wide, from)) zones.Add(wide);
+                continue;
+            }
+            // Under Rage nothing else is worth going round: it dies in a couple of hits.
+            if (InKillForm) continue;
             // A tank taking packs wants them awake, or the pack stops to kill one at a time: only the monsters
             // that are dangerous, or Wraiths (one at a time), are still gone round. With the way out open no kill is
             // needed any more, and the passage doesn't work in combat: everyone is gone round.

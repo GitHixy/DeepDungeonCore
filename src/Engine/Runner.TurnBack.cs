@@ -28,10 +28,10 @@ public sealed unsafe partial class Runner
     private DateTime turnBackSince;
     private DateTime nextTurnBack;
 
-    /// <summary>The monsters a dodge from here could wake. None for a tank taking packs, or in a form that kills at a touch.</summary>
+    /// <summary>The monsters a dodge from here could wake. Only those that must not notice us for a tank taking packs, or in a form that kills at a touch.</summary>
     private DodgeSpot.Sleeper[] Sleepers(Vector3 at)
-        => TankPacks || InKillForm || Snap.IsBossFloor ? []
-            : [.. SleepersAround(at, 24f + AggroReach).Select(n => new DodgeSpot.Sleeper(n.Position, n.HitboxRadius + AggroReach))];
+        => Snap.IsBossFloor ? []
+            : [.. SleepersAround(at, 24f + AggroReach).Where(n => NeverWake(n) || !(TankPacks || InKillForm)).Select(n => new DodgeSpot.Sleeper(n.Position, n.HitboxRadius + AggroReach))];
 
     /// <summary>Starts looking for a quiet spot when the fight has backed us up to a sleeper.</summary>
     private bool TurnBack(DateTime now, IPlayerCharacter player)

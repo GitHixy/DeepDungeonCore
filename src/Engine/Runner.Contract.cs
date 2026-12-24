@@ -23,6 +23,12 @@ public sealed unsafe partial class Runner
     /// <summary>Each floor frame, with the defensives: what this dungeon's monsters need braced for.</summary>
     private partial void DungeonMobsLate(DateTime now);
 
+    /// <summary>A monster that must not notice us: never pulled, and every walk stays well clear of it.</summary>
+    private static partial bool NeverWake(IBattleNpc n);
+
+    /// <summary>The bag holds what deals with such a monster, so running into one is fine.</summary>
+    private partial bool NeverWakeHandled { get; }
+
     /// <summary>A monster whose sting repeats on a timer and must die first (the Palace's hornets).</summary>
     private static partial bool IsRepeatingStinger(IBattleNpc n);
 

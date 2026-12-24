@@ -1,0 +1,129 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Dungeons;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Monsters that must not notice us (<see cref="NeverWake"/>). VBM doesn't pull them, but it walks to the next room
+/// right past them: with one ahead we take over and go where the way is clear, or back off until it has moved on.
+/// </summary>
+public sealed partial class Runner
+{
+    private const string ClearHalt = "keep clear";
+
+    /// <summary>The longest a floor waits on them altogether: past that the exploring goes on.</summary>
+    private static readonly TimeSpan ClearBudget = TimeSpan.FromSeconds(120);
+
+    private bool clearing;
+    private int clearFloor;
+    private TimeSpan clearSpent;
+    private DateTime clearSince, clearWalkAt, nextClear;
+    private readonly HashSet<ulong> clearTried = [];
+
+    private static List<IBattleNpc> NeverWakes(Vector3 at, float radius)
+        => Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && !InFight(n) && NeverWake(n)
+                        && GameActions.FlatDistance(n.Position, at) < radius)
+            .ToList();
+
+    /// <summary>Out of combat: true while we're the ones walking, away from one.</summary>
+    private bool KeepClear(DateTime now, IPlayerCharacter player)
+    {
+        if (clearFloor != floor)
+        {
+            EndKeepClear(now);
+            clearFloor = floor;
+            clearSpent = TimeSpan.Zero;
+            clearTried.Clear();
+            nextClear = DateTime.MinValue;
+        }
+        var at = player.Position;
+        var ahead = NeverWakes(at, KeepClearRule.TurnAt).Where(n => !Walls.SightBlocked(at, n.Position)).ToList();
+        if (clearing)
+        {
+            var walking = Navmesh.Busy || SafeNavBusy || safeWaitFor != null;
+            var close = ahead.Any(n => GameActions.FlatDistance(n.Position, at) < KeepClearRule.WayClear);
+            var stale = now - clearWalkAt > TimeSpan.FromSeconds(3);
+            if (walking && !(close && stale) && now - clearWalkAt < TimeSpan.FromSeconds(20)) return Hold(ahead);
+            // Nobody in the way any more.
+            if (ahead.Count == 0) { EndKeepClear(now); return false; }
+            if (!stale) return Hold(ahead);
+        }
+        else if (ahead.Count == 0 || now < nextClear || clearSpent > ClearBudget) return false;
+
+        if (!clearing)
+        {
+            clearing = true;
+            clearSince = now;
+            EndSeek();
+            EndLookout();
+            EndLure();
+            EndDrop(retry: true);
+            Halt(ClearHalt, true);
+        }
+        else if (clearSpent + (now - clearSince) > ClearBudget)
+        {
+            Note($"Floor {floor}: {ahead[0].En()} isn't moving on, exploring again.");
+            EndKeepClear(now);
+            return false;
+        }
+        clearWalkAt = now;
+        // Whatever we were walking to, it's past the monster.
+        safeTask = null;
+        roundWalls = null;
+        Navmesh.Stop();
+
+        var beasts = NeverWakes(at, 90f).ConvertAll(n => n.Position);
+        var passage = Snap.PassageActive ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) : null;
+        if (passage != null && KeepClearRule.Pick(at, beasts, [passage.Position]) == 0
+            && SafeMoveTo(passage.Position, $"the {Dungeon.Current.PassageName}", now, optional: true))
+            return Hold(ahead);
+        var others = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !InFight(n) && !Feared(n)
+                        && !clearTried.Contains(n.GameObjectId) && Vector3.Distance(n.Position, at) < 80f)
+            .ToList();
+        var pick = KeepClearRule.Pick(at, beasts, others.ConvertAll(n => n.Position));
+        if (pick >= 0 && passage == null)
+        {
+            var next = others[pick];
+            clearTried.Add(next.GameObjectId);
+            if (SafeMoveTo(next.Position, next.En(), now, optional: true))
+            {
+                Note($"Floor {floor}: {ahead[0].En()} {GameActions.FlatDistance(ahead[0].Position, at):F0} y ahead, "
+                     + $"leaving it alone: to {next.En()} instead.");
+                return Hold(ahead);
+            }
+        }
+        var away = at - ahead[0].Position;
+        away.Y = 0;
+        if (away.LengthSquared() > 0.01f)
+        {
+            Plugin.Log.Debug("Floor {Floor}: backing off from {Name}", floor, ahead[0].En());
+            SafeMoveTo(RoomyWayOut(at, Vector3.Normalize(away), 12f), "clear of it", now, optional: true);
+        }
+        return Hold(ahead);
+    }
+
+    private bool Hold(List<IBattleNpc> ahead)
+    {
+        SetStep(Phase.Exploring, $"Floor {floor}: keeping clear of {(ahead.Count > 0 ? ahead[0].En() : "a monster")}");
+        watchSince = DateTime.MinValue;
+        areaSince = DateTime.MinValue;
+        return true;
+    }
+
+    private void EndKeepClear(DateTime now)
+    {
+        if (!clearing) return;
+        clearing = false;
+        clearSpent += now - clearSince;
+        nextClear = now + TimeSpan.FromSeconds(clearSpent > ClearBudget ? 600 : 1);
+        Halt(ClearHalt, false);
+    }
+}

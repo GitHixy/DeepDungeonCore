@@ -1,0 +1,26 @@
+using System;
+
+namespace AutoPalace.Engine;
+
+/// <summary>From what HP to rest between fights, and up to where, by role and how hard the floor hits.</summary>
+public static class RecoveryRule
+{
+    /// <summary>
+    /// The HP share a rest starts under. Tanks and healers heal themselves through the next pull, so a little lower. On
+    /// deep floors and careful ones two hits can take close to 40% each.
+    /// </summary>
+    public static float StartUnder(string role, bool deep, bool careful)
+        => role is "Tank" or "Healer" ? (deep || careful ? 0.75f : 0.6f)
+            : deep ? 0.85f
+            : careful ? (role == "Melee" ? MeleeReady : 0.85f)
+            : 0.7f;
+
+    /// <summary>
+    /// The HP share a rest goes on to: a quarter more than where it starts, or the next pull begins at that HP. A melee
+    /// job above the deep floors gets going at 80%: most of its resting was past that, and it heals as it hits.
+    /// </summary>
+    public static float RestTo(string role, bool deep, bool careful)
+        => role == "Melee" && !deep ? MeleeReady : Math.Min(StartUnder(role, deep, careful) + 0.25f, 0.95f);
+
+    private const float MeleeReady = 0.8f;
+}
