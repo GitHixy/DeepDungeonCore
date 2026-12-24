@@ -22,16 +22,33 @@ public sealed partial class Runner
 
     private bool pullingGuard;
 
-    /// <summary>The sleeping monsters our last walk to the passage goes past.</summary>
+    /// <summary>
+    /// The sleeping monsters our last walk to the passage, or to a coffer by it, goes past, whichever way they look: one that only wakes to what it
+    /// sees has turned round by the time we get there.
+    /// </summary>
     private readonly HashSet<ulong> onTheWay = [];
 
     private static string PassageWalk => $"the {Dungeon.Current.PassageName}";
+    private static string PassageCofferWalk => $"a coffer by the {Dungeon.Current.PassageName}";
 
     private void NoteGuardsOnTheWay(List<Vector3> path)
     {
+        // The walk to pull one of them out is ours too: it changes nothing about who is on the way.
+        if ((safeWhat != PassageWalk && safeWhat != PassageCofferWalk) || GameActions.Player is not { } player) return;
         onTheWay.Clear();
-        if (safeWhat != PassageWalk || GameActions.Player is not { } player) return;
-        foreach (var zone in AggroOnPath(player.Position, path, safeGoal)) onTheWay.Add(zone.Mob.GameObjectId);
+        foreach (var n in SleepersAround(player.Position, 70f))
+        {
+            var from = player.Position;
+            foreach (var to in path)
+            {
+                if (DodgeSpot.SegmentDistance(n.Position, from, to) < n.HitboxRadius + AggroReach)
+                {
+                    onTheWay.Add(n.GameObjectId);
+                    break;
+                }
+                from = to;
+            }
+        }
     }
 
     /// <summary>Those still asleep in reach, with another one close enough to come along.</summary>
@@ -78,6 +95,9 @@ public sealed partial class Runner
             safeTask = null;
             roundWalls = null;
             Navmesh.Stop();
+            // The coffer walk keeps VBM paused: let go of it, and back to the coffer once the way is clear.
+            cairnCoffersTried.Remove(cairnCoffer);
+            EndCairnCoffer();
         }
         if (Lure(now, player, next, $"{guards.Count} {where}") == LureState.Busy)
         {

@@ -80,6 +80,7 @@ public sealed partial class Runner
             lureFloor = floor;
             packedCoffersLeft.Clear();
             lureFailed.Clear();
+            onTheWay.Clear();
             lureBlockedFor = 0;
             silverSkipNoted = false;
             EndLure();

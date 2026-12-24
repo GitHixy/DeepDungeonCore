@@ -103,7 +103,7 @@ public sealed partial class Runner
                 return false;
             }
             if (!Navmesh.Busy && !SafeNavBusy && ActionReady(2))
-                SafeMoveTo(coffer.Position, $"a coffer by the {Dungeon.Current.PassageName}", now, optional: true);
+                SafeMoveTo(coffer.Position, PassageCofferWalk, now, optional: true);
             return true;
         }
 
