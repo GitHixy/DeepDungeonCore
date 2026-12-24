@@ -18,9 +18,12 @@ public static class InstantPotionRule
             : 0.6f;
 
     /// <summary>
-    /// The same while waiting for HP between fights: the spare ones shorten the wait. Where HP doesn't come back on
-    /// its own the reserve goes too, under half.
+    /// The same while waiting for HP between fights. HP comes back by about 10% every 3 s there, and the potion's 68 s
+    /// recast would run into the next fight: only with plenty of them. Where HP doesn't come back on its own the spare
+    /// ones go, and the reserve too under half.
     /// </summary>
     public static float RestLine(int inBag, bool regenerates)
-        => inBag > Reserve ? 0.7f : inBag > 0 && !regenerates ? 0.5f : 0f;
+        => regenerates ? (inBag >= Plenty ? 0.7f : 0f)
+            : inBag > Reserve ? 0.7f
+            : inBag > 0 ? 0.5f : 0f;
 }
