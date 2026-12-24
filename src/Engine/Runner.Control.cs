@@ -88,6 +88,8 @@ public sealed unsafe partial class Runner
             if (Vector3.Distance(n.Position, player.Position) > 30f) break;
             // Nearly done: too late to stop it, the invulnerability/potion logic takes it from here.
             if (n.TotalCastTime - n.CurrentCastTime < 0.3f) continue;
+            // Just stopped, its cast only still shows: the other one is for the next monster.
+            if (n.GameObjectId == lastControlledId && now - lastControl < TimeSpan.FromSeconds(1.5)) continue;
 
             var name = ActionName(n.CastActionId);
             var book = Bestiary.Ability(n.CastActionId);
@@ -112,6 +114,7 @@ public sealed unsafe partial class Runner
             // A dangerous cast of a monster that can be stunned: a stun ends it. Scream also gets the stun when
             // the interrupt is on cooldown: if the stun doesn't take, 25s of Low Blow is all it cost.
             if (stun != 0 && (dangerous || lockdown) && ((beast?.Stun ?? false) || lockdown) && !stunProof.Contains(n.NameId)
+                && !InterruptUnderWay(n)
                 && TryControl(stun, n, name, "stun", now))
             {
                 stunTried = (n.GameObjectId, n.CastActionId, now);

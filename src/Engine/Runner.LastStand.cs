@@ -56,9 +56,9 @@ public sealed unsafe partial class Runner
 
     /// <summary>
     /// Only when the hit could actually take what's left (not for a small hit at high HP): its
-    /// measured share (here or by other installations) within 10% of the HP left, or, not measured, HP under 70%.
+    /// measured share (here or by other installations) close to the HP left, or, not measured, HP under 70%.
     /// </summary>
-    private bool WorthInvuln(IBattleNpc caster, uint castId, string castName)
+    private bool WorthInvuln(IBattleNpc caster, uint castId, string castName, int onUs)
     {
         var hp = GameActions.HpRatio;
         var share = Math.Max(Brain.ExpectedHit(castName), Learning.Bestiary.ExpectedShare(castId));
@@ -77,7 +77,7 @@ public sealed unsafe partial class Runner
             if (GameActions.HasStatus(RampartStatus)) share *= 0.8;
             if (bigStatus != 0 && GameActions.HasStatus(bigStatus)) share *= 0.7;
         }
-        return share > 0 ? share >= hp - 0.1 : hp < 0.7f;
+        return LastStandRule.Worth(Learning.Bestiary.ExpectedShare(castId), share, hp, onUs);
     }
 
     private void LastStand(DateTime now)
@@ -87,6 +87,7 @@ public sealed unsafe partial class Runner
         if (player0 == null) return;
 
         IBattleNpc? deadly = null;
+        var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == player0.GameObjectId);
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
@@ -101,8 +102,8 @@ public sealed unsafe partial class Runner
             // One to hide from counts whatever its average says: WorthInvuln asks for its worst.
             if ((Config.DeadlyCasts.ContainsKey(n.CastActionId) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
                  || Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true }
-                 || (Learning.Bestiary.ExpectedShare(n.CastActionId) is var book && book >= 0.5 && book >= GameActions.HpRatio - 0.02)) && n.TotalCastTime - n.CurrentCastTime < 2f
-                && WorthInvuln(n, n.CastActionId, lastEnemyCastName))
+                 || (Learning.Bestiary.ExpectedShare(n.CastActionId) is var book && book >= 0.5 && book >= GameActions.HpRatio - LastStandRule.Margin(onUs, 0.02))) && n.TotalCastTime - n.CurrentCastTime < 2f
+                && WorthInvuln(n, n.CastActionId, lastEnemyCastName, onUs))
                 deadly = n;
         }
 

@@ -248,7 +248,7 @@ public sealed partial class Runner
             lookWalkAt = now;
             var goal = new Vector3(lookGoal!.Value.X, player.Position.Y, lookGoal.Value.Y);
             // No way there: the answer comes after the walk was asked for.
-            if ((lookAsked && safeOptionalFailed) || !SafeMoveTo(goal, "where monsters usually stand", now, optional: true))
+            if ((lookAsked && safeOptionalFailed) || !SafeMoveTo(goal, "where monsters usually stand", now, optional: true, nothingElse: lookRefused > 0))
             {
                 lookedAt.Add(lookGoal.Value);
                 lookGoal = null;

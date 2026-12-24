@@ -321,14 +321,16 @@ public sealed unsafe partial class Runner
     private bool safeOptional;
 
     /// <summary>Starts walking to <paramref name="goal"/>, planning around traps first. False if nothing was started.</summary>
-    private bool SafeMoveTo(Vector3 goal, string what, DateTime now, bool optional = false, bool fewTrapsOk = false)
+    /// <remarks><paramref name="nothingElse"/>: nothing left to do around here, so a way past more possible traps will do.</remarks>
+    private bool SafeMoveTo(Vector3 goal, string what, DateTime now, bool optional = false, bool fewTrapsOk = false, bool nothingElse = false)
     {
         if (safeTask != null || safeWaitFor != null || roundWalls != null) return true;
         var player = GameActions.Player;
         if (player == null) return false;
 
         safeOptional = optional;
-        safeFewTrapsOk = fewTrapsOk;
+        safeFewTrapsOk = fewTrapsOk || nothingElse;
+        safeNothingElse = nothingElse;
         safeOptionalFailed = false;
         // No traps to mind and nobody asleep near the way: a plain walk. Not in the Palace, where the path is
         // checked for corridors the floor doesn't have (Runner.Atlas).
@@ -499,7 +501,7 @@ public sealed unsafe partial class Runner
         if (RefuseDeadly(now)) return;
         // Allowed to (the way round to a monster we're stuck on): past a few possible traps, healthy and
         // up to 100, rather than refusing walk after walk.
-        if (safeOptional && safeFewTrapsOk && bestHits <= BearableTraps)
+        if (safeOptional && safeFewTrapsOk && bestHits <= WalkTraps)
         {
             Note($"Floor {floor}: every way to {safeWhat} passes possible traps; taking the one past the fewest ({bestHits}).");
             WalkBest();
@@ -516,12 +518,12 @@ public sealed unsafe partial class Runner
     }
 
     private bool safeFewTrapsOk;
+    private bool safeNothingElse;
 
-    /// <summary>
-    /// How many possible-trap spots a path may pass when there's no other way: up to three to floor 100 with 80%+ HP
-    /// (carefully through, rather than not at all), one past it (a landmine is half our HP there).
-    /// </summary>
-    private int BearableTraps => floor < Dungeon.Current.DeepFloor && GameActions.HpRatio >= 0.8f ? 3 : 1;
+    private int BearableTraps => TrapRule.Bearable(floor >= Dungeon.Current.DeepFloor, GameActions.HpRatio, false);
+
+    /// <summary>The same for the walk under way.</summary>
+    private int WalkTraps => TrapRule.Bearable(floor >= Dungeon.Current.DeepFloor, GameActions.HpRatio, safeNothingElse);
 
     private void SafeNavFallback(DateTime now)
     {
@@ -563,6 +565,14 @@ public sealed unsafe partial class Runner
                 return;
             }
             safeFallbackLevel = 3;
+        }
+
+        // Nothing to fight and nowhere else to go: VBM has nothing to walk to either, waiting for it only stands around.
+        if (safeNothingElse && bestHits <= WalkTraps && !pomanderTookEffect.Contains(Pomander.Sight))
+        {
+            Note($"Floor {floor}: nothing left here and no trap-free way to {safeWhat}; taking the path past the fewest possible traps ({bestHits}).");
+            WalkBest();
+            return;
         }
 
         // 3. VBM on its own for a while: it steers around the possible-trap circles.
