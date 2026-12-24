@@ -489,9 +489,11 @@ public sealed unsafe partial class Runner
             return false;
         }
 
-        // A healer's own heal out of combat (and Paladin's Clemency) beats standing around, and works with
-        // Item Penalty or no natural regen. Once started it heals on up to the goal, not just past the threshold.
-        var healTo = CanSelfHeal ? (holdingForRecovery ? RecoverGoalHp(now) : RecoverBelowHp() + 0.1f) : RecoverBelowHp();
+        // A job's own heal out of combat beats standing around, and works with Item Penalty or no natural regen.
+        // Once started it heals on up to the goal, not just past the threshold.
+        var healTo = !CanSelfHeal ? RecoverBelowHp()
+            : holdingForRecovery ? RecoverGoalHp(now)
+            : Math.Max(RecoverBelowHp(), Math.Min(RecoverBelowHp() + 0.1f, 0.85f));
         var cleanse = GameActions.ShortDebuff(60) is { } cd && SelfCleanse(now, cd.Id);
         if (cleanse || (GameActions.HpRatio < healTo && SelfHeal(now)))
         {
@@ -709,19 +711,21 @@ public sealed unsafe partial class Runner
 
     /// <summary>
     /// Out of combat, a job's own heal on ourselves instead of standing around: Paladin (Clemency), Dancer
-    /// (Curing Waltz) and every healer (Cure II / Cure, Physick, Benefic II / Benefic, Diagnosis). Healers
+    /// (Curing Waltz), Red Mage (Vercure) and every healer (Cure II / Cure, Physick, Benefic II / Benefic, Diagnosis). Healers
     /// cast Esuna first on a debuff it can take off.
     /// </summary>
     private unsafe bool SelfHeal(DateTime now)
     {
-        if (GameActions.InCombat || now - selfHealAt < TimeSpan.FromSeconds(3)) return false;
+        if (GameActions.InCombat) return false;
+        // Between two casts we're still healing: moving on now would only stop again for the next one.
+        if (now - selfHealAt < TimeSpan.FromSeconds(3)) return true;
         var player = GameActions.Player;
         if (player == null || player.IsCasting) return player?.IsCasting == true && now - selfHealAt < TimeSpan.FromSeconds(4);
         var am = FFXIVClientStructs.FFXIV.Client.Game.ActionManager.Instance();
         if (am == null) return false;
         foreach (var action in SelfHealActions(player.ClassJob.RowId))
         {
-            if (action == 3541u && player.CurrentMp < 2000) continue;   // Clemency: keep MP for the fights
+            if (player.CurrentMp < KeepMp(action)) continue;
             if (am->GetActionStatus(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, action, player.GameObjectId) != 0) continue;
             if (Navmesh.Busy) Navmesh.Stop();
             if (!am->UseAction(FFXIVClientStructs.FFXIV.Client.Game.ActionType.Action, action, player.GameObjectId)) continue;
@@ -732,11 +736,15 @@ public sealed unsafe partial class Runner
         return false;
     }
 
+    /// <summary>The MP a job that isn't a healer keeps for its attacks.</summary>
+    private static uint KeepMp(uint action) => action switch { 3541u => 2000, 7514u => 3000, _ => 0 };
+
     /// <summary>Best first; the game's own check skips what isn't learned yet or lacks MP.</summary>
     private static uint[] SelfHealActions(uint job) => job switch
     {
         19 => [3541u],              // Paladin: Clemency
         38 => [16015u],             // Dancer: Curing Waltz
+        35 => [7514u],              // Red Mage: Vercure
         6 or 24 => [135u, 120u],    // Conjurer / White Mage: Cure II, Cure
         26 or 28 => [190u],         // Arcanist / Scholar: Physick
         33 => [3610u, 3594u],       // Astrologian: Benefic II, Benefic
@@ -744,7 +752,7 @@ public sealed unsafe partial class Runner
         _ => [],
     };
 
-    /// <summary>Paladin, Dancer and healers heal themselves out of combat (<see cref="SelfHeal"/>).</summary>
+    /// <summary>Paladin, Dancer, Red Mage and healers heal themselves out of combat (<see cref="SelfHeal"/>).</summary>
     private static bool CanSelfHeal => GameActions.Player is { } p && SelfHealActions(p.ClassJob.RowId).Length > 0;
 
     /// <summary>A healer's Esuna on a short debuff it can take off (poison, slow, silence...).</summary>
