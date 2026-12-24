@@ -299,6 +299,7 @@ public sealed unsafe partial class Runner
             why: explore ? "farm set" : guarded ? "trial" : "proven");
         ApplyPlan();
 
+        Deps.Refresh();
         record = new FloorRecord
         {
             Kind = Run.Kind == RunKind.Title ? "title" : "practice",
@@ -310,6 +311,7 @@ public sealed unsafe partial class Runner
             AetherpoolArm = Config.AetherpoolArm,
             AetherpoolArmor = Config.AetherpoolArmor,
             TrapsKnown = trapsKnown,
+            Rivals = [.. Deps.WatchedLoaded],
             PackPull = TankPackPull,
             EmergencyHp = Math.Round(Brain.Tuning(Snap.Bracket).EmergencyHp, 3),
         };

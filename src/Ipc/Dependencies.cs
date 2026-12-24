@@ -72,7 +72,7 @@ public sealed class Dependencies
         new("RotationSolver Reborn", ["RotationSolver"], $"Casts its own rotation on top of VBM's: two rotations press buttons at once, and it targets and moves on its own. Disable it while {Dungeon.Current.PluginName} runs.", ConflictLevel.Block),
         new("AutoDuty", ["AutoDuty"], "Fine while idle. While it's running a duty it drives VBM and walks the character too, so the two fight over every step: stop it before starting.", ConflictLevel.Block, Busy: AutoDutyBusy),
         new("BossModReborn", ["BossModReborn"], "Not supported any more: its December 13 update removed its rotations, so nothing attacks, and it takes over VBM's IPC. Disable or uninstall it and use VBM (BossMod, veyn's repository).", ConflictLevel.Block),
-        new("Wrath Combo", ["WrathCombo", "XIVSlothCombo"], $"Its combos are fine. Its Auto-Rotation would press buttons on top of VBM's: keep Auto-Rotation off while {Dungeon.Current.PluginName} runs.", ConflictLevel.Warn),
+        new("Wrath Combo", ["WrathCombo"], $"Its combos are fine. Its Auto-Rotation presses buttons on top of VBM's: turn Auto-Rotation off while {Dungeon.Current.PluginName} runs.", ConflictLevel.Block, Busy: WrathRotationOn),
         new("Pandora's Box", ["PandorasBox"], "Usually fine. If coffers or doors start acting strange, turn off its auto-open coffer and auto-interact features.", ConflictLevel.Info),
         new("YesAlready", ["YesAlready"], $"Usually fine: it may answer {Dungeon.Current.EntryNpcName}'s prompts first, which {Dungeon.Current.PluginName} copes with.", ConflictLevel.Info),
     ];
@@ -89,6 +89,32 @@ public sealed class Dependencies
             return false;
         }
     }
+
+    private static bool WrathRotationOn()
+    {
+        try
+        {
+            return Plugin.PluginInterface.GetIpcSubscriber<bool>("WrathCombo.GetAutoRotationState").InvokeFunc();
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    /// <summary>
+    /// Plugins that press buttons, hold the character still, walk it or open coffers. A floor report names the ones loaded, and
+    /// no other: the deaths next to them tell which should be off.
+    /// </summary>
+    private static readonly string[] Watched =
+    [
+        "RotationSolver", "WrathCombo", "XIVSlothCombo", "BossModReborn", "AEAssist", "AEAssistV3", "ReAction", "ReActionEx", "Redirect", "MOAction",
+        "Orbwalker", "NoClippy", "AutoDuty", "Automaton", "SomethingNeedDoing", "Questionable", "PandorasBox", "TextAdvance", "YesAlready",
+        "visland", "Henchman", "AutoRetainer", "NecroLens", "PalacePal",
+    ];
+
+    /// <summary>The <see cref="Watched"/> plugins loaded at the last check.</summary>
+    public IReadOnlyList<string> WatchedLoaded { get; private set; } = [];
 
     private DateTime lastCheck = DateTime.MinValue;
 
@@ -128,6 +154,7 @@ public sealed class Dependencies
         {
             var plugins = Plugin.PluginInterface.InstalledPlugins.Where(p => p.IsLoaded).ToList();
             var before = Signature();
+            WatchedLoaded = Watched.Where(w => plugins.Any(p => string.Equals(p.InternalName, w, StringComparison.OrdinalIgnoreCase))).ToList();
 
             foreach (var d in All)
             {

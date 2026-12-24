@@ -196,6 +196,9 @@ public sealed partial class Runner : IDisposable
     /// <summary>Whether the start <see cref="JobSwitchQuestion"/> asks about deletes a title run.</summary>
     public bool JobSwitchDeletes => Campaign.SwitchFor(Config, GameActions.JobId) == JobSwitch.Replace;
 
+    /// <summary>The fewest potions with regen a damage dealer has beaten an Orthos floor 10 boss with (13 recorded wins).</summary>
+    private const int BossPotions = 3;
+
     /// <param name="jobSwitchConfirmed">The player agreed to the slot being reset (see <see cref="JobSwitchQuestion"/>).</param>
     /// <param name="resuming">Started by itself after a reload: on the wrong job, it changes back to the title run's gear set first.</param>
     public bool Start(bool jobSwitchConfirmed = false, bool resuming = false)
@@ -254,6 +257,16 @@ public sealed partial class Runner : IDisposable
         var potions = GameActions.ItemCount(Dungeon.Current.PotionItem);
         if (potions < Config.MinSustainingPotions)
             Note($"Only {potions} {Dungeon.Current.PotionName}s in your bags: buy more from the vendor in {Dungeon.Current.EntryPlace}.");
+
+        // Potions only a cleared floor 30 pays for: a new installation has none, and doesn't know what that means for its job.
+        if (ScarcePotions && GameActions.Role is not ("Tank" or "Healer") && potions < BossPotions)
+        {
+            var warning = $"{(potions == 0 ? "No" : $"Only {potions}")} {Dungeon.Current.PotionName}s: a boss takes {BossPotions} or more on {GameActions.JobAbbreviation}, "
+                          + "and in the shared recordings the first one, on floor 10, killed every damage dealer that came with none. "
+                          + "Tanks get past it without: take one to floor 30 first, which gives the fragments they're traded for.";
+            Note(warning);
+            Plugin.ChatGui.PrintError(warning, Dungeon.Current.PluginName);
+        }
 
         ResetOutsideState();
         Say("Started. Sit back.");

@@ -570,7 +570,7 @@ public sealed partial class MainWindow : Window
         Toggle("Close this window when a run starts", () => Config.HideWindowWhileRunning, v => Config.HideWindowWhileRunning = v);
         Toggle("Lock the overlay", () => Config.OverlayLocked, v => Config.OverlayLocked = v);
         Toggle("Share anonymous stats", () => Config.ShareAnonymousStats, v => Config.ShareAnonymousStats = v,
-            "Sends each floor (job, floor, time, lowest HP, deaths and what caused them, pomanders, aetherpool, how many trap spots Palantir knows) to the plugin site for the community records "
+            "Sends each floor (job, floor, time, lowest HP, deaths and what caused them, pomanders, aetherpool, how many trap spots Palantir knows, which plugins known to get in the way are loaded) to the plugin site for the community records "
             + "and to improve the bot, and that a run is going on, for the site's live counter. No character name, world or chat; a random id tells installations apart.");
         ImGui.TextDisabled($"    {Runner.Community.LastResult}");
         if (Config.ShareAnonymousStats)
