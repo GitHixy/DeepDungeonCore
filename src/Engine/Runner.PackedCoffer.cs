@@ -231,6 +231,8 @@ public sealed partial class Runner
         }
 
         SetStep(Phase.Exploring, $"Floor {floor}: pulling {guard.En()} out of the group");
+        // VBM opens what's next to us meanwhile: one blowing up (70% of max HP) as the fight starts is too much.
+        if (SilverNear(player.Position)) BlockChests(true);
         watchSince = DateTime.MinValue;
         areaSince = DateTime.MinValue;
 
