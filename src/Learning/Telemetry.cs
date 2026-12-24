@@ -86,7 +86,7 @@ public sealed class Telemetry
             {
                 try
                 {
-                    File.AppendAllText(path, line);
+                    Append(line);
                     Trim();
                 }
                 catch (Exception ex)
@@ -95,6 +95,23 @@ public sealed class Telemetry
                 }
             }
         });
+    }
+
+    /// <summary>The community report may be reading the file at that moment, which blocks writing: tried again for 5 s.</summary>
+    private void Append(string line)
+    {
+        for (var tries = 1; ; tries++)
+        {
+            try
+            {
+                File.AppendAllText(path, line);
+                return;
+            }
+            catch (IOException) when (tries < 20)
+            {
+                System.Threading.Thread.Sleep(250);
+            }
+        }
     }
 
     private void Load()
