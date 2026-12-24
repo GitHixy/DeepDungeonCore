@@ -31,6 +31,8 @@ public sealed class PomanderContext
     public TimeSpan SinceStorms = TimeSpan.MaxValue;
     /// <summary>Enemies on us that the last Witching didn't catch (a new pack).</summary>
     public int FreshAggro;
+    /// <summary>Everything on us is witched: next to no damage until it wears off.</summary>
+    public bool AllWitched;
     public HashSet<Pomander> UsedThisFloor = [];
     /// <summary>The game said "You sense the Accursed Hoard calling you..." on entering this floor.</summary>
     public bool HoardSensed;

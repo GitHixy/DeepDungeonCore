@@ -1911,6 +1911,7 @@ public sealed unsafe partial class Runner
             TankPacks = TankPacks,
             Dps = ClearsAsItGoes,
             FreshAggro = freshAggro,
+            AllWitched = witchedFight,
             SinceWitching = pomanderLastUsed.TryGetValue(Pomander.Witching, out var wAt) ? now - wAt : TimeSpan.MaxValue,
             SinceStorms = pomanderLastUsed.TryGetValue(Pomander.Storms, out var sAt) ? now - sAt : TimeSpan.MaxValue,
             UsedThisFloor = usedThisFloor,
