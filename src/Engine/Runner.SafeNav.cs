@@ -66,7 +66,36 @@ public sealed unsafe partial class Runner
         {
             trapSpots = [];
         }
+        if (trapSpots.Count < FewTraps)
+        {
+            var shared = Learning.TrapMap.Of(GameActions.Territory);
+            var known = trapSpots.Count;
+            trapSpots = Learning.TrapMap.Fill(trapSpots, shared, GameActions.Player?.Position.Y ?? 0f);
+            Plugin.Log.Info("Floor {Floor}: {Known} trap spots from Palantir, {Extra} more from the shared recordings", floor, known, trapSpots.Count - known);
+            tellVbmTraps = trapSpots.Count > known ? DateTime.UtcNow : null;
+        }
         return trapSpots;
+    }
+
+    private DateTime? tellVbmTraps;
+
+    /// <summary>
+    /// VBM walks most of the floor and knows only Palantir's spots: ours reach it the way Palantir announces new ones. A few
+    /// seconds into the floor, it asks Palantir itself as the floor starts. Not after a Sight, the real ones show then.
+    /// </summary>
+    private void TellVbmTraps(DateTime now)
+    {
+        if (tellVbmTraps is not { } since || trapSpotsFloor != floor || now - since < TimeSpan.FromSeconds(3)) return;
+        tellVbmTraps = null;
+        if (pomanderTookEffect.Contains(Pomander.Sight)) return;
+        try
+        {
+            Plugin.PluginInterface.GetIpcProvider<List<Vector3>, object>("Palantir.WatchTraps").SendMessage(trapSpots);
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Info("VBM didn't take the trap spots: {Message}", ex.Message);
+        }
     }
 
     /// <summary>

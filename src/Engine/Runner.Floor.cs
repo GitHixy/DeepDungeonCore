@@ -105,6 +105,7 @@ public sealed unsafe partial class Runner
         if (rangedHoldSince != DateTime.MinValue && now - rangedHoldSince > TimeSpan.FromSeconds(2)) EndRangedHold();
         UpdateBackOff(now);
         UpdateSafeNav(now);
+        TellVbmTraps(now);
         // Boss floors: VBM's boss module knows its gazes; we only take the ones it leaves (Cold Feet).
         UpdateGaze(now, Snap.IsBossFloor);
         // Stopping the cast first: an interrupt or stun spares the invulnerability.
@@ -1163,7 +1164,7 @@ public sealed unsafe partial class Runner
         // Once, and in the chat whatever the settings say about it: nothing else shows that traps are walked into blind.
         if (trapsKnown >= FewTraps || trapDataWarned) return;
         trapDataWarned = true;
-        var warning = $"Palantir knows {(trapsKnown == 0 ? "no" : $"only {trapsKnown}")} trap spots on these floors, so traps can't be avoided. "
+        var warning = $"Palantir knows {(trapsKnown == 0 ? "no" : $"only {trapsKnown}")} trap spots on these floors, so many traps can't be avoided. "
                       + "Check in Palantir's settings that it's online and connected: it then downloads the shared trap map.";
         Note(warning);
         Plugin.ChatGui.PrintError(warning, Dungeon.Current.PluginName);
