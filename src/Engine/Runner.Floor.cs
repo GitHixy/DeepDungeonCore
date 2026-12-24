@@ -134,7 +134,7 @@ public sealed unsafe partial class Runner
         SoftenHits(now);
         OpeningPotion(now);
         UseOvercapPomander(now);
-        LeaveTransformationWhenLow(now);
+        LeaveUselessForm(now);
         MeasureHits(now);
         fightRecorder.Tick(now);
         SneakPastSoundAggro(now);

@@ -33,14 +33,20 @@ public sealed unsafe partial class Runner
 
     private DateTime lastTransformOff = DateTime.MinValue;
 
-    /// <summary>Any floor: transformed (VBM uses them too) and under 40% HP, back to normal form to heal.</summary>
-    private void LeaveTransformationWhenLow(DateTime now)
+    /// <summary>
+    /// Back to normal form: under 40% HP on any floor (VBM transforms too), to heal, and at a boss with the form for
+    /// kills still on from the floor before, since a boss takes next to nothing from it and it can't drink.
+    /// </summary>
+    private void LeaveUselessForm(DateTime now)
     {
-        if (!GameActions.HasStatus(Ids.Transfigured) || GameActions.HpRatio >= 0.4f || GameActions.IsDead
+        var atBoss = Snap.IsBossFloor && InKillForm;
+        if (!GameActions.HasStatus(Ids.Transfigured) || (GameActions.HpRatio >= 0.4f && !atBoss) || GameActions.IsDead
             || now - lastTransformOff < TimeSpan.FromSeconds(1)) return;
         lastTransformOff = now;
         if (FFXIVClientStructs.FFXIV.Client.Game.StatusManager.ExecuteStatusOff(Ids.Transfigured))
-            Note($"Floor {floor}: HP {GameActions.HpRatio:P0} while transformed, back to normal form to heal.");
+            Note(atBoss
+                ? $"Floor {floor}: still transformed at the boss, back to normal form for the fight."
+                : $"Floor {floor}: HP {GameActions.HpRatio:P0} while transformed, back to normal form to heal.");
     }
 
     private void TransformForKills()
