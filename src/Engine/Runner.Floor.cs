@@ -131,6 +131,7 @@ public sealed unsafe partial class Runner
         LastStand(now);
         UseBloodbath(now);
         UseRangedKit(now);
+        SoftenHits(now);
         OpeningPotion(now);
         UseOvercapPomander(now);
         LeaveTransformationWhenLow(now);
