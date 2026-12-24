@@ -38,6 +38,10 @@ public static class KeepClearRule
     public static float Clearance(Vector3 from, Vector3 beast)
         => System.Math.Clamp(Flat(beast - from).Length() - 1f, 0f, WayClear);
 
+    /// <summary>A spot to carry a fight on at, with one near: well clear of it, or at least clearly farther than here.</summary>
+    public static bool FightOn(Vector3 from, Vector3 spot, Vector3 beast)
+        => Flat(beast - spot).Length() >= System.Math.Min(GoalClear, Flat(beast - from).Length() + 8f);
+
     /// <summary>Already closer than that, the way only has to lead away from it.</summary>
     private static bool WayFrom(Vector3 at, Vector3 to, Vector3 beast)
     {

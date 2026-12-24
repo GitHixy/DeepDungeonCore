@@ -27,6 +27,8 @@ public sealed unsafe partial class Runner
     private bool turnedBack;
     private DateTime turnBackSince;
     private DateTime nextTurnBack;
+    /// <summary>How long VBM has the movement back before the next one.</summary>
+    private TimeSpan turnBackPause;
 
     /// <summary>The monsters a dodge from here could wake. Only those that must not notice us for a tank taking packs, or in a form that kills at a touch.</summary>
     private DodgeSpot.Sleeper[] Sleepers(Vector3 at)
@@ -39,7 +41,9 @@ public sealed unsafe partial class Runner
         var at = player.Position;
         if (now < nextTurnBack || InKillForm || GameActions.Role is not ("Ranged" or "Caster" or "Healer")) return false;
         if (player.TargetObject is not IBattleNpc target || target.IsDead || !InFight(target) || GameActions.FlatDistance(at, target.Position) > 25f) return false;
-        if (SleepersAround(at, AggroReach + TurnBackAt).Count == 0) return false;
+        // One that must not notice us kills in a hit, and patrols: round well before its reach.
+        var beasts = NeverWakes(at, KeepClearRule.GoalClear).Where(n => !Walls.SightBlocked(at, n.Position)).Select(n => n.Position).ToList();
+        if (beasts.Count == 0 && SleepersAround(at, AggroReach + TurnBackAt).Count == 0) return false;
 
         var sleepers = Sleepers(at);
         var fight = target.Position;
@@ -50,6 +54,7 @@ public sealed unsafe partial class Runner
         turnBackNearer = () => Search(TurnBackNear);
         turnedBack = false;
         turnBackSince = now;
+        turnBackPause = TimeSpan.FromSeconds(beasts.Count > 0 ? 1 : 3);
         dragHeld = true;
         dragGoal = at;
         Vbm.Set("AIConfig", "ForbidMovement", "true");
@@ -63,6 +68,7 @@ public sealed unsafe partial class Runner
         bool Quiet(Vector3 spot, float least)
             => GameActions.FlatDistance(at, spot) >= least && GameActions.FlatDistance(fight, spot) <= 20f
                && sleepers.All(s => GameActions.FlatDistance(s.At, spot) >= s.Reach + TurnBackTo)
+               && beasts.All(b => KeepClearRule.FightOn(at, spot, b))
                && (exit is not { } e || GameActions.FlatDistance(e, spot) <= GameActions.FlatDistance(e, at) + 3f)
                && !Walls.SightBlocked(fight, spot);
     }
@@ -85,7 +91,7 @@ public sealed unsafe partial class Runner
                     return true;
                 }
                 Plugin.Log.Debug("Floor {Floor}: backed up to a sleeping monster, no quiet spot in reach ({Cells} cells)", floor, search.Looked);
-                nextTurnBack = now + TimeSpan.FromSeconds(6);
+                nextTurnBack = now + turnBackPause * 2;
                 EndDrag();
                 return true;
             }
@@ -100,7 +106,7 @@ public sealed unsafe partial class Runner
         var stopped = now - dragMovedAt > TimeSpan.FromSeconds(1) && now - turnBackSince > TimeSpan.FromSeconds(1) && !player.IsCasting;
         if (stopped) Plugin.Log.Debug("Floor {Floor}: stopped on the way to a quiet spot, leaving it", floor);
         else if (GameActions.FlatDistance(player.Position, dragGoal) >= 2f && Navmesh.Busy && now - turnBackSince < TimeSpan.FromSeconds(7)) return true;
-        nextTurnBack = now + TimeSpan.FromSeconds(3);
+        nextTurnBack = now + turnBackPause;
         EndDrag();
         return true;
     }

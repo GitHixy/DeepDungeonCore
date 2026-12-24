@@ -1976,11 +1976,19 @@ public sealed unsafe partial class Runner
 
     // ------------------------------------------------------------------ death and leaving
 
+    /// <summary>The monster that must not notice us, when it had us as we fell: its plain hits show no cast to blame.</summary>
+    private string? beastOnUs;
+
     private void UpdateDead(DateTime now)
     {
         if (deadSince == DateTime.MinValue)
         {
             deadSince = now;
+            // It goes back to its rounds before the result screen shows.
+            beastOnUs = GameActions.Player is { } fallen
+                ? Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && !n.IsDead && InFight(n) && NeverWake(n)
+                    && GameActions.FlatDistance(n.Position, fallen.Position) < n.HitboxRadius + 10f)?.En()
+                : null;
             // The set's clock running out isn't a death: nothing to learn about the cast going on.
             if (GameActions.IsDead) LearnDeadlyCast(now);
         }
@@ -2007,7 +2015,7 @@ public sealed unsafe partial class Runner
         var timedOut = !GameActions.IsDead && Addons.IsReady(Addons.DeepDungeonResult);
         var blow = timedOut ? null : Learning.DeathBlame.Blow(endedCasts, deadSince);
         if (blow is { } b) Plugin.Log.Info("Floor {Floor}: killed by {Action} from {Caster}, at {Hp:P0} HP when it landed", floor, b.Action, b.Caster, b.HpBefore);
-        var killer = timedOut ? "the clock" : blow?.Caster ?? engaged.OrderBy(e => e.Value.MinHp).Select(e => e.Value.Name).FirstOrDefault();
+        var killer = timedOut ? "the clock" : blow?.Caster ?? beastOnUs ?? engaged.OrderBy(e => e.Value.MinHp).Select(e => e.Value.Name).FirstOrDefault();
         FinishFloor(died: true, killedBy: timedOut ? null : killer, timedOut: timedOut);
 
         if (Run?.Kind == RunKind.Title)

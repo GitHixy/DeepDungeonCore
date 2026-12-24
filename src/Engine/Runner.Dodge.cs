@@ -539,7 +539,7 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player != null) RecordTrail(player);
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
-            || GameActions.HasStatus(Ids.Transfigured) || dodgeHeld || passageHold || DungeonMovementHold() != null || witchedFight || TankPacks)
+            || GameActions.HasStatus(Ids.Transfigured) || dodgeHeld || passageHold || DungeonMovementHold() != null || TankPacks)
         { EndDrag(); return; }
 
         // Never a walk into what's being cast: from out of its reach, one went through the caster's cone (the Look, 70% of
@@ -592,6 +592,12 @@ public sealed unsafe partial class Runner
                         wontFollow.Add(id);
                 EndDrag();
             }
+            return;
+        }
+        // Witched monsters are nothing to pull away from, but VBM still backs up from them, into whatever is behind us.
+        if (witchedFight)
+        {
+            TurnBack(now, player);
             return;
         }
         if (BackOffAfterPull(now, player) || TurnBack(now, player)) return;
