@@ -171,13 +171,14 @@ public sealed unsafe partial class Runner
         var danger = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0
                                                                                 && InFight(n) && Brain.BreaksPacks(n.BaseId));
         // No potions to fall back on (Item Penalty), or a berserk monster hitting half again as hard: one at a time.
+        // A Damage Up every monster of the floor has counts too: a pack of those hits too hard to take at once.
         var berserk = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0
                                                                                  && InFight(n) && n.StatusList.Any(st => st.StatusId != 0 && IsBerserkStatus(st.StatusId)));
         if (hp < 0.6f) { pull = 0; why = $"HP {hp:P0}"; }
         else if (danger != null) { pull = 0; why = $"{danger.En()} in the fight"; }
         else if (GameActions.ItemsBlocked || GameActions.HasStatus(Ids.ItemPenalty)) { pull = 0; why = "Item Penalty: no potions"; }
         else if (TwoToInterrupt()) { pull = 0; why = "two monsters whose blast needs the interrupt"; }
-        else if (berserk != null) { pull = 0; why = $"{berserk.En()} is berserk"; }
+        else if (berserk != null) { pull = 0; why = $"{berserk.En()} hits harder (Berserk or Damage Up)"; }
         // With only one of the two big defensives left, a pull on top only from high HP.
         else if (!(rampart && bigOne) && hp < (stocked ? 0.7f : 0.85f) && GameActions.InCombat) { pull = 0; why = $"HP {hp:P0} with a defensive on cooldown"; }
         else if (!rampart && !bigOne && GameActions.Unlocked(Rampart)) { pull = 0; why = "defensives on cooldown"; }
