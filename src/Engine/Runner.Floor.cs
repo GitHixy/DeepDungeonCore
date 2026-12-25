@@ -187,6 +187,13 @@ public sealed unsafe partial class Runner
 
         if (floor == Dungeon.Current.LastFloor) UpdateLastFloor(now);
         else if (Snap.IsBossFloor) UpdateBoss(now);
+        else if (steppingOut && dodgeHeld && !GameActions.InCombat)
+        {
+            // Resting, coffers, the exit and pomanders all wait for it to land.
+            SetStep(Phase.Exploring, $"Floor {floor}: out of an attack from afar");
+            watchSince = DateTime.MinValue;
+            return;
+        }
         else UpdateExplore(now);
 
         // The player's fight: no pomander from us once it's handed over.

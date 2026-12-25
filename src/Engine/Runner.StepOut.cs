@@ -8,7 +8,8 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// An area is about to land on us and VBM isn't moving: out of it ourselves. It leaves nearly all of them, but one cone
-/// it stood in (the Orthos Dahak's the Look) takes 90-110% of a damage dealer's HP.
+/// it stood in (the Orthos Dahak's the Look) takes 90-110% of a damage dealer's HP. Between fights VBM is often paused,
+/// and some monsters cast on us from across the room without ever joining a fight (Heavenly Ichijama's Accursed Pox, 140%).
 /// </summary>
 public sealed unsafe partial class Runner
 {
@@ -21,6 +22,7 @@ public sealed unsafe partial class Runner
     private bool StepOut(DateTime now, IPlayerCharacter player)
     {
         var at = player.Position;
+        var fighting = GameActions.InCombat;
         var areas = AreasBeingCast();
         var on = areas.Where(a => !a.Zone.Safe(at)).OrderBy(a => CastLeft(a.Caster)).FirstOrDefault().Caster;
         if (on == null || GameActions.FlatDistance(at, stoodAt) > 0.4f)
@@ -43,8 +45,8 @@ public sealed unsafe partial class Runner
         else
         {
             steppingOut = false;
-            if (on == null || now < nextStepOut || GameActions.Role == "Tank" || Snap.IsBossFloor || !GameActions.InCombat
-                || Halted || passageHold || dragHeld || DungeonMovementHold() != null || GameActions.Incapacitated) return false;
+            if (on == null || now < nextStepOut || Snap.IsBossFloor || DungeonMovementHold() != null || GameActions.Incapacitated
+                || (fighting && (GameActions.Role == "Tank" || Halted || passageHold || dragHeld))) return false;
         }
 
         nextStepOut = now + TimeSpan.FromSeconds(0.1);
@@ -53,11 +55,19 @@ public sealed unsafe partial class Runner
         if (DodgeSpot.AmongQuiet(at, areas.ConvertAll(a => a.Zone), TrapsMatter ? TrapSpots() : [], TrapClearance,
                 s => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s),
                 Sleepers(at), reach) is not { } exit) return false;
-        if (!steppingOut && !StepOutRule.Due((float)(now - stoodSince).TotalSeconds, left, GameActions.FlatDistance(at, exit) / RunSpeed,
+        if (!steppingOut && fighting && !StepOutRule.Due((float)(now - stoodSince).TotalSeconds, left, GameActions.FlatDistance(at, exit) / RunSpeed,
                 areas.Count(a => !a.Zone.Safe(at)))) return false;
 
         if (!steppingOut)
             Note($"Floor {floor}: standing in {ActionName(on.CastActionId)} from the {on.En()} with {left:F1} s left, stepping out ({GameActions.FlatDistance(at, exit):F0} y).");
+        if (!steppingOut && !fighting)
+        {
+            // Whatever walk was being planned would take us off this one.
+            safeTask = null;
+            safeWaitFor = null;
+            roundWalls = null;
+            bestPath = null;
+        }
         steppingOut = true;
         HoldFor(on, at, now);
         dodgeMovedFrom = at;
