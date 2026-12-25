@@ -39,10 +39,10 @@ public sealed unsafe class FightRecorder : IDisposable
 
     private readonly ActionResults results;
 
-    /// <summary>Told each hit on us, the attacker's entity id and the action, whether the floor is recorded or not.</summary>
-    private readonly Action<uint, uint> struck;
+    /// <summary>Told each hit on us, the attacker's entity id, the action and the damage, whether the floor is recorded or not.</summary>
+    private readonly Action<uint, uint, uint> struck;
 
-    public FightRecorder(Action<uint, uint> struck)
+    public FightRecorder(Action<uint, uint, uint> struck)
     {
         this.struck = struck;
         results = new ActionResults(HitUs, WeUsed);
@@ -60,7 +60,7 @@ public sealed unsafe class FightRecorder : IDisposable
     private void HitUs(uint attacker, uint action, uint damage)
     {
         recording?.Hit(Seconds, actors.TryGetValue(attacker, out var seen) ? seen.Index : 0, action, damage);
-        struck(attacker, action);
+        struck(attacker, action, damage);
     }
 
     private void WeUsed(byte kind, uint action) => recording?.Act(Seconds, kind, action);

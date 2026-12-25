@@ -15,7 +15,8 @@ public sealed class EchoModel
     /// <summary>What the model looks at, in its own order.</summary>
     public enum Feature
     {
-        Hp, Lost3s, Lost8s, OnUs, TheirHp, SecondsInFight, CastsNear, IdleNear, FloorShare, Orthos, Role, MaxHp, Statuses, Boss, WorstMonster, AllMonsters,
+        Hp, Lost3s, Lost8s, OnUs, TheirHp, SecondsInFight, CastsNear, IdleNear, FloorShare, Orthos, Role, MaxHp, Statuses, Boss,
+        Hits3s, Hits8s, BiggestHit, LowestHp, Lost20s, TheirSize, Killing, NextCast, Close, Steel, WorstMonster, AllMonsters,
     }
 
     /// <summary>A leaf has no <paramref name="Feature"/> (-1) and holds a value; a split goes left up to its threshold.</summary>

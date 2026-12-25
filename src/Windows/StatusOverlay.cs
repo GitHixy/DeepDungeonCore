@@ -15,7 +15,7 @@ namespace AutoPalace.Windows;
 /// <summary>
 /// A compact card shown while a run is going: the fixed badges, the set clock, the Cairn, the stats, the pomanders,
 /// NOW and the badges that come and go, BUFFS, DANGER, LEARNING (how this way of playing has gone here, what the brain
-/// changed lately), ECHOAI and the footer (plan, buttons). Every line is clipped
+/// changed lately, the risk EchoAI sees) and the footer (plan, buttons). Every line is clipped
 /// to the card's width, so nothing spills.
 /// </summary>
 public sealed class StatusOverlay
@@ -136,7 +136,6 @@ public sealed class StatusOverlay
                 Now(runner);
                 Buffs(runner);
                 Dangers(runner);
-                Echo(runner);
             }
             else Line(runner.Step, Theme.Text);
             Learning(runner);
@@ -569,11 +568,10 @@ public sealed class StatusOverlay
         }
     }
 
-    /// <summary>EchoAI: the risk it sees, what raises it, and how its warnings have turned out. Not there in a build without the model.</summary>
+    /// <summary>EchoAI's part of its section: the risk it sees, what raises it, and how its warnings have turned out. Not there in a build without the model.</summary>
     private static void Echo(Runner runner)
     {
         if (EchoModel.Current is not { } model) return;
-        Section("ECHOAI");
         var echo = runner.Echo;
         var risk = echo.Risk ?? 0;
         var warns = risk >= model.Threshold;
@@ -654,7 +652,8 @@ public sealed class StatusOverlay
     private static void Learning(Runner runner)
     {
         var brain = runner.Brain;
-        Section("LEARNING");
+        Section(EchoAI.Available ? "ECHOAI LEARNING MODEL" : "LEARNING");
+        if (runner.Snap.InPalace) Echo(runner);
 
         // How the current way of playing has gone in this set, the emergency line, and the title so far.
         if (runner.Snap.InPalace && runner.Plan is { } plan)
