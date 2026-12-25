@@ -29,10 +29,11 @@ public static class RecoveryRule
     public static bool FullWithoutItems(string role, int floor) => floor > 50 || role is not ("Tank" or "Healer");
 
     /// <summary>
-    /// Whether a tank with neither big defensive ready rests until one is. Not for a wait past 45 s; once waiting, to the end.
+    /// Whether a tank with neither big defensive ready rests until one is: only for the last few seconds of its cooldown. Over
+    /// 11,000 tank fights those begun without one went as low as the others, and waiting took 45 s of every floor on 61-70.
     /// </summary>
     /// <param name="readyIn">Seconds until the first of the two is back, 0 when one is.</param>
-    public static bool WaitForDefensive(float readyIn, bool waiting) => readyIn > 0f && (waiting || readyIn <= 45f);
+    public static bool WaitForDefensive(float readyIn) => readyIn is > 0f and <= 15f;
 
     /// <summary>
     /// Whether a rest needs a regen potion at once: poison or bleeding goes on after the fight, and stacked it takes more
