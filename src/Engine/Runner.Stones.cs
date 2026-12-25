@@ -1,0 +1,123 @@
+using System;
+using System.Linq;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>What the rule for a dungeon's stones needs to know about the moment.</summary>
+public readonly record struct StoneMoment(
+    int Floor, bool Boss, bool InCombat, int Aggro, float HpRatio, float EmergencyHp, bool RaisingArmed, bool PassageOpen,
+    bool SetLate, bool Handled)
+{
+    /// <summary>The run for the title, floor 1 to the last one alone.</summary>
+    public bool Title { get; init; }
+    /// <summary>Monsters alive within 40 y, those on us included.</summary>
+    public int MonstersNear { get; init; }
+    /// <summary>Floor enchantments worth lifting, or no items.</summary>
+    public bool BadEnchantment { get; init; }
+}
+
+/// <summary>
+/// The three stones held beside the pomanders: magicite, demiclones or incense, from silver coffers. The dungeon says
+/// which to use and when; asking for it, standing still for it and seeing whether it went through are the same for all.
+/// </summary>
+public sealed unsafe partial class Runner
+{
+    /// <summary>How long one may take from asking to leaving the bag: demiclones have a long cast.</summary>
+    private static readonly TimeSpan StoneTakes = TimeSpan.FromSeconds(8);
+
+    private (byte Stone, int Held, DateTime At)? stoneAsked;
+    private bool stoneUsed;
+    /// <summary>Refusals on this floor: some enchantments forbid them, which isn't worth asking a third time.</summary>
+    private int stoneTries;
+    private DateTime stoneStillSince = DateTime.MinValue;
+    private string stonesHeld = "";
+
+    private void ResetStones()
+    {
+        stoneAsked = null;
+        stoneUsed = false;
+        stoneTries = 0;
+        ReleaseForStone();
+    }
+
+    /// <summary>Each frame inside: uses one when the dungeon's rule asks for it. True while the pull should wait for it.</summary>
+    private bool UseStones(DateTime now)
+    {
+        NoteStonesHeld();
+        if (stoneAsked is { } asked)
+        {
+            if (Snap.Stones.Count(s => s == asked.Stone) < asked.Held)
+            {
+                stoneAsked = null;
+                stoneUsed = true;
+                Plugin.Log.Info("Floor {Floor}: {Stone} took effect after {Ms:F0} ms.", floor, StoneName(asked.Stone), (now - asked.At).TotalMilliseconds);
+            }
+            else if (now - asked.At > StoneTakes)
+            {
+                stoneAsked = null;
+                stoneTries++;
+                Plugin.Log.Warning("Floor {Floor}: {Stone} didn't go through (combat {Combat}; game said: {Reason})", floor, StoneName(asked.Stone),
+                    GameActions.InCombat, PomanderRefusalReason(asked.At) ?? "nothing");
+            }
+            else return true;
+        }
+
+        if (stoneUsed || stoneTries >= 2 || Plan == null || Run == null || !Config.AutoPomanders || GameActions.IsDead
+            || GameActions.HasStatus(Ids.Transfigured) || !GameActions.Ready || GameActions.Occupied
+            || DecideStone(MomentForStones(now)) is not { } use)
+        {
+            ReleaseForStone();
+            return false;
+        }
+
+        // Out of combat it takes standing still; in a fight there's no time to wait for that.
+        if (!GameActions.InCombat)
+        {
+            if (stoneStillSince == DateTime.MinValue)
+            {
+                stoneStillSince = now;
+                Halt("stone", true);
+                Navmesh.Stop();
+            }
+            if (FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance()->IsPlayerMoving || now - stoneStillSince < TimeSpan.FromSeconds(1)) return true;
+        }
+        if (!GameActions.FreeToUseItem()) return true;
+
+        var stone = Snap.Stones[use.Slot];
+        stoneAsked = (stone, Snap.Stones.Count(s => s == stone), now);
+        if (Palace.UseStone(Snap, use.Slot)) Note($"Floor {floor}: {StoneName(stone)} ({use.Why}).");
+        return true;
+    }
+
+    private void ReleaseForStone()
+    {
+        if (stoneStillSince == DateTime.MinValue) return;
+        stoneStillSince = DateTime.MinValue;
+        Halt("stone", false);
+    }
+
+    private StoneMoment MomentForStones(DateTime now)
+    {
+        var me = GameActions.Player;
+        var enemies = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0).ToList();
+        var witched = pomanderLastUsed.TryGetValue(Pomander.Witching, out var at) && now - at < TimeSpan.FromSeconds(25);
+        return new StoneMoment(floor, Snap.IsBossFloor, GameActions.InCombat, enemies.Count(n => me != null && n.TargetObjectId == me.GameObjectId),
+            GameActions.HpRatio, (float)(Plan?.EmergencyHp ?? 0), raisingArmed || GameActions.HasStatusNamed("Raising"), Snap.PassageActive, behindSchedule, witched)
+        {
+            Title = Run?.Kind == RunKind.Title,
+            MonstersNear = enemies.Count(n => me != null && n.IsTargetable && GameActions.FlatDistance(n.Position, me.Position) < 40f),
+            BadEnchantment = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.HasAnyStatus(Ids.BadEnchantments),
+        };
+    }
+
+    private void NoteStonesHeld()
+    {
+        var held = string.Join(", ", Snap.Stones.Where(s => s != 0).Select(s => $"{StoneName(s)} ({s})"));
+        if (held == stonesHeld) return;
+        stonesHeld = held;
+        Plugin.Log.Info("Floor {Floor}: holding {Stones}", floor, held.Length == 0 ? "no stones" : held);
+    }
+}

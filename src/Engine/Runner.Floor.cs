@@ -187,7 +187,10 @@ public sealed unsafe partial class Runner
         else UpdateExplore(now);
 
         // The player's fight: no pomander from us once it's handed over.
-        if (!manualBossHanded) UsePomanders(now);
+        if (manualBossHanded) return;
+        UsePomanders(now);
+        // A boss not pulled yet waits for it in UpdateBoss.
+        if (!Snap.IsBossFloor || GameActions.InCombat) UseStones(now);
     }
 
     /// <summary>Started while already inside: work out which run this is.</summary>
@@ -267,6 +270,7 @@ public sealed unsafe partial class Runner
         openedWithPotion.Clear();
         witchedIds.Clear();
         ResetDungeonFloor();
+        ResetStones();
         floorStartDone = bossBuffsDone = dangerBuffsDone = false;
         bossBuffSince = DateTime.MinValue;
         bossEngaged = bossDefeated = false;
@@ -1753,6 +1757,12 @@ public sealed unsafe partial class Runner
             if (!usedThisFloor.Contains(Pomander.Raising) && UsePomanderTracked(Pomander.Raising, now))
                 Note($"Floor {floor}: {Palace.Name(Pomander.Raising)} before the pull.");
             SetStep(Phase.Boss, $"Floor {floor}: waiting for Raising");
+            return;
+        }
+
+        if (!ManualBoss && BossStillAlive() && UseStones(now))
+        {
+            SetStep(Phase.Boss, $"Floor {floor}: calling for help before the pull");
             return;
         }
 

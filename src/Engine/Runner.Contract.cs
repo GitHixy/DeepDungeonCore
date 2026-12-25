@@ -46,4 +46,9 @@ public sealed unsafe partial class Runner
 
     /// <summary>The dungeon's item rules: which pomander to use now, and why.</summary>
     private partial (Pomander Pomander, string Why)? DecidePomander(PomanderContext c);
+
+    /// <summary>Which stone (magicite, demiclone, incense) to use now, and why; null for none, or in a dungeon without them.</summary>
+    private partial (int Slot, string Why)? DecideStone(StoneMoment m);
+
+    private static partial string StoneName(byte stone);
 }
