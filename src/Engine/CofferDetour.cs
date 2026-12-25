@@ -6,8 +6,15 @@ public static class CofferDetour
     /// <summary>Yalms added to the walk: about four seconds.</summary>
     public const float Most = 25f;
 
-    /// <summary>The same with the floor already taking too long: next to the path only.</summary>
+    /// <summary>The same in a hurry: next to the path only.</summary>
     public const float MostInAHurry = 10f;
+
+    /// <summary>
+    /// A floor that takes long is no hurry while its set has minutes to spare: a room just cleared is the safest place for
+    /// coffers there is. On the deep floors the way out always comes first.
+    /// </summary>
+    public static bool Hurry(bool deep, bool overdue, System.TimeSpan setToSpare)
+        => deep || (overdue && setToSpare < System.TimeSpan.FromMinutes(2));
 
     /// <summary>
     /// The walk through the coffer against the straight one. With the way out not in sight yet: there and back.

@@ -76,13 +76,13 @@ public sealed unsafe partial class Runner
         areaWalkAt = now;
         EndBackOff();
         backOffsInARow = 0;
-        // Often it's VBM going for a coffer it can't reach: no more coffers on this floor.
-        coffersGivenUp = true;
+        // Often it's VBM going for a coffer it can't reach: VBM opens no more on this floor, we none around here.
+        coffersGivenUp.Add(pos);
         if (Plan is { OpenChests: true })
         {
             Plan = Plan with { OpenChests = false };
             ApplyPlan();
-            Note($"Floor {floor}: stuck near the same spot, leaving the coffers alone on this floor.");
+            Note($"Floor {floor}: stuck near the same spot, leaving the coffers around here alone.");
         }
         // The same spot again (VBM steering for a monster it can't path to, walking off and back for minutes): walk
         // to another monster ourselves.

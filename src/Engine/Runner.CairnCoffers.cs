@@ -2,6 +2,7 @@ using AutoPalace.Dungeons;
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Numerics;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.Types;
 
@@ -19,8 +20,9 @@ public sealed partial class Runner
     private const float CofferReach = 2.5f;
 
     private readonly HashSet<ulong> cairnCoffersTried = [];
-    /// <summary>Stuck near the same spot, often on the way to a coffer: no more of them on this floor.</summary>
-    private bool coffersGivenUp;
+    /// <summary>Where we were stuck, often on the way to a coffer: the ones around there are left alone.</summary>
+    private readonly List<Vector3> coffersGivenUp = [];
+    private const float GivenUpAround = 20f;
     private ulong cairnCoffer;
     private DateTime cairnCofferSince = DateTime.MinValue;
     private DateTime cairnCofferInteract = DateTime.MinValue;
@@ -29,7 +31,7 @@ public sealed partial class Runner
     {
         EndCairnCoffer();
         cairnCoffersTried.Clear();
-        coffersGivenUp = false;
+        coffersGivenUp.Clear();
     }
 
     private void EndCairnCoffer()

@@ -50,14 +50,16 @@ public sealed partial class Runner
         var player = GameActions.Player;
         if (player == null || Snap.IsBossFloor || GameActions.InCombat || GameActions.IsDead
             || GameActions.HasStatus(Ids.Transfigured) || !GameActions.Ready
-            || behindSchedule || coffersGivenUp || !(floorOverdue || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
+            || behindSchedule || !(floorOverdue || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
         {
             // Cut short (a monster jumped us on the way): not a try, it's gone back for after the fight.
             EndDrop(retry: true);
             return false;
         }
 
-        // Too long on this floor: VBM opens none any more, and we only take the ones right next to us or to the way out.
+        // Too long on this floor: VBM opens none any more. We take the ones right next to us or to the way out, or with
+        // time to spare on the set the ones a short walk off as well.
+        var hurry = CofferDetour.Hurry(DeepTitleFloor, floorOverdue, setToSpare);
         var reach = Snap.Floor > 180 ? DropReachHigh : DropReach;
         // Only coffers a monster dropped: one that turns up close to us during a fight or in the seconds after it. The floor's own coffers are VBM's.
         foreach (var c in Plugin.ObjectTable.Where(IsCoffer))
@@ -69,10 +71,12 @@ public sealed partial class Runner
             if (fresh) droppedByMobs.Add(c.GameObjectId);
         }
         var coffers = Plugin.ObjectTable
-            .Where(o => IsCoffer(o) && !SilverUseless(o) && Vector3.Distance(o.Position, player.Position) < reach
+            .Where(o => IsCoffer(o) && !SilverUseless(o)
+                        && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
+                        && Vector3.Distance(o.Position, player.Position) < reach
                         && (o.GameObjectId == dropGoing || OnTheWayOut(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
-                                && (!floorOverdue || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
+                                && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
             .ToList();
         foreach (var c in coffers)
@@ -164,7 +168,7 @@ public sealed partial class Runner
             var exit = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position;
             var toCoffer = GameActions.FlatDistance(player.Position, o.Position);
             return CofferDetour.Worth(toCoffer, exit is { } e ? GameActions.FlatDistance(o.Position, e) : null,
-                       exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, floorOverdue || DeepTitleFloor)
+                       exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, hurry)
                    && !Walls.WalkBlocked(player.Position, o.Position);
         }
     }
