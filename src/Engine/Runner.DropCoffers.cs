@@ -28,6 +28,11 @@ public sealed partial class Runner
     private readonly HashSet<ulong> dropTried = [];
     /// <summary>Of those, the ones left for a possible trap on every way there: tried again once a Safety or a Sight has cleared that up.</summary>
     private readonly HashSet<ulong> dropTrapped = [];
+    /// <summary>Where we stood when every way to a coffer passed a possible trap: tried again from somewhere else.</summary>
+    private readonly Dictionary<ulong, Vector3> dropNoWayFrom = [];
+    private readonly Dictionary<ulong, int> dropNoWays = [];
+    private const float DropAnotherWay = 10f;
+    private const int DropWays = 5;
     private readonly HashSet<ulong> cofferFirstSeen = [];
     private readonly HashSet<ulong> droppedByMobs = [];
     private readonly Dictionary<ulong, string> silverWhy = [];
@@ -53,6 +58,8 @@ public sealed partial class Runner
             droppedByMobs.Clear();
             silverWhy.Clear();
             dropTrapped.Clear();
+            dropNoWayFrom.Clear();
+            dropNoWays.Clear();
             silverWaits = false;
             EndDrop();
         }
@@ -83,6 +90,12 @@ public sealed partial class Runner
         {
             dropTried.ExceptWith(dropTrapped);
             dropTrapped.Clear();
+        }
+        foreach (var (id, from) in dropNoWayFrom.ToList())
+        {
+            if (GameActions.FlatDistance(from, player.Position) < DropAnotherWay) continue;
+            dropNoWayFrom.Remove(id);
+            dropTried.Remove(id);
         }
         silverWaits = false;
         if (HuntingSilver) LookAtSilver();
@@ -142,7 +155,10 @@ public sealed partial class Runner
             // Only a trap-free way: a coffer isn't worth a trap.
             if (safeOptionalFailed)
             {
-                Note($"Floor {floor}: no trap-free way to that coffer, leaving it.");
+                var ways = dropNoWays[dropGoing] = dropNoWays.GetValueOrDefault(dropGoing) + 1;
+                if (ways < DropWays) dropNoWayFrom[dropGoing] = player.Position;
+                if (ways == 1) Note($"Floor {floor}: no trap-free way to that coffer from here, looking again on the way.");
+                else if (ways == DropWays) Note($"Floor {floor}: no trap-free way to that coffer from anywhere we've been, leaving it.");
                 if (!TrapsKnown) dropTrapped.Add(dropGoing);
                 EndDrop();
                 return false;
