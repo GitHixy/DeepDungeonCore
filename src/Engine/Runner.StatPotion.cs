@@ -18,7 +18,6 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed unsafe partial class Runner
 {
-    private const uint Medicated = 49;
     private DateTime lastStatPotionTry = DateTime.MinValue;
     private bool noStatPotionSaid;
 
@@ -26,7 +25,7 @@ public sealed unsafe partial class Runner
     {
         if (now - lastStatPotionTry < TimeSpan.FromSeconds(3)) return;
         if (Run?.Kind != RunKind.Title || !GameActions.InCombat || GameActions.IsDead || GameActions.ItemsBlocked
-            || !GameActions.FreeToUseItem() || GameActions.HasStatus(Medicated) || GameActions.Transformed) return;
+            || !GameActions.FreeToUseItem() || GameActions.HasStatus(Ids.Medicated) || GameActions.Transformed) return;
         var player = GameActions.Player;
         if (player == null || InstantPotions.Count > 0) return;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && InFight(n));
@@ -87,7 +86,7 @@ public sealed unsafe partial class Runner
                 if (items.GetRowOrDefault(slot->ItemId) is not { } item || item.ItemUICategory.RowId != 44) continue; // 44: Medicine
                 var action = item.ItemAction.ValueNullable;
                 // Stat potions give Medicated (status 49), their figures in the ItemFood row.
-                if (action == null || action.Value.Data[0] != Medicated) continue;
+                if (action == null || action.Value.Data[0] != Ids.Medicated) continue;
                 var stats = foods.GetRowOrDefault(action.Value.Data[1]);
                 if (stats == null || !stats.Value.Params.Any(p => p.BaseParam.RowId == mainStat)) continue;
                 var score = (int)item.LevelItem.RowId * 2 + (slot->Flags.HasFlag(InventoryItem.ItemFlags.HighQuality) ? 1 : 0);

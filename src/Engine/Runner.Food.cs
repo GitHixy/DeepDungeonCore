@@ -13,7 +13,6 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed unsafe partial class Runner
 {
-    private const uint WellFed = 48;
     private DateTime lastFoodTry = DateTime.MinValue;
     private bool noFoodSaid;
     private bool foodRefusedSaid;
@@ -24,7 +23,7 @@ public sealed unsafe partial class Runner
     {
         if (fedCheckAt == DateTime.MinValue || now < fedCheckAt) return;
         fedCheckAt = DateTime.MinValue;
-        var fed = GameActions.Player?.StatusList.FirstOrDefault(s => s.StatusId == WellFed);
+        var fed = GameActions.Player?.StatusList.FirstOrDefault(s => s.StatusId == Ids.WellFed);
         Plugin.Log.Info(fed != null ? "Well Fed: {Min:F0} min." : "Still not Well Fed after eating: the Palace may not take food.", (fed?.RemainingTime ?? 0) / 60);
     }
 
@@ -35,7 +34,7 @@ public sealed unsafe partial class Runner
         if (GameActions.InCombat || GameActions.IsDead || GameActions.ItemsBlocked || !GameActions.FreeToUseItem()) return;
         var player = GameActions.Player;
         if (player == null) return;
-        var fed = player.StatusList.FirstOrDefault(s => s.StatusId == WellFed);
+        var fed = player.StatusList.FirstOrDefault(s => s.StatusId == Ids.WellFed);
         if (fed != null && fed.RemainingTime > 300) return;
         lastFoodTry = now;
 

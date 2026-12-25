@@ -520,6 +520,8 @@ public sealed class StatusOverlay
         var hoardKey = fx.Contains("Hoard") ? "Hoard dug" : fx.Contains("HoardShown") || fx.Contains("HoardHere") ? "Hoard here"
             : fx.Contains("HoardSearch") ? "No hoard" : "Hoard";
         var hoardOn = hoardKey is "Hoard dug" or "Hoard here";
+        var food = Timed("Food", GameActions.StatusLeft(Ids.WellFed));
+        var tincture = Timed("Gemdraught", GameActions.StatusLeft(Ids.Medicated));
         var komainu = Timed("Komainu", AuspiceLeft(Ids.KomainuFavor));
         var inugami = Timed("Inugami", AuspiceLeft(Ids.InugamiFavor));
         var senri = Timed("Senri", AuspiceLeft(Ids.SenriFavor));
@@ -532,6 +534,8 @@ public sealed class StatusOverlay
             (form switch { Pomander.Rage => FontAwesomeIcon.Dragon, Pomander.Lust => FontAwesomeIcon.Heart, Pomander.Resolution => FontAwesomeIcon.Crown, Pomander.Dread => FontAwesomeIcon.Robot, _ => FontAwesomeIcon.Magic },
                 form switch { Pomander.Rage => "Rage", Pomander.Lust => "Lust", Pomander.Resolution => "Resol", Pomander.Dread => "Dread", _ => "Form" }, Theme.Bad, formT.On, formT.Value, formT.Fraction,
                 $"A transformation ({string.Join(", ", Dungeon.Current.Transformations.Select(Palace.Name))}): no healing or potions until it ends."),
+            (FontAwesomeIcon.Flask, "Draught", Theme.Gold, tincture.On, tincture.Value, tincture.Fraction, "Medicated: a gemdraught or tincture raises the job's main stat."),
+            (FontAwesomeIcon.Utensils, "Food", Theme.Good, food.On, food.Value, food.Fraction, "Well Fed: the food's bonus is on."),
             (FontAwesomeIcon.Paw, "Komainu", Theme.Gold, komainu.On, komainu.Value, komainu.Fraction, "Komainu's Favor, from the creature on the floor: more damage dealt."),
             (FontAwesomeIcon.Paw, "Inugami", Theme.Crystal, inugami.On, inugami.Value, inugami.Fraction, "Inugami's Favor, from the creature on the floor: less damage taken."),
             (FontAwesomeIcon.Paw, "Senri", Theme.Good, senri.On, senri.Value, senri.Fraction, "Senri's Favor, from the creature on the floor: HP coming back over time."),

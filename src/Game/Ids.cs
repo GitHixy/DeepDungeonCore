@@ -55,6 +55,9 @@ public static class Ids
     public const uint Steel = 1100;
     public const uint Strength = 687;
     public const uint Transfigured = 565;
+    /// <summary>Food, and a stat potion (gemdraughts and tinctures).</summary>
+    public const uint WellFed = 48, Medicated = 49;
+
     /// <summary>The five-minute buffs of Heaven-on-High's Komainu (damage dealt), Inugami (damage taken) and Senri (regen).</summary>
     public const uint KomainuFavor = 1584, InugamiFavor = 1585, SenriFavor = 1586;
 
