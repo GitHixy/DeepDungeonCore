@@ -1,13 +1,15 @@
 # behaviour.py [--dry]: shows BEHAVIOUR.md in its Discord channel, one message per section, always the same messages.
-# The first run writes them and keeps their ids in data/behaviour-messages.json. Later runs edit those whose section
-# changed, write one for a new section at the end and delete the ones left over.
+# The first run writes them and keeps their ids in data/behaviour-messages.json, with a digest of what they show. Later
+# runs edit those whose section changed, write one for a new section at the end and delete the ones left over.
 # The address comes from CORE_BEHAVIOUR_WEBHOOK; without it nothing is sent.
-import json, os, re, sys, time, urllib.error, urllib.request
+import hashlib, json, os, re, sys, time, urllib.error, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 IDS = ROOT / "data" / "behaviour-messages.json"
 LIMIT = 4096
+# Longer than this and the run stops with what it has done: the next one goes on from there.
+LONGEST_WAIT = 90
 PAGE = "https://github.com/GitHixy/DeepDungeonCore/blob/main/BEHAVIOUR.md"
 
 
@@ -41,7 +43,10 @@ def ask(method, url, embed=None):
         except urllib.error.HTTPError as x:
             if x.code == 404: return None
             if x.code != 429: sys.exit(f"Discord didn't take it: {x.code}")
-            time.sleep(float(x.headers.get("Retry-After") or 2) + 0.5)
+            wait = float(x.headers.get("Retry-After") or 2) + 0.5
+            print(f"Discord asks to wait {wait:.0f} s", flush=True)
+            if wait > LONGEST_WAIT: sys.exit("Too long: run it again later")
+            time.sleep(wait)
         except urllib.error.URLError as x:
             sys.exit(f"Discord can't be reached: {type(x).__name__}")
     sys.exit("Discord keeps asking to wait")
@@ -56,28 +61,28 @@ def main():
     if not hook:
         print("CORE_BEHAVIOUR_WEBHOOK isn't set: nothing sent"); return
     hook = hook.split("?")[0].rstrip("/").removesuffix("/github")
-    before = json.loads(IDS.read_text()) if IDS.exists() else []
-    ids = list(before)
+    kept = json.loads(IDS.read_text()) if IDS.exists() else []
 
     def keep():
-        if ids != before: IDS.write_text(json.dumps(ids, indent=1) + "\n")
+        IDS.write_text(json.dumps(kept, indent=1) + "\n", newline="\n")
 
-    try:
-        for i, e in enumerate(embeds):
-            if i < len(ids) and (now := ask("GET", f"{hook}/messages/{ids[i]}")) is not None:
-                shown = (now.get("embeds") or [{}])[0]
-                if shown.get("title") == e["title"] and shown.get("description") == e["description"]: continue
-                ask("PATCH", f"{hook}/messages/{ids[i]}", e)
-                print(f"edited: {e['title']}")
+    for i, e in enumerate(embeds):
+        shows = hashlib.sha256(json.dumps(e, sort_keys=True).encode()).hexdigest()[:16]
+        if i < len(kept):
+            if kept[i]["shows"] == shows: continue
+            if ask("PATCH", f"{hook}/messages/{kept[i]['id']}", e) is not None:
+                kept[i]["shows"] = shows
+                keep()
+                print(f"edited: {e['title']}", flush=True)
                 continue
-            made = ask("POST", f"{hook}?wait=true", e)
-            if made is None: sys.exit("The webhook is gone")
-            ids[i:i + 1] = [made["id"]]
-            print(f"written: {e['title']}")
-        while len(ids) > len(embeds):
-            ask("DELETE", f"{hook}/messages/{ids[-1]}")
-            ids.pop()
-    finally:
+        made = ask("POST", f"{hook}?wait=true", e)
+        if made is None: sys.exit("The webhook is gone")
+        kept[i:i + 1] = [{"id": made["id"], "shows": shows}]
+        keep()
+        print(f"written: {e['title']}", flush=True)
+    while len(kept) > len(embeds):
+        ask("DELETE", f"{hook}/messages/{kept[-1]['id']}")
+        kept.pop()
         keep()
 
 
