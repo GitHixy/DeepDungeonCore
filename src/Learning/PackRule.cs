@@ -3,6 +3,12 @@ namespace AutoPalace.Learning;
 /// <summary>How many monsters a tank takes at once, by how its packs went in this set.</summary>
 public static class PackRule
 {
+    /// <summary>Packed floors a set needs before its own figures stand on their own.</summary>
+    private const double Enough = 5;
+
+    /// <summary>The next set hits harder: until it has shown what it does, no more at once than the set before it takes.</summary>
+    public static int AfterSetBefore(int pull, double floors, int setBefore) => floors < Enough ? System.Math.Min(pull, setBefore) : pull;
+
     /// <summary>
     /// By the share of floors died on, not the number: two deaths over dozens of floors are no worse than one at a time
     /// does, and a count only ever grows.

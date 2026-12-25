@@ -142,7 +142,7 @@ public sealed unsafe partial class Runner
             stuckSkip.Add(all[0].GameObjectId);
             var next = all.Skip(1).FirstOrDefault(n => !Feared(n)
                                                        && !n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase)
-                                                       && !n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase));
+                                                       && !IsWraith(n));
             if (next == null) return false;
             goal = next.Position;
             what = $"{next.En()} ({Vector3.Distance(next.Position, pos):F0} y; {all[0].En()} looks out of reach)";

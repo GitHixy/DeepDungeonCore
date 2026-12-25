@@ -860,10 +860,14 @@ public sealed unsafe partial class Runner
 
     private bool wraithCapped;
 
+    /// <summary>One that can Scream: Terror, no actions for 10 s. Heaven-on-High's (Ichijama, 71-73) has another name.</summary>
+    private static bool IsWraith(IBattleNpc n)
+        => n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase) || n.En().EndsWith("Ichijama", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>Wraiths (Scream: Terror, no actions) alive within the radius, asleep or already on us.</summary>
-    private static int WraithsAround(Vector3 at, float radius)
+    private int WraithsAround(Vector3 at, float radius)
         => Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead
-            && n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
+            && IsWraith(n)
             && Vector3.Distance(n.Position, at) <= radius);
 
     private void EndDrag()

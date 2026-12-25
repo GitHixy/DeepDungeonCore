@@ -428,7 +428,8 @@ public sealed class Brain
             sumMinHp += c.MinHp * CommunityWeight;
             if (floor >= Dungeon.Current.DeepFloor) othersRate = c.DeathRate;
         }
-        return PackRule.Pull(n, deaths, n > 0 ? sumMinHp / n : 1, othersRate);
+        var pull = PackRule.Pull(n, deaths, n > 0 ? sumMinHp / n : 1, othersRate);
+        return bracket == 0 ? pull : PackRule.AfterSetBefore(pull, n, TankPackPull(floor - 10));
     }
 
     /// <summary>One measured hit: an enemy cast that took this share of max HP when it landed.</summary>

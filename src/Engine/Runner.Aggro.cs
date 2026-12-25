@@ -45,7 +45,7 @@ public sealed partial class Runner
             // A tank taking packs wants them awake, or the pack stops to kill one at a time: only the monsters
             // that are dangerous, or Wraiths (one at a time), are still gone round. With the way out open no kill is
             // needed any more, and the passage doesn't work in combat: everyone is gone round.
-            if (TankPacks && !HeadingOut && !Brain.IsDangerous(n.BaseId) && !n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)) continue;
+            if (TankPacks && !HeadingOut && !Brain.IsDangerous(n.BaseId) && !IsWraith(n)) continue;
             var aggro = Bestiary.Get(n.NameId, floor)?.Aggro ?? "Proximity";
             var zone = new AggroZone(n, n.Position, n.HitboxRadius + AggroReach, aggro == "Sight");
             // Where we're going or where we stand is already in it: nothing to go round.

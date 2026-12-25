@@ -114,7 +114,7 @@ public sealed partial class Runner
         var cairn = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position ?? PredictedCairn(player.Position);
         if (!packs && (cairn == null || ClearsAsItGoes)) return null;
         bool Risky(IBattleNpc n) => Feared(n)
-                                    || n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
+                                    || IsWraith(n)
                                     || n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase);
         // On foot, not as the crow flies: through a wall the closest monster can be the farthest (Runner.Atlas).
         float Score(IBattleNpc n, int size)

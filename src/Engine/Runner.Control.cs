@@ -214,7 +214,7 @@ public sealed unsafe partial class Runner
             if (m.GameObjectId == caster.GameObjectId || !GameActions.IsEnemy(m) || m.IsDead) continue;
             if ((m.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0) continue;
             if (Vector3.Distance(m.Position, player.Position) > 30f) continue;
-            if (m.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)) return true;
+            if (IsWraith(m)) return true;
             if (Bestiary.Get(m.NameId, floor)?.Abilities.Any(a => IsLockdown(ActionName(a.ActionId), a)) ?? false) return true;
         }
         return false;

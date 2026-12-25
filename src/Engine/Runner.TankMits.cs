@@ -238,7 +238,7 @@ public sealed unsafe partial class Runner
             var sleepers = enemies
                 .Where(n => n.IsTargetable && !InFight(n) && (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0
                             && !Feared(n)
-                            && !n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase)
+                            && !IsWraith(n)
                             && !n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase)
                             // Not out of a group with something dangerous in it: the pull could bring that along.
                             && !enemies.Any(o => o.GameObjectId != n.GameObjectId && Feared(o)
