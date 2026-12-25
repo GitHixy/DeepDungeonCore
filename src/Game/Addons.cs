@@ -132,24 +132,6 @@ public static unsafe class Addons
         return System.Text.RegularExpressions.Regex.Replace(sb.ToString(), @"\s+", " ").Trim();
     }
 
-    /// <summary>The buttons of a window from top to bottom, by their text.</summary>
-    public static List<string> Buttons(AtkUnitBase* addon)
-    {
-        var found = new List<(float Y, string Text)>();
-        if (addon == null) return [];
-        for (var i = 0; i < addon->UldManager.NodeListCount; i++)
-        {
-            var node = addon->UldManager.NodeList[i];
-            if (node == null || !node->IsVisible()) continue;
-            var button = node->GetAsAtkComponentButton();
-            if (button == null || button->ButtonTextNode == null) continue;
-            var text = PlainText(button->ButtonTextNode->NodeText.ToString());
-            if (text.Length > 0) found.Add((node->ScreenY, text));
-        }
-        found.Sort((a, b) => a.Y.CompareTo(b.Y));
-        return found.ConvertAll(f => f.Text);
-    }
-
     /// <summary>The question a Yes/No box is asking.</summary>
     public static string YesnoText(AtkUnitBase* addon)
     {

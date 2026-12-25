@@ -59,6 +59,7 @@ this file changes.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side.
 - A cast slowed by Lethargy is answered late, so hits aren't lost.
+- Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
 - Before a boss's push: near the middle, so it doesn't throw us into the edge.
 - Fights that drift towards sleeping monsters are moved to a quiet spot.
 - Turned into an owlet or toad with two or more on us: we run until it ends.
@@ -160,6 +161,7 @@ this file changes.
 - Tomestones: if you turn it on, Knightshopper buys your list when they reach the number you set.
 - After a lost title run: again, another job, close the game or shut down the PC, as you chose.
 - Two title runs can be kept, one per save slot. You're asked before anything resets one.
+- Changing the slot while standing at the entrance takes effect at once. If the game refuses a slot four times in a row, the plugin stops and says so.
 
 ## 17. What it learns and shares
 

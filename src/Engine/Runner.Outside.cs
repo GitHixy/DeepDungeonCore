@@ -17,6 +17,7 @@ public sealed unsafe partial class Runner
 
     private SaveMenuMode saveMode;
     private bool resetDone;
+    private int saveEnterTries;
     private bool sawFloorChoice;
     private int captainAttempts;
     private DateTime captainSince = DateTime.MinValue;
@@ -31,6 +32,7 @@ public sealed unsafe partial class Runner
         entryTriedAt = DateTime.MinValue;
         saveMode = SaveMenuMode.None;
         resetDone = false;
+        saveEnterTries = 0;
         sawFloorChoice = false;
         captainAttempts = 0;
         captainSince = DateTime.MinValue;
@@ -242,6 +244,18 @@ public sealed unsafe partial class Runner
             if (saveMenuSince == DateTime.MinValue) saveMenuSince = now;
             if (!ActionReady(1.2)) return;
 
+            // The slot was changed in the settings after Start: the run starts over with the new one.
+            if (Run.Kind == RunKind.Title && Run.Slot != Config.TitleSlot)
+            {
+                Note($"The title run's slot is now {Config.TitleSlot + 1}: back to the menu.");
+                Addons.Callback(save, true, -1);
+                Run = Campaign.Next(Config);
+                saveMode = SaveMenuMode.None;
+                resetDone = false;
+                saveEnterTries = 0;
+                return;
+            }
+
             if (saveMode == SaveMenuMode.Reset && !resetDone)
             {
                 Addons.Callback(save, false, Run.Slot, 2);
@@ -258,6 +272,12 @@ public sealed unsafe partial class Runner
                 return;
             }
 
+            if (++saveEnterTries > MaxSaveEnterTries)
+            {
+                Addons.Callback(save, true, -1);
+                Stop($"the game won't enter save slot {Run.Slot + 1} (a finished or failed save has to be reset first)");
+                return;
+            }
             Addons.Callback(save, false, Run.Slot);
             return;
         }
@@ -284,13 +304,16 @@ public sealed unsafe partial class Runner
         WalkToCaptain(now);
     }
 
+    /// <summary>The save window stays open when the game refuses the slot: this many clicks, then we stop.</summary>
+    private const int MaxSaveEnterTries = 4;
+
     /// <summary>The entry menu's line that deletes a save, -1 when it can't be told: then the save is entered as it is.</summary>
     private unsafe int DeleteSaveLine(FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase* menu)
     {
         if (Dungeon.Current.DeleteSaveLine is { } known) return known;
-        var lines = Addons.Buttons(menu);
-        var at = Addons.FindOption(lines, l => l.Contains("reset", StringComparison.OrdinalIgnoreCase) || l.Contains("delete", StringComparison.OrdinalIgnoreCase));
-        Note($"Entry menu [{string.Join(" | ", lines)}] ({string.Join(" | ", Addons.Strings(menu))}): {(at < 0 ? "no line that deletes a save, going in as it is" : $"line {at + 1} deletes a save")}");
+        var lines = Addons.Strings(menu);
+        var at = EntryMenu.ResetLine(lines);
+        Note($"Entry menu ({string.Join(" | ", lines)}): {(at < 0 ? "no line that deletes a save, going in as it is" : $"line {at + 1} deletes a save")}");
         if (at < 0) resetDone = true;
         return at;
     }
