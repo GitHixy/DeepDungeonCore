@@ -103,8 +103,8 @@ public sealed partial class Runner
         var coffers = Plugin.ObjectTable
             .Where(o => IsCoffer(o) && !SilverUseless(o)
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
-                        && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) || Wanted(o) ? SilverRule.Reach : reach)
-                        && (o.GameObjectId == dropGoing || FetchSilver(o) || OnTheWayOut(o)
+                        && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) || FetchVotive(o) || Wanted(o) ? SilverRule.Reach : reach)
+                        && (o.GameObjectId == dropGoing || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
                                 && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
@@ -188,7 +188,7 @@ public sealed partial class Runner
         dropGoing = left.GameObjectId;
         dropGoingSince = now;
         dropInteracts = 0;
-        Note($"Floor {floor}: a coffer {Vector3.Distance(left.Position, player.Position):F0} y away with no monster around, opening it.");
+        Note($"Floor {floor}: a {(IsVotive(left) ? "votive candelabra" : "coffer")} {Vector3.Distance(left.Position, player.Position):F0} y away with no monster around, {(IsVotive(left) ? "lighting" : "opening")} it.");
         Halt("dropped coffer", true);
         // The walk to the way out would go on, and the one to the coffer never start.
         Navmesh.Stop();
@@ -230,6 +230,9 @@ public sealed partial class Runner
             => o.BaseId == Dungeon.Current.SilverCoffer && now - onCairnAt > TimeSpan.FromSeconds(10)
                && SilverRule.WorthTheWalk(HuntingSilver, Vector3.Distance(o.Position, player.Position),
                    (float)player.CurrentHp / player.MaxHp, LateForSilver());
+
+        // VBM lights one only when the walk happens to end next to it.
+        bool FetchVotive(IGameObject o) => IsVotive(o) && !LateForSilver() && now - onCairnAt > TimeSpan.FromSeconds(10);
 
         bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && SteelWanted;
 

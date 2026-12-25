@@ -200,6 +200,9 @@ public interface IDungeonProfile
     /// <summary>The entry menu's line that deletes a save: the second one. Null where it isn't there: found by its text.</summary>
     int? DeleteSaveLine => 1;
 
+    /// <summary>The votive candelabra, lit for an effect on the next floor; 0 where there are none.</summary>
+    uint VotiveObject => 0;
+
     /// <summary>What a votive candelabra lit on the floor before does to this one, by the game's effect id.</summary>
     System.Collections.Generic.IReadOnlyDictionary<int, VotiveEffect> VotiveEffects => System.Collections.Immutable.ImmutableDictionary<int, VotiveEffect>.Empty;
 

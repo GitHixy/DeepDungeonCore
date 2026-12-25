@@ -66,9 +66,13 @@ public sealed partial class Runner
         => packedCoffersLeft.RemoveWhere(id => Plugin.ObjectTable.SearchById(id) is { } o && GameActions.Player is { } player
             && GameActions.FlatDistance(o.Position, player.Position) < 40f && SleepersAround(o.Position, GuardRadius).Count < CofferGuards);
 
+    /// <summary>Worth a walk to open: the coffers, and the votive candelabras.</summary>
     private static bool IsCoffer(IGameObject o)
         => o.IsTargetable && (o.ObjectKind == ObjectKind.Treasure && !OpenedAlready(o)
-                              || o.ObjectKind == ObjectKind.EventObj && (o.BaseId == Dungeon.Current.SilverCoffer || o.BaseId == Dungeon.Current.GoldCoffer));
+                              || o.ObjectKind == ObjectKind.EventObj && (o.BaseId == Dungeon.Current.SilverCoffer || o.BaseId == Dungeon.Current.GoldCoffer
+                                                                     || IsVotive(o)));
+
+    private static bool IsVotive(IGameObject o) => Dungeon.Current.VotiveObject != 0 && o.BaseId == Dungeon.Current.VotiveObject;
 
     /// <summary>A bronze coffer can still be targeted once it's open. The gold and silver ones can't.</summary>
     private static unsafe bool OpenedAlready(IGameObject o)
