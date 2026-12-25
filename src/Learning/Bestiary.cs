@@ -197,7 +197,7 @@ public static class Bestiary
                                     Potency = potency,
                                     MaxHpShare = ShareOfMaxHp(potency),
                                     Interruptible = note.Contains("can be interrupted", StringComparison.OrdinalIgnoreCase),
-                                    AfterPullSeconds = AfterPull(note),
+                                    AfterPullSeconds = MoveTimer.AfterPull(note),
                                     Note = note,
                                     Warning = warning,
                                 };
@@ -274,12 +274,6 @@ public static class Bestiary
     {
         var m = Regex.Match(potency, @"(\d+(?:\.\d+)?)\s*%\s*of\s*(?:max(?:imum)?\s*)?HP", RegexOptions.IgnoreCase);
         return m.Success ? Math.Clamp(double.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) / 100, 0, 1) : 0;
-    }
-
-    private static int AfterPull(string note)
-    {
-        var m = Regex.Match(note, @"(\d+)\s*seconds?\s*after\s*pull", RegexOptions.IgnoreCase);
-        return m.Success ? int.Parse(m.Groups[1].Value, CultureInfo.InvariantCulture) : 0;
     }
 
     /// <summary>The entry for this monster on this floor (the closest set when floors don't match).</summary>

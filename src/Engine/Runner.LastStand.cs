@@ -30,6 +30,7 @@ public sealed unsafe partial class Runner
     private uint lastEnemyCastId;
     private string lastEnemyCastName = string.Empty;
     private DateTime lastEnemyCastSeen = DateTime.MinValue;
+    private float lastEnemyCastLeft;
 
     /// <summary>
     /// Casts known to end a solo run before we ever die to them. Gudanna (floor 80) casts Ecliptic
@@ -48,7 +49,8 @@ public sealed unsafe partial class Runner
     private void LearnDeadlyCast(DateTime now)
     {
         if (lastEnemyCastId == 0 || now - lastEnemyCastSeen > TimeSpan.FromSeconds(4)) return;
-        if (Config.DeadlyCasts.ContainsKey(lastEnemyCastId)) return;
+        // Still being cast: something else killed us.
+        if (lastEnemyCastLeft > 0.6f || Config.DeadlyCasts.ContainsKey(lastEnemyCastId)) return;
         Config.DeadlyCasts[lastEnemyCastId] = lastEnemyCastName;
         plugin.ConfigService.Save();
         Note($"Floor {floor}: we died as {lastEnemyCastName} landed; next time the invulnerability goes up before it.");
@@ -97,10 +99,11 @@ public sealed unsafe partial class Runner
             if (n.GameObjectId == lastControlledId && now - lastControl < TimeSpan.FromSeconds(2.5)) continue;
             lastEnemyCastId = n.CastActionId;
             lastEnemyCastSeen = now;
+            lastEnemyCastLeft = CastLeft(n);
             if (lastEnemyCastName.Length == 0 || !lastEnemyCastName.Equals(ActionName(n.CastActionId)))
                 lastEnemyCastName = ActionName(n.CastActionId);
             // One to hide from counts whatever its average says: WorthInvuln asks for its worst.
-            if ((Config.DeadlyCasts.ContainsKey(n.CastActionId) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
+            if (((Config.DeadlyCasts.ContainsKey(n.CastActionId) && !IsGaze(n.CastActionId)) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
                  || Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true }
                  || (Learning.Bestiary.ExpectedShare(n.CastActionId) is var book && book >= 0.5 && book >= GameActions.HpRatio - LastStandRule.Margin(onUs, 0.02))) && n.TotalCastTime - n.CurrentCastTime < 2f
                 && WorthInvuln(n, n.CastActionId, lastEnemyCastName, onUs))
@@ -112,18 +115,25 @@ public sealed unsafe partial class Runner
             tornadoNote = $"Floor {floor}: Scream with {add} still up, its Tornado follows: invulnerability up now.";
 
         if (deadly == null && tornadoNote == null && GameActions.HpRatio >= 0.2f) return;
-        if (now - lastStandAt < TimeSpan.FromSeconds(3)) return;
-        var player = GameActions.Player;
-        if (player == null) return;
-        var action = InvulnFor(player.ClassJob.RowId, player.Level);
-        if (action == 0) return;
-        var am = ActionManager.Instance();
-        if (am == null || am->GetActionStatus(ActionType.Action, action) != 0) return;
-        if (!am->UseAction(ActionType.Action, action, player.GameObjectId)) return; // mid-animation: again next time
-        lastStandAt = now;
+        if (!RaiseInvuln(now)) return;
         Note(tornadoNote != null ? tornadoNote
                 : deadly != null
                 ? $"Floor {floor}: {ActionName(deadly.CastActionId)} is about to land, invulnerability up."
                 : $"Floor {floor}: HP {GameActions.HpRatio:P0}, last stand: invulnerability up.");
+    }
+
+    /// <summary>The tanks' invulnerability, if it's ready. True when it went up.</summary>
+    private bool RaiseInvuln(DateTime now)
+    {
+        if (now - lastStandAt < TimeSpan.FromSeconds(3)) return false;
+        var player = GameActions.Player;
+        if (player == null) return false;
+        var action = InvulnFor(player.ClassJob.RowId, player.Level);
+        if (action == 0) return false;
+        var am = ActionManager.Instance();
+        if (am == null || am->GetActionStatus(ActionType.Action, action) != 0) return false;
+        if (!am->UseAction(ActionType.Action, action, player.GameObjectId)) return false; // mid-animation: again next time
+        lastStandAt = now;
+        return true;
     }
 }

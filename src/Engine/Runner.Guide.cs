@@ -162,16 +162,21 @@ public sealed unsafe partial class Runner
     private bool focusForced;
     private DateTime lastBlowUpCheck = DateTime.MinValue;
     private readonly HashSet<ulong> blowUpAnnounced = [];
+    /// <summary>One about to go off that would kill us, with no pomander to stop it.</summary>
+    private bool blowUpKills;
 
     /// <summary>
     /// Slimes and Bombs (Maygi: "will instantly explode ... if not killed in time"): the target from the moment they
     /// join, held there (VBM would switch to the closest); still healthy 10s before the mark, Witching (a frog
-    /// can't use its skills), or Rage (one hit). One left alone because it wasn't the target goes off.
+    /// can't use its skills), Petrification (neither can stone) or Rage (one hit). One left alone because it wasn't the
+    /// target goes off. With none of those a stone that clears the floor, then the tanks' invulnerability on the mark: the
+    /// Heaven-on-High Kongorei (52-55) hits for 20,000 through a Rampart.
     /// </summary>
     private void KillBlowUpsInTime(DateTime now)
     {
         if (now - lastBlowUpCheck < TimeSpan.FromSeconds(0.3)) return;
         lastBlowUpCheck = now;
+        blowUpKills = false;
         var player = GameActions.Player;
         if (player == null || GameActions.IsDead || !GameActions.InCombat || Snap.IsBossFloor || GameActions.Transformed)
         { EndBlowUpFocus(); return; }
@@ -197,10 +202,17 @@ public sealed unsafe partial class Runner
             Note($"Floor {floor}: {due.En()} blows itself up {blow.AfterPullSeconds}s into the fight: killing it first.");
 
         var hp = due.MaxHp > 0 ? (float)due.CurrentHp / due.MaxHp : 1f;
-        if (left > 10 || hp < 0.2f || !Config.AutoPomanders) return;
+        if (left > 10 || hp < 0.1f) return;
+        // Nothing worked so far. It can come a second or two before its mark.
+        blowUpKills = left <= 7 && (blow.MaxHpShare <= 0 || blow.MaxHpShare >= GameActions.HpRatio - 0.05);
+        if (blowUpKills && left <= 4 && RaiseInvuln(now))
+            Note($"Floor {floor}: {due.En()} is about to blow itself up, invulnerability up.");
+        if (hp < 0.2f || !Config.AutoPomanders) return;
         if (Snap.Count(Pomander.Witching) > 0 && !(Bestiary.Get(due.NameId, floor)?.WitchingImmune ?? false)
             && UsePomanderTracked(Pomander.Witching, now))
             Note($"Floor {floor}: {due.En()} at {hp:P0} with {left:0}s to go: Witching, a frog can't blow itself up.");
+        else if (Snap.Count(Pomander.Petrification) > 0 && UsePomanderTracked(Pomander.Petrification, now))
+            Note($"Floor {floor}: {due.En()} at {hp:P0} with {left:0}s to go: Petrification, stone can't blow itself up.");
         else if (Snap.Count(Pomander.Rage) > 0 && !GameActions.HasStatus(Ids.KnockbackPenalty) && GameActions.HpRatio >= 0.3f
                  && UsePomanderTracked(Pomander.Rage, now))
             Note($"Floor {floor}: {due.En()} at {hp:P0} with {left:0}s to go: Rage to finish it.");

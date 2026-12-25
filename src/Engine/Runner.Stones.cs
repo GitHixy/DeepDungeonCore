@@ -13,6 +13,8 @@ public readonly record struct StoneMoment(
 {
     /// <summary>The run for the title, floor 1 to the last one alone.</summary>
     public bool Title { get; init; }
+    /// <summary>One on us is about to blow itself up, for more than we have left.</summary>
+    public bool Doomed { get; init; }
     /// <summary>Monsters alive within 40 y, those on us included.</summary>
     public int MonstersNear { get; init; }
     /// <summary>Floor enchantments worth lifting, or no items.</summary>
@@ -124,6 +126,7 @@ public sealed unsafe partial class Runner
             GameActions.HpRatio, (float)(Plan?.EmergencyHp ?? 0), raisingArmed || GameActions.HasStatusNamed("Raising"), Snap.PassageActive, behindSchedule, witched)
         {
             Title = Run?.Kind == RunKind.Title,
+            Doomed = blowUpKills,
             MonstersNear = enemies.Count(n => me != null && n.IsTargetable && GameActions.FlatDistance(n.Position, me.Position) < 40f),
             BadEnchantment = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.HasAnyStatus(Ids.BadEnchantments),
         };
