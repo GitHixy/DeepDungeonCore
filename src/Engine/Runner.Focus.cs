@@ -14,6 +14,7 @@ namespace AutoPalace.Engine;
 /// is chosen by what the handbook and the bestiary say makes a monster dangerous:
 /// - a timed killer close to its mark (the blow-ups are KillBlowUpsInTime's; enrages, draw-ins, Charybdis);
 /// - a healer of other monsters (Wamoura, 181-190: "kill the Wamoura first");
+/// - one that keeps Frostbite on us with no cast to stop (Okami, Heaven-on-High 72-75);
 /// - what hurt us before, or what NecroLens and the community flag;
 /// - the closest to dying (one fewer attacker soonest).
 /// Witched monsters (frogs hit for next to nothing) and an Imp under Ice Spikes come last. A new pick needs a clear
@@ -127,7 +128,7 @@ public sealed partial class Runner
         if (n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))) return false;
         if (IsRepeatingStinger(n) || Brain.IsDangerous(n.BaseId)) return true;
         var beast = Bestiary.Get(n.NameId, floor);
-        return beast != null && (beast.Dangerous || beast.Abilities.Any(a => a.AfterPullSeconds > 0
+        return beast != null && (beast.Dangerous || beast.Abilities.Any(a => a.AfterPullSeconds > 0 || a.InstantFrostbite
             || a.Note.Contains("heals another", StringComparison.OrdinalIgnoreCase)));
     }
 
@@ -144,6 +145,7 @@ public sealed partial class Runner
         if (beast != null)
         {
             if (beast.Abilities.Any(a => a.Note.Contains("heals another", StringComparison.OrdinalIgnoreCase))) s += 70;
+            if (beast.Abilities.Any(a => a.InstantFrostbite)) s += 45;
             // On a timer: the closer to the mark, the sooner it must die.
             var timed = beast.Abilities.Where(a => a.AfterPullSeconds > 0).Select(a => a.AfterPullSeconds - SecondsInFight(n, now))
                 .Where(l => l > -5).DefaultIfEmpty(double.MaxValue).Min();

@@ -64,6 +64,13 @@ public sealed class BeastAbility
                                 || Note.Contains("otherwise kill you", StringComparison.OrdinalIgnoreCase));
     /// <summary>Pulls everyone near to the caster, with an AoE around it right after (Electromagnetism).</summary>
     public bool DrawsIn => Note.Contains("draws players in", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Frostbite without a cast (the Okami of Heaven-on-High 72-75, the Wolf of the Palace 173-176): nothing to dodge or
+    /// interrupt, it comes back as long as the monster lives, and the bite heals it.
+    /// </summary>
+    public bool InstantFrostbite => Note.StartsWith("instant", StringComparison.OrdinalIgnoreCase)
+                                    && Note.Contains("absorbs", StringComparison.OrdinalIgnoreCase)
+                                    && Note.Contains("frostbite", StringComparison.OrdinalIgnoreCase);
     /// <summary>"huge" or "large" in the note: a wider escape.</summary>
     public bool Huge => Note.Contains("huge", StringComparison.OrdinalIgnoreCase) || Note.Contains("large", StringComparison.OrdinalIgnoreCase);
 }

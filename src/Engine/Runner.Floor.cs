@@ -119,6 +119,7 @@ public sealed unsafe partial class Runner
         KillBlowUpsInTime(now);
         FocusOneTarget(now);
         WatchWitchedFight(now);
+        HealWithAoE(now);
         TransformForKills();
         UpdateSkillTimers(now);
         TrackPassage();
