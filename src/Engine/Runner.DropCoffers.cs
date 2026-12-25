@@ -14,7 +14,7 @@ namespace AutoPalace.Engine;
 /// the floor's own coffers are left to VBM until the way out is open: from then on VBM walks past them, and the ones a
 /// short detour from the way there are opened too (<see cref="CofferDetour"/>). VBM opens them most of the time; when one sits within
 /// reach and VBM isn't getting any closer to it, we walk over and open it ourselves. Not transformed (it can't be
-/// opened), not in a fight, not with a monster asleep around it or along the way, not when behind schedule,
+/// opened), not in a fight, not with a monster asleep around it or along the way, not when the set is short of time,
 /// one try per coffer. Above floor 180 only the ones close by.
 /// </summary>
 public sealed partial class Runner
@@ -47,19 +47,19 @@ public sealed partial class Runner
             droppedByMobs.Clear();
             EndDrop();
         }
+        // Late: VBM opens none any more. We take the ones right next to us or to the way out, or with time to spare on
+        // the set the ones a short walk off as well.
+        var hurry = CofferDetour.Hurry(DeepTitleFloor, floorOverdue || behindSchedule, setToSpare);
         var player = GameActions.Player;
         if (player == null || Snap.IsBossFloor || GameActions.InCombat || GameActions.IsDead
             || GameActions.HasStatus(Ids.Transfigured) || !GameActions.Ready
-            || behindSchedule || !(floorOverdue || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
+            || (behindSchedule && hurry) || !(floorOverdue || behindSchedule || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
         {
             // Cut short (a monster jumped us on the way): not a try, it's gone back for after the fight.
             EndDrop(retry: true);
             return false;
         }
 
-        // Too long on this floor: VBM opens none any more. We take the ones right next to us or to the way out, or with
-        // time to spare on the set the ones a short walk off as well.
-        var hurry = CofferDetour.Hurry(DeepTitleFloor, floorOverdue, setToSpare);
         var reach = Snap.Floor > 180 ? DropReachHigh : DropReach;
         // Only coffers a monster dropped: one that turns up close to us during a fight or in the seconds after it. The floor's own coffers are VBM's.
         foreach (var c in Plugin.ObjectTable.Where(IsCoffer))

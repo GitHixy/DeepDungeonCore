@@ -37,7 +37,7 @@ public sealed unsafe partial class Runner
     private static readonly TimeSpan LastStretch = TimeSpan.FromMinutes(35);
     /// <summary>3:00 on this floor: straight for the Cairn, no coffers.</summary>
     private bool floorOverdue;
-    /// <summary>How far the set is ahead of its clock, by its own budget or the other players' pace, whichever leaves less.</summary>
+    /// <summary>What the set has left over at the other players' pace; without one, how far we are ahead of the budget.</summary>
     private TimeSpan setToSpare;
     private static readonly TimeSpan FloorLimit = TimeSpan.FromSeconds(180);
     private DateTime outOfCombatSince = DateTime.MinValue;
@@ -1334,7 +1334,7 @@ public sealed unsafe partial class Runner
         }
 
         // Each set has 60 minutes; keep a margin.
-        if (!behindSchedule && !Snap.IsBossFloor)
+        if (!Snap.IsBossFloor)
         {
             var index = (floor - 1) % 10;
             // Past 100 the boss takes far longer and needs time left for it: a tighter pace on the floors.
@@ -1342,12 +1342,15 @@ public sealed unsafe partial class Runner
             var budget = (index + 1) * SetClock.PerFloor(TimeSpan.FromMinutes(floor >= Dungeon.Current.DeepFloor ? 4.6 : 5.4), boss);
             // The other installations' pace for this set: if the floors left plus the boss, at their usual
             // speed, don't fit in what's left of the hour (2 minutes spare), we're behind whatever the budget says.
-            var projected = CommunityKnowledge.SetPace((floor - 1) / 10) is { } pace
+            var others = CommunityKnowledge.SetPace((floor - 1) / 10);
+            var projected = others is { } pace
                 ? TimeSpan.FromMinutes(58) - SetTime - TimeSpan.FromSeconds((9 - index) * pace.Floor + pace.Boss)
                 : TimeSpan.MaxValue;
             var projectedLate = projected < TimeSpan.Zero;
-            setToSpare = budget - SetTime < projected ? budget - SetTime : projected;
-            if (SetTime > budget || projectedLate)
+            setToSpare = others is { } usual
+                ? SetClock.ToSpare(SetTime, 8 - index, usual.Floor, Math.Max(usual.Boss, boss))
+                : budget - SetTime;
+            if (!behindSchedule && (SetTime > budget || projectedLate))
             {
                 behindSchedule = true;
                 Plan = MakePlan(Plan!.Arm, caution, Plan.Why);

@@ -25,6 +25,10 @@ public static class SetClock
         => history.Where(r => r.Floor == bossFloor && r.Job == job && !r.Died && !r.TimedOut)
             .TakeLast(3).Select(r => r.Seconds * (!strength && r.Pomanders.Contains(nameof(Pomander.Strength)) ? WithoutStrength : 1)).DefaultIfEmpty(0).Max();
 
+    /// <summary>What's left of the hour once the floors after this one and the boss are done at their usual pace.</summary>
+    public static TimeSpan ToSpare(TimeSpan setTime, int floorsAfter, double floorSeconds, double bossSeconds)
+        => TimeSpan.FromMinutes(58) - setTime - TimeSpan.FromSeconds(floorsAfter * floorSeconds + bossSeconds);
+
     /// <summary>Time for each floor: the usual, or less when the boss needs more of the hour than that leaves.</summary>
     public static TimeSpan PerFloor(TimeSpan usual, double bossSeconds)
         => TimeSpan.FromSeconds(Math.Min(usual.TotalSeconds, Math.Max(LeastPerFloor, (UsableSeconds - bossSeconds) / 9)));

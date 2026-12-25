@@ -11,10 +11,11 @@ public static class CofferDetour
 
     /// <summary>
     /// A floor that takes long is no hurry while its set has minutes to spare: a room just cleared is the safest place for
-    /// coffers there is. On the deep floors the way out always comes first.
+    /// coffers there is. On the deep floors the way out always comes first. <paramref name="late"/>: too long on this
+    /// floor, or past the budget of the floors so far, which is short of the time really left.
     /// </summary>
-    public static bool Hurry(bool deep, bool overdue, System.TimeSpan setToSpare)
-        => deep || (overdue && setToSpare < System.TimeSpan.FromMinutes(2));
+    public static bool Hurry(bool deep, bool late, System.TimeSpan setToSpare)
+        => deep || (late && setToSpare < System.TimeSpan.FromMinutes(5));
 
     /// <summary>
     /// The walk through the coffer against the straight one. With the way out not in sight yet: there and back.
