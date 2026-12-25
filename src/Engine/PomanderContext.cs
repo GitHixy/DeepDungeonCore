@@ -59,6 +59,12 @@ public sealed class PomanderContext
     /// <summary>A trap took our weaponskills or spells away.</summary>
     public bool Pacified;
     public bool Amnesia;
+    /// <summary>
+    /// Whether Amnesia is worth a Serenity now: in a fight too, where the defensives are missed. On the way to an open
+    /// exit the last one is kept, unless a fight there turns hard.
+    /// </summary>
+    public bool CureAmnesia => Amnesia
+        && (!Palace.PassageActive || Palace.Count(Pomander.Serenity) >= 2 || (InCombat && (Aggro >= 2 || HpRatio < 0.6f)));
     /// <summary>One of the floor enchantments Serenity is worth spending on.</summary>
     public bool BadEnchantment;
     public bool Gloom;
