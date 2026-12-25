@@ -41,6 +41,8 @@ public sealed class PomanderContext
     public bool HoardAhead;
     /// <summary>Monsters alive within a transformation's reach (40 y), those on us included.</summary>
     public int MonstersNear;
+    /// <summary>The way out is open, with this many monsters asleep by it or across our way there: 0 when it can be walked.</summary>
+    public int GuardsAhead;
     /// <summary>The set clock runs late: behind schedule, or past 100 more than 4.2 minutes a floor so far.</summary>
     public bool SetLate;
     /// <summary>25 minutes or less left in the set with floors still to go, or behind schedule: Rage for the kills.</summary>

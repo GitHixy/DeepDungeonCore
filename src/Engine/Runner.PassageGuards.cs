@@ -69,21 +69,23 @@ public sealed partial class Runner
             Note($"Floor {floor}: VBM stands still with the {Dungeon.Current.PassageName} open, walking to where it should be.");
     }
 
+    /// <summary>Two or more asleep by the open passage, or else those in a group across our way there.</summary>
+    private (List<IBattleNpc> Guards, string Where) GuardsOfTheWayOut(IPlayerCharacter player)
+    {
+        var passage = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false);
+        var close = passage != null && GameActions.FlatDistance(passage.Position, player.Position) <= GuardsFrom;
+        var guards = close ? SleepersAround(passage!.Position, AggroReach) : [];
+        return guards.Count >= 2 ? (guards, $"asleep by the {Dungeon.Current.PassageName}")
+            : (GuardsOnTheWay(player), $"asleep on the way to the {Dungeon.Current.PassageName}");
+    }
+
     /// <summary>Out of combat: true while pulling one of them.</summary>
     private bool PassageGuards(DateTime now, IPlayerCharacter player)
     {
         pullingGuard = false;
         if (!Snap.PassageActive || TankPacks || InKillForm || (behindSchedule && SetTime >= LastStretch) || GameActions.Transformed) return false;
         if (!Vbm.HasFocusPreset || !(CanPullFromRange(player) || GameActions.HasRangedPull)) return false;
-        var passage = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false);
-        var close = passage != null && GameActions.FlatDistance(passage.Position, player.Position) <= GuardsFrom;
-        var guards = close ? SleepersAround(passage!.Position, AggroReach) : [];
-        var where = $"asleep by the {Dungeon.Current.PassageName}";
-        if (guards.Count < 2)
-        {
-            guards = GuardsOnTheWay(player);
-            where = $"asleep on the way to the {Dungeon.Current.PassageName}";
-        }
+        var (guards, where) = GuardsOfTheWayOut(player);
         if (guards.Count == 0 || guards.Any(NeverWake)) return false;
         var next = guards.Where(n => MayLure(n, player.Position))
             .OrderBy(n => n.GameObjectId == lureTarget ? 0f : GameActions.FlatDistance(n.Position, player.Position))

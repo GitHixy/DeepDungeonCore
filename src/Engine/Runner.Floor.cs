@@ -1511,6 +1511,7 @@ public sealed unsafe partial class Runner
 
         if (inCombat)
         {
+            foughtAt = now;
             pullingGuard = false;
             // Only a leftover exploring walk. Not our own moves in the fight (a dodge, the pull-away: Runner.Dodge):
             // stopped here every tick, they would start over each time and stutter on the spot.
@@ -1539,6 +1540,7 @@ public sealed unsafe partial class Runner
         }
 
         if (GameActions.Player is { } hunter && !GameActions.IsDead && HuntStone(now, hunter)) return;
+        if (GameActions.Player is { } ghost && !GameActions.IsDead && WalkOutUnseen(now, ghost)) return;
         if (GameActions.Player is { } walker && !GameActions.IsDead && !NeverWakeHandled && KeepClear(now, walker)) return;
         if (HoldForRecovery(now))
         {
@@ -2041,6 +2043,7 @@ public sealed unsafe partial class Runner
             HoardSensed = hoardSensedAt >= floorStart - TimeSpan.FromSeconds(10)
                           && !usedThisFloor.Contains(Pomander.Intuition) && hoardDugAt < floorStart,
             HoardAhead = HoardAhead,
+            GuardsAhead = GuardsAhead(player),
             MonstersNear = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable
                                                                               && GameActions.FlatDistance(n.Position, player.Position) < 40f),
             Transfigured = GameActions.Transformed,
