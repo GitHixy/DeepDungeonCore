@@ -53,7 +53,8 @@ public sealed unsafe partial class Runner
         if (DodgeSpot.AmongQuiet(at, areas.ConvertAll(a => a.Zone), TrapsMatter ? TrapSpots() : [], TrapClearance,
                 s => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s),
                 Sleepers(at), reach) is not { } exit) return false;
-        if (!steppingOut && !StepOutRule.Due((float)(now - stoodSince).TotalSeconds, left, GameActions.FlatDistance(at, exit) / RunSpeed)) return false;
+        if (!steppingOut && !StepOutRule.Due((float)(now - stoodSince).TotalSeconds, left, GameActions.FlatDistance(at, exit) / RunSpeed,
+                areas.Count(a => !a.Zone.Safe(at)))) return false;
 
         if (!steppingOut)
             Note($"Floor {floor}: standing in {ActionName(on.CastActionId)} from the {on.En()} with {left:F1} s left, stepping out ({GameActions.FlatDistance(at, exit):F0} y).");

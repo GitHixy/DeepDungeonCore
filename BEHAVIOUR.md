@@ -27,7 +27,7 @@ this file changes.
 
 - Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
 - A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from.
-- Where two at once are too much, pairs are split as well: deep floors for damage dealers, all of Eureka Orthos, and any floor without items.
+- Where two at once are too much, pairs are split as well: deep floors for damage dealers, all of Eureka Orthos, and any floor without items or without natural HP regen.
 - Too close to pull only one: a few steps back first.
 - Nothing in sight for 8 seconds: a walk to where monsters usually stand, from the maps players share. After that, to rooms not seen yet.
 - Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away.
@@ -53,7 +53,7 @@ this file changes.
 ## 6. Dodging
 
 - Moves VBM doesn't know are dodged from the bestiary: get behind, get out, get in, or hide behind a wall.
-- VBM standing in an area about to land: we walk out ourselves, except on a tank.
+- VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side.
@@ -97,6 +97,7 @@ this file changes.
 - It goes on for about another quarter of the HP bar. Melee get going at 80% above the deep floors.
 - Healers, Paladin, Dancer and Red Mage heal themselves. Healers also cleanse.
 - Poison, Silence and other short debuffs are waited out, or cured with Echo Drops when it's Silence.
+- Where HP doesn't come back by itself, a regen potion that's only bought is drunk under 60% HP when no instant one is about to be ready.
 - With items blocked, fights start from 85% HP or more. Tanks and healers only from floor 51.
 - From floor 61 in Heaven-on-High, tanks wait for a big defensive that is 15 seconds away or less.
 - After a Raising: up to 90% first. Never more than 75 seconds in a row, and not again on a floor where HP doesn't come back.

@@ -566,8 +566,8 @@ public sealed unsafe partial class Runner
             else if (GameActions.HpRatio < InstantPotionRule.RestLine(InstantPotions.Count, false) && !GameActions.ItemsBlocked
                      && InstantPotionRule.WaitAtRest(InstantPotions.Count, GameActions.ItemRecastLeft(InstantPotions.Next.Id)))
                 why = $"the next {InstantPotions.Next.Name}";
-            // Auto-heal Penalty: waiting gets nothing back. A potion, or carry on (scarce potions: only when low).
-            else if ((!ScarcePotions || GameActions.HpRatio < 0.5f)
+            // Auto-heal Penalty: waiting gets nothing back. A potion, or carry on (InstantPotionRule.RestOnTheOther).
+            else if (InstantPotionRule.RestOnTheOther(ScarcePotions, GameActions.HpRatio)
                      && (TryPotion(now, "no natural regen on this floor") || now - lastPotion < TimeSpan.FromSeconds(4)))
                 why = "a potion";
         }

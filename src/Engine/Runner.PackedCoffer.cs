@@ -198,7 +198,7 @@ public sealed partial class Runner
     /// up): only with three or more together, or a pair where two at once are too much (<see cref="LureRule"/>).
     /// </summary>
     private bool WorthLuring(List<IBattleNpc> company)
-        => company.Count >= LureRule.Company(GameActions.ItemsBlocked, GameActions.Role == "Tank", behindSchedule, floor, Dungeon.Current.PairsApartFrom);
+        => company.Count >= LureRule.Company(GameActions.ItemsBlocked, GameActions.NoNaturalRegen, GameActions.Role == "Tank", behindSchedule, floor, Dungeon.Current.PairsApartFrom);
 
     /// <summary>
     /// Not given up on. One that a possible trap kept us from is tried again, twice at most, once VBM has walked on: it

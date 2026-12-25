@@ -10,8 +10,10 @@ public static class StepOutRule
     public const float Spare = 1f;
 
     /// <summary>VBM keeps hitting while there's time and leaves late on purpose: ours only once the walk is due.</summary>
+    /// <remarks>In two areas at once VBM can shuffle about between them: moving isn't leaving there.</remarks>
     /// <param name="stood">How long we've stood still in it.</param>
     /// <param name="left">Until it lands.</param>
     /// <param name="walk">What the walk out takes.</param>
-    public static bool Due(float stood, float left, float walk) => stood >= Still && left <= walk + Spare;
+    /// <param name="areas">How many we're standing in.</param>
+    public static bool Due(float stood, float left, float walk, int areas) => (stood >= Still || areas >= 2) && left <= walk + Spare;
 }

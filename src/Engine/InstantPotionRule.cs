@@ -6,6 +6,13 @@ public static class InstantPotionRule
     /// <summary>At rest one ready within this many seconds is waited for, and the dungeon's own potion kept.</summary>
     public const float WorthWaiting = 15f;
 
+    /// <summary>
+    /// Where HP doesn't come back by itself and no instant one is about to be ready, whether a rest is worth the dungeon's own
+    /// potion. Always when it drops from coffers; a bought one under 60% HP: past floor 50, fights begun under that went on to
+    /// under 30% three times as often as those begun at 60 to 70%.
+    /// </summary>
+    public static bool RestOnTheOther(bool scarce, float hp) => !scarce || hp < 0.6f;
+
     /// <summary>Resting where HP doesn't come back by itself: the instant one comes first, when there's one about to be ready.</summary>
     public static bool WaitAtRest(int bag, float readyIn) => bag > 0 && readyIn <= WorthWaiting;
 
