@@ -76,7 +76,8 @@ public sealed partial class Runner
             var zones = SleepingZones(player.Position, cairn.Position);
             coffer = Plugin.ObjectTable
                 .Where(o => (o.BaseId == Dungeon.Current.GoldCoffer || o.BaseId == Dungeon.Current.SilverCoffer) && o.IsTargetable
-                            && !SilverUseless(o) && !cairnCoffersTried.Contains(o.GameObjectId) && !packedCoffersLeft.Contains(o.GameObjectId)
+                            && !SilverUseless(o) && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player))
+                            && !cairnCoffersTried.Contains(o.GameObjectId) && !packedCoffersLeft.Contains(o.GameObjectId)
                             && SleepersAround(o.Position, GuardRadius).Count < CofferGuards
                             && GameActions.FlatDistance(o.Position, cairn.Position) <= CofferNearCairn
                             && GameActions.FlatDistance(o.Position, player.Position) <= 35f
@@ -110,6 +111,13 @@ public sealed partial class Runner
         }
 
         if (Navmesh.Busy) Navmesh.Stop();
+        // HP lost on the way: it could blow up.
+        if (coffer.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player))
+        {
+            Plugin.Log.Debug("Floor {Floor}: HP {Hp:P0}, not enough for the silver coffer by the Cairn", floor, GameActions.HpRatio);
+            EndCairnCoffer();
+            return false;
+        }
         if (now - cairnCofferInteract > TimeSpan.FromSeconds(2) && GameActions.Ready && !GameActions.Occupied)
         {
             cairnCofferInteract = now;

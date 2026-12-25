@@ -17,7 +17,7 @@ public static class Family
         new("AutoOrthos", "autoorthos", "Eureka Orthos", "Floors 1-100",
             "Solo to Excalibur on floor 99, with its own protomander rules and Dread Beasts.", true),
         new("AutoHeaven", "autoheaven", "Heaven-on-High", "Floors 1-100",
-            "Magicites and Heaven-on-High's own bosses, on the same engine.", false),
+            "Magicites and Heaven-on-High's own bosses, on the same engine.", true),
         new("AutoPilgrim", "autopilgrim", "Pilgrim's Traverse", "Floors 1-100",
             "No public trap map exists yet: it will build its own from what players report.", false),
     ];
