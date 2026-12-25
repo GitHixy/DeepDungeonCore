@@ -506,6 +506,9 @@ public sealed class StatusOverlay
         KeepRows(y0, ImGui.GetTextLineHeight() + 7f + ImGui.GetStyle().ItemSpacing.Y / 2f, 2);
     }
 
+    private static float AuspiceLeft(uint status)
+        => Dungeon.Current.Auspices.Values.Contains(status) ? GameActions.StatusLeft(status) : 0f;
+
     private static void BuffCells(Runner runner)
     {
         var fx = runner.FloorEffectList().Select(e => e.Key).ToHashSet();
@@ -517,6 +520,9 @@ public sealed class StatusOverlay
         var hoardKey = fx.Contains("Hoard") ? "Hoard dug" : fx.Contains("HoardShown") || fx.Contains("HoardHere") ? "Hoard here"
             : fx.Contains("HoardSearch") ? "No hoard" : "Hoard";
         var hoardOn = hoardKey is "Hoard dug" or "Hoard here";
+        var komainu = Timed("Komainu", AuspiceLeft(Ids.KomainuFavor));
+        var inugami = Timed("Inugami", AuspiceLeft(Ids.InugamiFavor));
+        var senri = Timed("Senri", AuspiceLeft(Ids.SenriFavor));
         var cells = new (FontAwesomeIcon Icon, string Label, Vector4 Color, bool On, string? Value, float F, string Tip)[]
         {
             (FontAwesomeIcon.ShieldAlt, "Steel", Theme.Crystal, steel.On, steel.Value, steel.Fraction, $"{Palace.Name(Pomander.Steel)}: less damage taken."),
@@ -526,6 +532,9 @@ public sealed class StatusOverlay
             (form switch { Pomander.Rage => FontAwesomeIcon.Dragon, Pomander.Lust => FontAwesomeIcon.Heart, Pomander.Resolution => FontAwesomeIcon.Crown, Pomander.Dread => FontAwesomeIcon.Robot, _ => FontAwesomeIcon.Magic },
                 form switch { Pomander.Rage => "Rage", Pomander.Lust => "Lust", Pomander.Resolution => "Resol", Pomander.Dread => "Dread", _ => "Form" }, Theme.Bad, formT.On, formT.Value, formT.Fraction,
                 $"A transformation ({string.Join(", ", Dungeon.Current.Transformations.Select(Palace.Name))}): no healing or potions until it ends."),
+            (FontAwesomeIcon.Paw, "Komainu", Theme.Gold, komainu.On, komainu.Value, komainu.Fraction, "Komainu's Favor, from the creature on the floor: more damage dealt."),
+            (FontAwesomeIcon.Paw, "Inugami", Theme.Crystal, inugami.On, inugami.Value, inugami.Fraction, "Inugami's Favor, from the creature on the floor: less damage taken."),
+            (FontAwesomeIcon.Paw, "Senri", Theme.Good, senri.On, senri.Value, senri.Fraction, "Senri's Favor, from the creature on the floor: HP coming back over time."),
             (FontAwesomeIcon.Broom, "No traps", Theme.Good, fx.Contains("Safety"), "floor", 1f, $"{Palace.Name(Pomander.Safety)}: this floor's traps are gone."),
             (FontAwesomeIcon.Eye, "Traps seen", Theme.Good, fx.Contains("Sight"), "floor", 1f, $"{Palace.Name(Pomander.Sight)}: this floor's traps are shown."),
             (FontAwesomeIcon.Coins, "Affluence", Theme.Gold, fx.Contains("Affluence"), "floor", 1f, $"{Palace.Name(Pomander.Affluence)} (last floor): more coffers here."),
