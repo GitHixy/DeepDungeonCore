@@ -40,6 +40,9 @@ public sealed unsafe partial class Runner
     private DateTime stoneStillSince = DateTime.MinValue;
     private string stonesHeld = "";
 
+    /// <summary>Until when what's on us is as good as dead: a magicite's kills land 4 to 5 s after it's used.</summary>
+    private DateTime stoneClearsUntil = DateTime.MinValue;
+
     /// <summary>The stone used on this floor, 0 for none (the overlay).</summary>
     public byte StoneUsed => stoneUsed;
 
@@ -49,6 +52,7 @@ public sealed unsafe partial class Runner
     {
         stoneAsked = null;
         stoneUsed = 0;
+        stoneClearsUntil = DateTime.MinValue;
         stoneTries = 0;
         ReleaseForStone();
     }
@@ -63,6 +67,7 @@ public sealed unsafe partial class Runner
             {
                 stoneAsked = null;
                 stoneUsed = asked.Stone;
+                if (Dungeon.Current.StoneClears(asked.Stone) && !Snap.IsBossFloor) stoneClearsUntil = now + TimeSpan.FromSeconds(6);
                 Plugin.Log.Info("Floor {Floor}: {Stone} took effect after {Ms:F0} ms.", floor, StoneName(asked.Stone), (now - asked.At).TotalMilliseconds);
             }
             else if (now - asked.At > (GameActions.Player?.IsCasting == true ? StoneCastTakes : StoneTakes))

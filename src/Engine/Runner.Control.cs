@@ -105,6 +105,9 @@ public sealed unsafe partial class Runner
             var name = ActionName(n.CastActionId);
             var book = Bestiary.Ability(n.CastActionId);
             var beast = Bestiary.Get(n.NameId, floor);
+            // A gaze is looked away from. One whose caster also has a blast to interrupt (the Heaven-on-High Naga's Baleful
+            // Roar, 51-54, most of our HP) leaves the interrupt and the stun for that.
+            if (book?.Gaze == true && (beast?.Abilities.Any(a => a.KeepsInterrupt) ?? false)) continue;
             var hurts = Math.Max(Brain.ExpectedHit(name), book?.MaxHpShare ?? 0);
             var dangerous = hurts >= 0.2 || KnownDeadly(name) || Config.DeadlyCasts.ContainsKey(n.CastActionId)
                             || (book?.Note.Contains("inflicts", StringComparison.OrdinalIgnoreCase) ?? false)
