@@ -3,6 +3,12 @@ namespace AutoPalace.Engine;
 /// <summary>When to drink the dungeon's instant potion in and between fights, by how many are in the bag.</summary>
 public static class InstantPotionRule
 {
+    /// <summary>At rest one ready within this many seconds is waited for, and the dungeon's own potion kept.</summary>
+    public const float WorthWaiting = 15f;
+
+    /// <summary>Resting where HP doesn't come back by itself: the instant one comes first, when there's one about to be ready.</summary>
+    public static bool WaitAtRest(int bag, float readyIn) => bag > 0 && readyIn <= WorthWaiting;
+
     /// <summary>The last two wait for half HP; any beyond them are there to be used.</summary>
     public const int Reserve = 2;
 

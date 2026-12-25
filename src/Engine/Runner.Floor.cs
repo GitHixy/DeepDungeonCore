@@ -551,12 +551,19 @@ public sealed unsafe partial class Runner
         }
         else if (GameActions.HpRatio < RecoverGoalHp(now))
         {
-            if (GameActions.HpRatio < InstantPotionRule.RestLine(InstantPotions.Count, !GameActions.NoNaturalRegen && !recoveryUseless))
+            // The dungeon's own potion is at work already: at rest there's time for it.
+            var regenAtWork = PotionRegenLeft > PotionRule.TopUpUnder;
+            if (!regenAtWork && GameActions.HpRatio < InstantPotionRule.RestLine(InstantPotions.Count, !GameActions.NoNaturalRegen && !recoveryUseless))
                 DrinkInstant(now, "recovering");
             if (RecoveryRule.DrinkAgainstDamageOverTime(GameActions.HpRatio, damageOverTime) && !PotionRegenOn)
                 TryPotion(now, "still losing HP after the fight");
             if (!GameActions.NoNaturalRegen && !recoveryUseless)
                 why = $"HP {GameActions.HpRatio:P0}";
+            else if (InstantPotions.Count > 0 && regenAtWork)
+                why = "the potion's regen";
+            else if (GameActions.HpRatio < InstantPotionRule.RestLine(InstantPotions.Count, false) && !GameActions.ItemsBlocked
+                     && InstantPotionRule.WaitAtRest(InstantPotions.Count, GameActions.ItemRecastLeft(InstantPotions.Next.Id)))
+                why = $"the next {InstantPotions.Next.Name}";
             // Auto-heal Penalty: waiting gets nothing back. A potion, or carry on (scarce potions: only when low).
             else if ((!ScarcePotions || GameActions.HpRatio < 0.5f)
                      && (TryPotion(now, "no natural regen on this floor") || now - lastPotion < TimeSpan.FromSeconds(4)))
