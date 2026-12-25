@@ -49,11 +49,11 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>How many potions to stop buying at.</summary>
-    private int PotionTarget => Math.Max(Config.PotionTarget, PotionsWanted);
+    private int PotionTarget => Math.Max(PotionsWanted,
+        PotionRule.BuyUpTo(Config.TitleRun.Active ? Config.TitleRun.NextFloor : 1,
+            Dungeon.Current.PotionsDrop, Dungeon.Current.PotionsFreelyFrom, Config.PotionTarget));
 
-    /// <summary>Fewer than this and it's off to buy more: the player's setting, and more before the sets that drink them all.</summary>
-    private int PotionsWanted => PotionRule.WantedBefore(Config.TitleRun.Active ? Config.TitleRun.NextFloor : 1,
-        Dungeon.Current.PotionsDrop, Dungeon.Current.PotionsFreelyFrom, Config.MinSustainingPotions);
+    private int PotionsWanted => PotionRule.BuyUnder(Config.MinSustainingPotions);
 
     /// <summary>
     /// Between sets, on the way to the next one: potions under the line, buying on and something to trade for

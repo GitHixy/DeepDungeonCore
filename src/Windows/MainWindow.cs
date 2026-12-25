@@ -515,7 +515,7 @@ public sealed partial class MainWindow : Window
         var reqPots = Config.RequiredSustainingPotions;
         if (Theme.SliderInt("Don't start a title set below", ref reqPots, 0, 99)) { Config.RequiredSustainingPotions = reqPots; Changed(); }
         Toggle($"Buy {Dungeon.Current.PotionName}s automatically", () => Config.AutoBuyPotions, v => Config.AutoBuyPotions = v,
-            $"Trades {PotionShop.Offer?.CostItemName ?? "the vendor's currency"} for potions at the vendor next to {Dungeon.Current.EntryNpcName} whenever they run low.");
+            $"Trades {PotionShop.Offer?.CostItemName ?? "the vendor's currency"} for potions at the vendor next to {Dungeon.Current.EntryNpcName}, between two sets, whenever fewer than {Engine.PotionRule.BuyUnder(Config.MinSustainingPotions)} are left.");
         // The exchange hands them out a stack at a time (20 for one fragment or potsherd): the target goes in whole stacks.
         var stack = (int)(PotionShop.Offer?.PerPurchase ?? 1);
         var target = Config.PotionTarget;
