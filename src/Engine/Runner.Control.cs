@@ -37,6 +37,10 @@ public sealed unsafe partial class Runner
     /// A cast that an interrupt, ours or VBM's, is about to stop or just stopped: it shows for a moment after, and running
     /// from it is for nothing. One still going a second later is dodged as usual.
     /// </summary>
+    /// <remarks>
+    /// The tanks' interrupt reaches 3 y: running to cover from the first moment leaves it behind. In reach of a blast to
+    /// hide from it gets longer: an animation can hold it back for a second, and what's left is still a walk to cover.
+    /// </remarks>
     private static bool InterruptUnderWay(IBattleNpc n)
     {
         uint interrupt = GameActions.Role switch { "Tank" => Interject, "Ranged" => HeadGraze, _ => 0 };
@@ -44,7 +48,9 @@ public sealed unsafe partial class Runner
         var am = ActionManager.Instance();
         return am->IsRecastTimerActive(ActionType.Action, interrupt)
             ? am->GetRecastTimeElapsed(ActionType.Action, interrupt) < 1f
-            : n.CurrentCastTime < 0.6f;
+            : n.CurrentCastTime < (interrupt == Interject && n.TotalCastTime >= 3.5f && Bestiary.Ability(n.CastActionId) is { HideFrom: true }
+                                   && GameActions.Player is { } me && GameActions.FlatDistance(me.Position, n.Position) <= me.HitboxRadius + n.HitboxRadius + 3f
+                ? 1.5f : 0.6f);
     }
 
     /// <summary>
@@ -55,6 +61,18 @@ public sealed unsafe partial class Runner
     /// <summary>Stunned before: the game lets each further one in a row do less, that says nothing about the monster.</summary>
     private readonly HashSet<ulong> stunnedBefore = [];
     private (ulong Id, uint Cast, uint Stun, DateTime At)? stunTried;
+    private (uint Action, string Cast, DateTime At)? controlAsked;
+
+    /// <summary>The game can take the call and never do it: no cooldown running, so it's asked again at once.</summary>
+    private void CheckControl(DateTime now)
+    {
+        if (controlAsked is not { } asked || now - asked.At < TimeSpan.FromSeconds(0.35)) return;
+        controlAsked = null;
+        if (ActionManager.Instance()->IsRecastTimerActive(ActionType.Action, asked.Action)) return;
+        lastControl = DateTime.MinValue;
+        lastControlledId = 0;
+        Plugin.Log.Info("Floor {Floor}: the game dropped {Action} on {Cast}, asking again.", floor, ActionName(asked.Action), asked.Cast);
+    }
 
     private void CheckStun(DateTime now)
     {
@@ -81,6 +99,7 @@ public sealed unsafe partial class Runner
         if (now - lastControlScan < TimeSpan.FromMilliseconds(150)) return;
         lastControlScan = now;
         CheckStun(now);
+        CheckControl(now);
         if (now - lastControl < TimeSpan.FromSeconds(1)) return;
         // Transformed, the action bar isn't ours.
         if (GameActions.Transformed) return;
@@ -176,6 +195,7 @@ public sealed unsafe partial class Runner
         if (!am->UseAction(ActionType.Action, action, target.GameObjectId)) return false;
         lastControl = now;
         lastControlledId = target.GameObjectId;
+        controlAsked = (action, castName, now);
         Note($"Floor {floor}: {ActionName(action)} on {target.En()} ({what} {castName}).");
         return true;
     }
