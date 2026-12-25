@@ -431,7 +431,10 @@ public sealed class StatusOverlay
         }
     }
 
-    /// <summary>The three slots beside the pomanders: what each holds, and the one used on this floor in the first free one.</summary>
+    /// <summary>
+    /// The three slots beside the pomanders: how many are full, what each holds, and the one used on this floor in the
+    /// first free one.
+    /// </summary>
     private static void Stones(Runner runner)
     {
         var word = Dungeon.Current.StoneWord;
@@ -439,7 +442,10 @@ public sealed class StatusOverlay
         var slots = runner.Snap.Stones;
         var used = runner.StoneUsed;
         var usedAt = used == 0 ? -1 : Array.IndexOf(slots, (byte)0);
-        TileRow([.. Enumerable.Range(0, slots.Length).Select(i => (Action<float>)(w =>
+        var held = slots.Count(s => s != 0);
+        Action<float> count = w => Theme.Tile(FontAwesomeIcon.LayerGroup, $"{held}/{slots.Length}", "held", held > 0 ? Theme.Gold : Theme.TextMuted, w,
+            valueColor: held > 0 ? Theme.GoldBright : Theme.TextMuted, tip: $"{char.ToUpper(word[0]) + word[1..]}: {held} held, {slots.Length} at most.");
+        TileRow([count, .. Enumerable.Range(0, slots.Length).Select(i => (Action<float>)(w =>
         {
             if (slots[i] == 0 && i != usedAt)
             {
@@ -452,7 +458,7 @@ public sealed class StatusOverlay
                 Theme.Tile(FontAwesomeIcon.UserCheck, name, "used here", Theme.Good, w, valueColor: Theme.Good, tip: $"{name}, used on this floor: {what}.");
             else
                 Theme.Tile(FontAwesomeIcon.UserPlus, name, word, Theme.Gold, w, valueColor: Theme.GoldBright, tip: $"{name}: {what}.");
-        }))]);
+        }))], [0.65f, .. slots.Select(_ => 1f)]);
     }
 
     /// <summary>What it's doing and why, then the badges that come and go (who's in control, the target, warnings).</summary>
