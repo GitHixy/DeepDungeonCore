@@ -406,9 +406,9 @@ public sealed class Brain
     /// How many monsters a tank takes at once on this floor: packs are the tank's normal play on every ordinary floor
     /// (one at a time, tanks were 20-40% slower per floor than melee and ranged). Three, because VBM's tank rotations
     /// go AoE from three. What this set did with packs scales it down:
-    /// - a death here, or the lowest HP under 45% on average: 2, read by Runner.TankPullNow as "three only with both big
+    /// - more than 8% of the floors died on, or the lowest HP under 45% on average: 2, read by Runner.TankPullNow as "three only with both big
     ///   defensives ready" (two count as single target for VBM's rotations, a pack only works from three);
-    /// - two deaths here: one at a time.
+    /// - more than 10%, two deaths at least: one at a time.
     /// Pull by pull Runner.TankPullNow scales it further (HP, Rampart and the big mitigation on cooldown).
     /// </summary>
     public int TankPackPull(int floor)
@@ -425,11 +425,7 @@ public sealed class Brain
             deaths += c.DeathRate * CommunityWeight;
             sumMinHp += c.MinHp * CommunityWeight;
         }
-        if (n <= 0) return 3;
-        var avgMinHp = sumMinHp / n;
-        if (deaths >= 1.5) return 0;
-        if (deaths >= 0.5 || (n >= 3 && avgMinHp < 0.45)) return 2;
-        return 3;
+        return PackRule.Pull(n, deaths, n > 0 ? sumMinHp / n : 1);
     }
 
     /// <summary>One measured hit: an enemy cast that took this share of max HP when it landed.</summary>
