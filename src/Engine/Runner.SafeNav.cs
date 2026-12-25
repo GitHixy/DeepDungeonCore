@@ -143,9 +143,7 @@ public sealed unsafe partial class Runner
         if (p != Pomander.Serenity && (GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked)) return false;
         // Mid-cast or animation-locked, the game drops the request without a word: try next tick.
         if (!GameActions.FreeToUseItem()) return false;
-        // The server's lock ends a little after ours: every Witching asked within 0.03 s of the lock ending was dropped,
-        // every one asked later went through.
-        if (GameActions.InCombat && now - lastItemBusy < TimeSpan.FromSeconds(0.15)) return false;
+        if (BusyJustNow(now)) return false;
         // Suspected: the game also drops pomanders used on the move (refused out of combat, right between back-off
         // steps). Out of combat, hold VBM still for a moment first; in a fight wait up to 1.5s for a still moment,
         // then try anyway.
@@ -176,6 +174,12 @@ public sealed unsafe partial class Runner
         pomanderAsked[p] = (GameActions.InCombat, FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance()->IsPlayerMoving);
         return true;
     }
+
+    /// <summary>
+    /// The server's lock ends a little after ours: every Witching asked within 0.03 s of the lock ending was dropped
+    /// without a word, every one asked later went through. The stones go the same way.
+    /// </summary>
+    private bool BusyJustNow(DateTime now) => GameActions.InCombat && now - lastItemBusy < TimeSpan.FromSeconds(0.15);
 
     /// <summary>Each tick: confirms pending pomanders, or forgets them (so they can be tried again) after 8s.</summary>
     private void UpdatePomanderConfirm(DateTime now)

@@ -25,13 +25,17 @@ public readonly record struct StoneMoment(
 /// </summary>
 public sealed unsafe partial class Runner
 {
-    /// <summary>How long one may take from asking to leaving the bag: demiclones have a long cast.</summary>
-    private static readonly TimeSpan StoneTakes = TimeSpan.FromSeconds(8);
+    /// <summary>
+    /// How long one may take from asking to leaving the bag. Past the first, it was dropped and is asked again, unless we're
+    /// casting: that gets the second.
+    /// </summary>
+    private static readonly TimeSpan StoneTakes = TimeSpan.FromSeconds(2), StoneCastTakes = TimeSpan.FromSeconds(8);
+    private const int StoneTriesAllowed = 4;
 
     private (byte Stone, int Held, DateTime At)? stoneAsked;
     /// <summary>The one used on this floor, 0 for none: one a floor is enough.</summary>
     private byte stoneUsed;
-    /// <summary>Refusals on this floor: some enchantments forbid them, which isn't worth asking a third time.</summary>
+    /// <summary>Refusals on this floor: some enchantments forbid them, so there's an end to asking.</summary>
     private int stoneTries;
     private DateTime stoneStillSince = DateTime.MinValue;
     private string stonesHeld = "";
@@ -61,7 +65,7 @@ public sealed unsafe partial class Runner
                 stoneUsed = asked.Stone;
                 Plugin.Log.Info("Floor {Floor}: {Stone} took effect after {Ms:F0} ms.", floor, StoneName(asked.Stone), (now - asked.At).TotalMilliseconds);
             }
-            else if (now - asked.At > StoneTakes)
+            else if (now - asked.At > (GameActions.Player?.IsCasting == true ? StoneCastTakes : StoneTakes))
             {
                 stoneAsked = null;
                 stoneTries++;
@@ -71,7 +75,7 @@ public sealed unsafe partial class Runner
             else return true;
         }
 
-        if (stoneUsed != 0 || stoneTries >= 2 || Plan == null || Run == null || !Config.AutoPomanders || GameActions.IsDead
+        if (stoneUsed != 0 || stoneTries >= StoneTriesAllowed || Plan == null || Run == null || !Config.AutoPomanders || GameActions.IsDead
             || GameActions.Transformed || !GameActions.Ready || GameActions.Occupied
             || DecideStone(MomentForStones(now)) is not { } use)
         {
@@ -90,7 +94,7 @@ public sealed unsafe partial class Runner
             }
             if (FFXIVClientStructs.FFXIV.Client.UI.Agent.AgentMap.Instance()->IsPlayerMoving || now - stoneStillSince < TimeSpan.FromSeconds(1)) return true;
         }
-        if (!GameActions.FreeToUseItem()) return true;
+        if (!GameActions.FreeToUseItem() || BusyJustNow(now)) return true;
 
         var stone = Snap.Stones[use.Slot];
         stoneAsked = (stone, Snap.Stones.Count(s => s == stone), now);
