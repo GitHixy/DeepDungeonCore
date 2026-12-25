@@ -71,7 +71,7 @@ public sealed unsafe partial class Runner
             var shared = Learning.TrapMap.Of(GameActions.Territory);
             var known = trapSpots.Count;
             trapSpots = Learning.TrapMap.Fill(trapSpots, shared, GameActions.Player?.Position.Y ?? 0f);
-            Plugin.Log.Info("Floor {Floor}: {Known} trap spots from Palantir, {Extra} more from the shared recordings", floor, known, trapSpots.Count - known);
+            Plugin.Log.Info("Floor {Floor}: {Known} trap spots from Palantir, {Extra} more from the players' map", floor, known, trapSpots.Count - known);
             tellVbmTraps = trapSpots.Count > known ? DateTime.UtcNow : null;
         }
         return trapSpots;

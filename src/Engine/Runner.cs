@@ -81,6 +81,7 @@ public sealed partial class Runner : IDisposable
         Brain = new Brain(dir);
         CommunityKnowledge.Start(dir);
         Atlas.Start(dir);
+        TrapMap.Start(dir);
         Learning.Bestiary.Load(dir);
         Telemetry = new Telemetry(dir);
         if (!Guid.TryParse(Config.InstallId, out _))
