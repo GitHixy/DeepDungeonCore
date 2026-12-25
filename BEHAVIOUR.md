@@ -9,7 +9,8 @@ this file changes.
 
 - VBM fights, dodges what it knows and walks to monsters. vnavmesh walks routes. Palantir gives the spots where a trap can be.
 - The core decides what happens next. For short moments it stops VBM to walk or act itself, then hands back.
-- Each floor gets a play style, from only opening the exit to three monsters at a time. Practice runs try them out, a title run takes the safest proven one.
+- Each floor gets a play style, from only opening the exit to three monsters at a time. It's the safest one proven so far. A faster one is tried only after a floor that went well, at 80% HP or more.
+- From floor 51 the styles that pull two or three at a time aren't picked. Tank packs have their own rule (section 4).
 - Monsters that hurt us before, or that the bestiary flags, switch the floor to careful play.
 - If something else keeps switching VBM off, it's switched back on and you're told.
 - "Stop after this set" finishes the set first. After a plugin update the run picks up where it was.
