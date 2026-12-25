@@ -23,7 +23,9 @@ public sealed partial class Runner
     /// </summary>
     private const uint PotionRegen = 648;
 
-    private static bool PotionRegenOn => GameActions.HasStatus(PotionRegen) || GameActions.HasStatusNamed("Rehabilitation");
+    private static float PotionRegenLeft => GameActions.PotionRegenLeft(PotionRegen);
+
+    private static bool PotionRegenOn => PotionRegenLeft > 0;
 
     /// <summary>
     /// Potions that only come from the vendor (Eureka Orthos: 20 a fragment, none in coffers): the optional ones,

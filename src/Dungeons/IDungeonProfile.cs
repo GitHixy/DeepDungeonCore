@@ -175,6 +175,18 @@ public interface IDungeonProfile
     /// </summary>
     int HardAloneFrom => int.MaxValue;
 
+    /// <summary>
+    /// Silver coffers also hold the stones that clear a floor (magicite, demiclones, incense), so with the aetherpool
+    /// full they're still worth opening. The Palace's hold nothing else.
+    /// </summary>
+    bool SilverHoldsStones => false;
+
+    /// <summary>
+    /// Creatures that wander a floor and give whoever comes near a buff for five minutes, once: their BNpcName and the
+    /// status they give.
+    /// </summary>
+    System.Collections.Generic.IReadOnlyDictionary<uint, uint> Auspices => System.Collections.Immutable.ImmutableDictionary<uint, uint>.Empty;
+
     /// <summary>The floors where silver coffers off the way are fetched too, for the aetherpool.</summary>
     (int From, int To) SilverHunt => (0, 0);
 

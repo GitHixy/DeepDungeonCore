@@ -49,7 +49,11 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>How many potions to stop buying at.</summary>
-    private int PotionTarget => Math.Max(Config.PotionTarget, Config.MinSustainingPotions);
+    private int PotionTarget => Math.Max(Config.PotionTarget, PotionsWanted);
+
+    /// <summary>Fewer than this and it's off to buy more: the player's setting, and more before the sets that drink them all.</summary>
+    private int PotionsWanted => PotionRule.WantedBefore(Config.TitleRun.Active ? Config.TitleRun.NextFloor : 1,
+        Dungeon.Current.PotionsDrop, Dungeon.Current.PotionsFreelyFrom, Config.MinSustainingPotions);
 
     /// <summary>
     /// Between sets, on the way to the next one: potions under the line, buying on and something to trade for
@@ -59,7 +63,7 @@ public sealed unsafe partial class Runner
     private bool RestockNeeded()
     {
         if (!Config.AutoBuyPotions || PotionShop.Offer is not { } offer) return false;
-        return GameActions.ItemCount(Dungeon.Current.PotionItem) < Config.MinSustainingPotions
+        return GameActions.ItemCount(Dungeon.Current.PotionItem) < PotionsWanted
                && PotionShop.Currency(offer) >= offer.CostPerPotion;
     }
 
@@ -79,7 +83,7 @@ public sealed unsafe partial class Runner
             FinishShopping($"the game data has no {Dungeon.Current.PotionName} exchange; buying skipped");
             return false;
         }
-        if (!shopOpen && potions >= Config.MinSustainingPotions)
+        if (!shopOpen && potions >= PotionsWanted)
         {
             shopDone = true;
             return false;

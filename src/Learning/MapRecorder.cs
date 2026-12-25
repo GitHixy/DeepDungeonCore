@@ -188,7 +188,7 @@ public sealed unsafe class MapRecorder
         {
             if (o is IBattleNpc npc)
             {
-                if (!GameActions.IsEnemy(npc) || npc.IsDead || npc.NameId == 0) continue;
+                if ((!GameActions.IsEnemy(npc) && !GameActions.IsAuspice(npc)) || npc.IsDead || npc.NameId == 0) continue;
                 var fought = npc.TargetObjectId == player.GameObjectId && (npc.StatusFlags & StatusFlags.InCombat) != 0;
                 var dx = npc.Position.X - player.Position.X;
                 var dz = npc.Position.Z - player.Position.Z;

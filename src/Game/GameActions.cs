@@ -116,12 +116,28 @@ public static unsafe class GameActions
     }
 
     /// <summary>A hostile battle NPC (sub-kind 5).</summary>
-    public static bool IsEnemy(IBattleNpc npc) => (byte)npc.BattleNpcKind == 5;
+    public static bool IsEnemy(IBattleNpc npc) => (byte)npc.BattleNpcKind == 5 && !IsAuspice(npc);
+
+    /// <summary>One of the creatures that give a buff: the same kind as a monster to the game, but nothing to fight.</summary>
+    public static bool IsAuspice(IBattleNpc npc) => Dungeons.Dungeon.Current.Auspices.ContainsKey(npc.NameId);
 
     /// <summary>
     /// Not mid-cast and not in an action's animation lock: a pomander used now isn't silently dropped.
     /// </summary>
     /// <summary>True when the player has a status whose English name contains one of <paramref name="words"/>.</summary>
+    /// <summary>
+    /// Seconds left on the regen of the dungeon's own potion (30 s). A Lamia Queen of Eureka Orthos gives one of the
+    /// same name for half an hour, which potions add to.
+    /// </summary>
+    public static float PotionRegenLeft(uint id)
+    {
+        if (Player is not { } p) return 0;
+        var english = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>(Dalamud.Game.ClientLanguage.English);
+        return p.StatusList.Where(s => s.StatusId != 0 && s.RemainingTime is > 0 and <= 31
+                && (s.StatusId == id || string.Equals(english.GetRowOrDefault(s.StatusId)?.Name.ExtractText(), "Rehabilitation", StringComparison.OrdinalIgnoreCase)))
+            .Select(s => s.RemainingTime).DefaultIfEmpty(0).Max();
+    }
+
     /// <summary>
     /// Seconds left on a buff, found by id or by its exact English name (0 when not on us). Exact, not "contains":
     /// a Viper's Honed Steel isn't the Pomander of Steel.

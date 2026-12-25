@@ -661,6 +661,8 @@ public sealed unsafe partial class Runner
         // 20-40% each: from 50% there.
         var below = floor >= Dungeon.Current.DeepFloor ? 0.5f : Snap.IsBossFloor ? 0.45f : 0.3f;
         if (!GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= below) return;
+        // The potion is a regen and nothing else: over one still running it heals no more than that one would have.
+        if (PotionRegenLeft > PotionRule.TopUpUnder) return;
         // A Hyper-Potion just went in: give it a moment before spending a scarce regen on top of it.
         if (ScarcePotions && now - lastInstantPotion < TimeSpan.FromSeconds(3)) return;
         TryPotion(now, Snap.IsBossFloor ? "boss fight" : "last ditch, in a fight");
@@ -1209,7 +1211,7 @@ public sealed unsafe partial class Runner
     /// <summary>What only exploring pauses VBM for: none of it may outlive its floor, nor run on a boss floor.</summary>
     private static readonly string[] ExploringHalts = ["back-off", "coffer", "combat-walk", "dropped coffer", "landmine", "lure", "next monster", "ranged pull", "atlas", ClearHalt];
 
-    private static readonly string[] BetweenFights = ["back-off", "coffer", "dropped coffer", "lure", "atlas", ClearHalt];
+    private static readonly string[] BetweenFights = ["back-off", "coffer", "dropped coffer", AuspiceHalt, "lure", "atlas", ClearHalt];
 
     private void ReleaseExploringHalts(string why) => ReleaseHalts(ExploringHalts, why);
 
@@ -1539,6 +1541,12 @@ public sealed unsafe partial class Runner
         KeepPassageSafe(now);
         TrySprint(now);
         if (UpdateHoard(now))
+        {
+            EndSeek();
+            EndDrop(retry: true);
+            return;
+        }
+        if (VisitAuspice(now))
         {
             EndSeek();
             EndDrop(retry: true);

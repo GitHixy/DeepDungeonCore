@@ -356,7 +356,8 @@ public sealed partial class Runner
     }
 
     private bool SilverUseless(IGameObject o)
-        => o.BaseId == Dungeon.Current.SilverCoffer && Snap.WeaponLevel >= 99 && Snap.ArmorLevel >= 99;
+        => o.BaseId == Dungeon.Current.SilverCoffer
+           && SilverRule.Useless(Snap.WeaponLevel, Snap.ArmorLevel, Dungeon.Current.SilverHoldsStones, Snap.Stones.Count(s => s == 0));
 
     /// <summary>A silver coffer near, and not enough HP left to walk away well from it blowing up.</summary>
     private bool SilverTooRisky(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)

@@ -12,6 +12,10 @@ public static class SilverRule
     /// <summary>One this close is worth resting for, when HP is all that's missing.</summary>
     public const float RestFor = 25f;
 
+    /// <summary>Nothing left to gain: the aetherpool full, and no stones in there or no room for one.</summary>
+    public static bool Useless(int arm, int armor, bool holdsStones, int freeStoneSlots)
+        => arm >= 99 && armor >= 99 && (!holdsStones || freeStoneSlots == 0);
+
     /// <summary>The HP share under which none is opened, by us or by VBM.</summary>
     public static float OpenFrom(bool hunting) => hunting ? 0.95f : 0.85f;
 
