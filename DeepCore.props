@@ -11,5 +11,7 @@
     <Compile Include="$(MSBuildThisFileDirectory)src\**\*.cs" Link="core\%(RecursiveDir)%(Filename)%(Extension)" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)data\closed-corridors.json" LogicalName="closed-corridors.json" />
     <EmbeddedResource Include="$(MSBuildThisFileDirectory)data\trap-spots.json" LogicalName="trap-spots.json" />
+    <!-- EchoAI's trained model isn't open source: it's built in when its folder sits next to this one. -->
+    <EmbeddedResource Include="$(MSBuildThisFileDirectory)..\EchoAI\echo-ai.json" LogicalName="echo-ai.json" Condition="Exists('$(MSBuildThisFileDirectory)..\EchoAI\echo-ai.json')" />
   </ItemGroup>
 </Project>

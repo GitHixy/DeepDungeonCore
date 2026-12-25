@@ -145,6 +145,7 @@ public sealed unsafe partial class Runner
         LeaveUselessForm(now);
         MeasureHits(now);
         fightRecorder.Tick(now);
+        Echo.Tick(now, floor);
         SneakPastSoundAggro(now);
         if (GameActions.InCombat && !Snap.IsBossFloor) BraceForLearnedHits(now);
         InstantPotion(now);
@@ -328,10 +329,11 @@ public sealed unsafe partial class Runner
             PackPull = TankPackPull,
             EmergencyHp = Math.Round(Brain.Tuning(Snap.Bracket).EmergencyHp, 3),
         };
-        mapRecorder.Begin();
+        mapRecorder.Begin(Snap);
         ForgetBlasts();
         if (SharesFights) fightRecorder.Begin(now);
         else fightRecorder.Drop();
+        Echo.Begin();
         EndSeek();
         // ApplyPlan above ran before the record existed: mark packed floors here, or they aren't counted and the
         // next set never opens to packs.

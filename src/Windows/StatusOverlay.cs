@@ -15,7 +15,7 @@ namespace AutoPalace.Windows;
 /// <summary>
 /// A compact card shown while a run is going: the fixed badges, the set clock, the Cairn, the stats, the pomanders,
 /// NOW and the badges that come and go, BUFFS, DANGER, LEARNING (how this way of playing has gone here, what the brain
-/// changed lately) and the footer (plan, buttons). Every line is clipped
+/// changed lately), ECHOAI and the footer (plan, buttons). Every line is clipped
 /// to the card's width, so nothing spills.
 /// </summary>
 public sealed class StatusOverlay
@@ -136,6 +136,7 @@ public sealed class StatusOverlay
                 Now(runner);
                 Buffs(runner);
                 Dangers(runner);
+                Echo(runner);
             }
             else Line(runner.Step, Theme.Text);
             Learning(runner);
@@ -566,6 +567,27 @@ public sealed class StatusOverlay
             Theme.DangerBar(t.Skill, t.Monster, t.Left, Math.Max(t.Total, t.Left), t.Witched, W);
             ImGui.Dummy(new Vector2(0, 0));
         }
+    }
+
+    /// <summary>EchoAI: the risk it sees, what raises it, and how its warnings have turned out. Not there in a build without the model.</summary>
+    private static void Echo(Runner runner)
+    {
+        if (EchoModel.Current is not { } model) return;
+        Section("ECHOAI");
+        var echo = runner.Echo;
+        var risk = echo.Risk ?? 0;
+        var warns = risk >= model.Threshold;
+        var color = echo.Risk == null ? Theme.TextMuted : warns ? Theme.Bad : risk >= model.Threshold / 2 ? Theme.Warn : Theme.Good;
+        // The warning sits at the middle of the bar: the risks it tells apart are small numbers.
+        Theme.Gauge(FontAwesomeIcon.Brain, "Danger in the next 10 s", echo.Risk == null ? "no fight" : $"{risk:P0}",
+            (float)(risk / (2 * model.Threshold)), W, color, pulse: warns);
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip("How likely HP is to fall under 30% in the next ten seconds, learned from the fights players share. "
+                          + $"It runs on this PC and warns from {model.Threshold:P0}, the middle of the bar. For now it only watches: {Dungeon.Current.PluginName} doesn't act on it.");
+        Line(echo.Risk == null ? "Watching. It speaks up in fights." : echo.Reasons.Count > 0 ? $"Because of: {string.Join(", ", echo.Reasons.Take(3))}" : "Nothing out of the ordinary.",
+            warns ? Theme.Text : Theme.TextMuted);
+        var score = echo.Score;
+        Pair("Warnings since the plugin loaded", $"{score.Warnings} · {score.Right} right · {score.Missed} missed", Theme.TextMuted);
     }
 
     /// <summary>

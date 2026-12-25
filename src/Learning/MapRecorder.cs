@@ -43,6 +43,9 @@ public sealed class FloorMap
     public List<float[]> J { get; set; } = [];
     /// <summary>The 25 rooms' flags 2 s into the floor: what the director knows before we've walked anywhere.</summary>
     public List<int>? G { get; set; }
+    /// <summary>What we held when the floor began: how many of each pomander (its id is the index), and the stones' ids.</summary>
+    public List<int>? K { get; set; }
+    public List<int>? Q { get; set; }
 }
 
 public sealed unsafe class MapRecorder
@@ -65,9 +68,9 @@ public sealed unsafe class MapRecorder
     /// <summary>A line for the log for each monster that joined a fight on its own since the last call.</summary>
     public string? TakeJoinNote() => joinNotes.Count > 0 ? joinNotes.Dequeue() : null;
 
-    public void Begin()
+    public void Begin(PalaceSnapshot snap)
     {
-        map = new FloorMap { T = GameActions.Territory };
+        map = new FloorMap { T = GameActions.Territory, K = [.. snap.Pomanders], Q = [.. snap.Stones.Select(s => (int)s)] };
         start = DateTime.UtcNow;
         lastRoom = -1;
         Array.Clear(flags);

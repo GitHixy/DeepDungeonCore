@@ -11,5 +11,8 @@ It's shared source, not a library: a plugin imports `DeepCore.props` and the fil
 Plugins take it as a git submodule in `core/`; on a machine with this repo next to the plugin's, the plugin builds
 against the sibling folder instead, so one edit reaches every plugin.
 
+EchoAI, the model that watches fights for danger, runs on the player's PC. `src/Learning/EchoAI.cs` and its neighbours only
+read it; the trained model and its training aren't in this repository and aren't open source. A build without it just has no EchoAI.
+
 `data/closed-corridors.json` (where a room's closed sides are walled off) comes from
 [ffxiv_bossmod](https://github.com/awgil/ffxiv_bossmod), BSD 3-Clause: see `data/LICENSE-ffxiv_bossmod.txt`.

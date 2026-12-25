@@ -65,6 +65,7 @@ public sealed partial class Runner : IDisposable
     private readonly RunPresence presence;
     public FightSender Fights { get; }
     private readonly FightRecorder fightRecorder;
+    public EchoAI Echo { get; }
 
     /// <summary>Recordings are part of the anonymous stats: with those off there are none.</summary>
     private bool SharesFights => Config.ShareAnonymousStats && Config.ShareFights;
@@ -80,6 +81,7 @@ public sealed partial class Runner : IDisposable
         var dir = Plugin.PluginInterface.ConfigDirectory.FullName;
         Brain = new Brain(dir);
         fightRecorder = new FightRecorder(Struck);
+        Echo = new EchoAI(Note);
         CommunityKnowledge.Start(dir);
         Atlas.Start(dir);
         TrapMap.Start(dir);
