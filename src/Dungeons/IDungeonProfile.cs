@@ -178,6 +178,9 @@ public interface IDungeonProfile
     /// <summary>The floors where silver coffers off the way are fetched too, for the aetherpool.</summary>
     (int From, int To) SilverHunt => (0, 0);
 
+    /// <summary>Areas around a monster with no cast to see, known by their time.</summary>
+    System.Collections.Generic.IReadOnlyList<Engine.TimedBlast> TimedBlasts => [];
+
     /// <summary>The vendor's menu line for the potion exchange when the shop has no name in the game data.</summary>
     string PotionMenuEntry { get; }
 

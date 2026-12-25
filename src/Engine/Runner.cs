@@ -64,7 +64,7 @@ public sealed partial class Runner : IDisposable
     public CommunityReporter Community { get; }
     private readonly RunPresence presence;
     public FightSender Fights { get; }
-    private readonly FightRecorder fightRecorder = new();
+    private readonly FightRecorder fightRecorder;
 
     /// <summary>Recordings are part of the anonymous stats: with those off there are none.</summary>
     private bool SharesFights => Config.ShareAnonymousStats && Config.ShareFights;
@@ -79,6 +79,7 @@ public sealed partial class Runner : IDisposable
         this.plugin = plugin;
         var dir = Plugin.PluginInterface.ConfigDirectory.FullName;
         Brain = new Brain(dir);
+        fightRecorder = new FightRecorder(Struck);
         CommunityKnowledge.Start(dir);
         Atlas.Start(dir);
         TrapMap.Start(dir);

@@ -329,6 +329,7 @@ public sealed unsafe partial class Runner
             EmergencyHp = Math.Round(Brain.Tuning(Snap.Bracket).EmergencyHp, 3),
         };
         mapRecorder.Begin();
+        ForgetBlasts();
         if (SharesFights) fightRecorder.Begin(now);
         else fightRecorder.Drop();
         EndSeek();

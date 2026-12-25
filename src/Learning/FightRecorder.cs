@@ -39,7 +39,15 @@ public sealed unsafe class FightRecorder : IDisposable
 
     private readonly ActionResults results;
 
-    public FightRecorder() => results = new ActionResults(HitUs, WeUsed);
+    /// <summary>Told each hit on us, the attacker's entity id and the action, whether the floor is recorded or not.</summary>
+    private readonly Action<uint, uint> struck;
+
+    public FightRecorder(Action<uint, uint> struck)
+    {
+        this.struck = struck;
+        results = new ActionResults(HitUs, WeUsed);
+        results.On(true);
+    }
 
     public void Dispose()
     {
@@ -50,7 +58,10 @@ public sealed unsafe class FightRecorder : IDisposable
     private double Seconds => (DateTime.UtcNow - start).TotalSeconds;
 
     private void HitUs(uint attacker, uint action, uint damage)
-        => recording?.Hit(Seconds, actors.TryGetValue(attacker, out var seen) ? seen.Index : 0, action, damage);
+    {
+        recording?.Hit(Seconds, actors.TryGetValue(attacker, out var seen) ? seen.Index : 0, action, damage);
+        struck(attacker, action);
+    }
 
     private void WeUsed(byte kind, uint action) => recording?.Act(Seconds, kind, action);
 
@@ -60,7 +71,6 @@ public sealed unsafe class FightRecorder : IDisposable
         Drop();
         if (GameActions.Player is not { MaxHp: > 0 } player) return;
         recording = new FightRecording(GameActions.Territory, player.MaxHp);
-        results.On(true);
         start = now;
         lastScan = DateTime.MinValue;
         us = new Seen();
@@ -73,7 +83,6 @@ public sealed unsafe class FightRecorder : IDisposable
     {
         recording?.Dispose();
         recording = null;
-        results.On(false);
     }
 
     public void Tick(DateTime now)

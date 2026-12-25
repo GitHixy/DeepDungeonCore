@@ -14,7 +14,8 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed unsafe partial class Runner
 {
-    private bool runningInForm;
+    /// <summary>On a run from the monsters on us: in a trap's form, or from a blast on its way (Runner.TimedBlast).</summary>
+    private bool running;
     private int trapFormNoted;
     private DateTime nextLeg;
 
@@ -27,32 +28,31 @@ public sealed unsafe partial class Runner
             ? Plugin.ObjectTable.OfType<IBattleNpc>()
                 .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == player.GameObjectId).Select(n => n.Position).ToList()
             : [];
-        if (onUs.Count < 2)
-        {
-            runningInForm = false;
-            return false;
-        }
+        if (onUs.Count < 2 || !RunAway(now, at, onUs)) return false;
+        if (trapFormNoted == floor) return true;
+        trapFormNoted = floor;
+        Note($"Floor {floor}: a trap changed us with {onUs.Count} on us, running until it wears off.");
+        return true;
+    }
 
+    /// <summary>Away from them, one straight walk after another. True while the movement is ours for it.</summary>
+    private bool RunAway(DateTime now, System.Numerics.Vector3 at, List<System.Numerics.Vector3> onUs)
+    {
         // The next leg is picked before the end of this one: no stop in between.
-        var stalled = runningInForm && DodgeStalled(at, now);
-        if (runningInForm && !stalled && Navmesh.Busy && GameActions.FlatDistance(at, dodgeGoal) > 3f) return true;
+        var stalled = running && DodgeStalled(at, now);
+        if (running && !stalled && Navmesh.Busy && GameActions.FlatDistance(at, dodgeGoal) > 3f) return true;
         if (stalled) RememberBump(at, []);
-        else if (now < nextLeg) return runningInForm;
+        else if (now < nextLeg) return running;
         nextLeg = now + TimeSpan.FromSeconds(0.2);
 
         var sleepers = Sleepers(at);
         var areas = AreasBeingCast();
         bool Open(System.Numerics.Vector3 s) => StraightLineClear(at, s) && !DodgeSpot.Wakes(at, s, sleepers) && !IntoBump(at, s)
             && areas.All(a => !DodgeSpot.WalksInto(a.Zone, at, s)) && Walls.Clear(at, s) && Navmesh.OnMesh(s);
-        if (DodgeSpot.RunFrom(at, onUs, Open) is not { } goal) return runningInForm = runningInForm && Navmesh.Busy;
+        if (DodgeSpot.RunFrom(at, onUs, Open) is not { } goal) return running = running && Navmesh.Busy;
 
-        if (trapFormNoted != floor)
-        {
-            trapFormNoted = floor;
-            Note($"Floor {floor}: a trap changed us with {onUs.Count} on us, running until it wears off.");
-        }
         steppingOut = false;
-        runningInForm = true;
+        running = true;
         coverHeld = false;
         Vbm.LetWalk();
         Vbm.Set("AIConfig", "ForbidMovement", "true");

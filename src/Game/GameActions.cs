@@ -61,6 +61,9 @@ public static unsafe class GameActions
         }
     }
 
+    /// <summary>Seconds left of a status on us, 0 without it.</summary>
+    public static float StatusLeft(uint id) => Player?.StatusList.Where(s => s.StatusId == id).Select(s => s.RemainingTime).DefaultIfEmpty(0f).Max() ?? 0f;
+
     public static bool HasStatus(uint id) => Player?.StatusList.Any(s => s.StatusId == id) ?? false;
 
     /// <summary>Turned into something else by a pomander or a votive: other actions, no items, no healing.</summary>

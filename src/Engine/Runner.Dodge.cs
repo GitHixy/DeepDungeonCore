@@ -53,11 +53,13 @@ public sealed unsafe partial class Runner
         }
         if (caster == null || move == null)
         {
-            if (!RunInTrapForm(now, player) && !StepOut(now, player)) EndDodge();
+            if (RunInTrapForm(now, player) || RunFromTimedBlast(now, player)) return;
+            running = false;
+            if (!StepOut(now, player)) EndDodge();
             return;
         }
         steppingOut = false;
-        runningInForm = false;
+        running = false;
         if (YieldToArea(caster, player.Position, now)) return;
 
         var to = player.Position - caster.Position;
