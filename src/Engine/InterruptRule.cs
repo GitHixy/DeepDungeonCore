@@ -9,6 +9,12 @@ public static class InterruptRule
     /// <summary>Asking for the interrupt, once there.</summary>
     private const float ToAsk = 0.4f;
 
+    /// <param name="worthIt">The cast hurts or takes our actions away.</param>
+    /// <param name="keptForThis">The interrupt is kept for casts like this one: with two such monsters, each one's cast
+    /// would otherwise wait for the other's.</param>
+    /// <param name="keptForAnother">Another monster in the fight has a cast it's kept for.</param>
+    public static bool MaySpend(bool worthIt, bool keptForThis, bool keptForAnother) => worthIt || keptForThis || !keptForAnother;
+
     /// <param name="gap">Yalms to its reach, 0 or less once in it.</param>
     /// <param name="left">Seconds until the cast lands.</param>
     public static bool WorthAStep(float gap, float left, float runSpeed)

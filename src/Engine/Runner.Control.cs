@@ -178,7 +178,7 @@ public sealed unsafe partial class Runner
             var lockdown = IsLockdown(name, book);
             var kept = !lockdown && hurts < 0.5 && LockdownInFight(n);
             if (interrupt != 0 && (n.IsCastInterruptible || (book?.Interruptible ?? false)) && !kept
-                && (dangerous || lockdown || !InterruptReserved(n)) && TryControl(interrupt, n, name, "interrupt", now))
+                && InterruptRule.MaySpend(dangerous || lockdown, book?.KeepsInterrupt ?? false, InterruptReserved(n)) && TryControl(interrupt, n, name, "interrupt", now))
                 return;
 
             // A dangerous cast of a monster that can be stunned: a stun ends it. Scream also gets the stun when
