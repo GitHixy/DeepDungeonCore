@@ -87,6 +87,24 @@ public sealed class EchoAI
     /// <summary>What raises it, the strongest first. Empty while it's low.</summary>
     public IReadOnlyList<string> Reasons { get; private set; } = [];
 
+    /// <summary>What it looks at in this fight, in a few words.</summary>
+    public string Sees { get; private set; } = "";
+
+    /// <summary>In a fight now. The risk can still be null: HP is already low, and there's nothing left to foresee.</summary>
+    public bool Fighting => fightSince != null;
+
+    /// <summary>The looks taken in fights on this floor.</summary>
+    public int Looks { get; private set; }
+
+    /// <summary>The risk at each of the last looks, the latest last, null where there was none.</summary>
+    public IReadOnlyList<double?> Trace => trace;
+    private readonly List<double?> trace = [];
+    public const int TraceLooks = 60;
+
+    /// <summary>Seconds since the last look.</summary>
+    public float SinceLook => (Environment.TickCount64 - lookedAt) / 1000f;
+    private long lookedAt;
+
     public EchoScore Score { get; } = new();
 
     /// <summary>A new floor.</summary>
@@ -97,6 +115,9 @@ public sealed class EchoAI
         fightSince = null;
         Risk = null;
         Reasons = [];
+        Sees = "";
+        Looks = 0;
+        trace.Clear();
         maxHp = GameActions.Player?.MaxHp ?? 0;
     }
 
@@ -139,6 +160,10 @@ public sealed class EchoAI
             var enemies = Plugin.ObjectTable.OfType<IBattleNpc>()
                 .Where(n => !n.IsDead && n.MaxHp > 0 && GameActions.IsEnemy(n) && Vector3.Distance(n.Position, player.Position) <= SeenWithin).ToList();
             var onUs = enemies.Where(n => n.TargetObjectId == player.GameObjectId).ToList();
+            Looks++;
+            var casting = enemies.Count(n => n.IsCasting);
+            var lost = HpAgo(8) - hp;
+            Sees = $"{onUs.Count} on us" + (casting > 0 ? $", {casting} casting" : "") + (lost > 0.01 ? $", {lost:P0} HP lost in 8 s" : ", HP steady");
             theirsBefore.Add(onUs.ToDictionary(n => n.GameObjectId, Size));
             if (theirsBefore.Count > 9) theirsBefore.RemoveAt(0);
             if (hp > EchoScore.Low)
@@ -151,6 +176,10 @@ public sealed class EchoAI
                 said = $"{risk:P0} at {hp:P0} HP, {onUs.Count} on us ({(Reasons.Count > 0 ? string.Join(", ", Reasons) : "nothing stands out")})";
             }
         }
+
+        trace.Add(Risk);
+        if (trace.Count > TraceLooks) trace.RemoveAt(0);
+        lookedAt = Environment.TickCount64;
 
         var turned = Score.Look(now, hp, fighting, Risk >= model.Threshold);
         if (turned != EchoScore.Event.None) Keep(model);

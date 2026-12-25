@@ -21,6 +21,8 @@ public sealed partial class Runner
     private const float AuspiceNear = 3f;
 
     private readonly HashSet<ulong> auspicesDone = [];
+    /// <summary>The reasons already told for not going to one.</summary>
+    private readonly HashSet<(ulong, string)> auspicesHeld = [];
     private int auspiceFloor;
     private ulong auspiceGoing;
     private DateTime auspiceSince = DateTime.MinValue;
@@ -34,6 +36,7 @@ public sealed partial class Runner
         {
             auspiceFloor = floor;
             auspicesDone.Clear();
+            auspicesHeld.Clear();
             EndAuspice();
         }
         var player = GameActions.Player;
@@ -44,12 +47,19 @@ public sealed partial class Runner
             return false;
         }
 
-        var one = Plugin.ObjectTable.OfType<IBattleNpc>()
-            .Where(n => GameActions.IsAuspice(n) && !n.IsDead && !auspicesDone.Contains(n.GameObjectId)
-                        && (n.GameObjectId == auspiceGoing
-                            || (Vector3.Distance(n.Position, player.Position) < AuspiceReach
-                                && SleepersAround(n.Position, GuardRadius).Count == 0
-                                && !SleeperOnTheWay(player.Position, n.Position))))
+        string? Against(IBattleNpc n) => Vector3.Distance(n.Position, player.Position) >= AuspiceReach ? "it's too far"
+            : SleepersAround(n.Position, GuardRadius).Count > 0 ? "it's next to a sleeping monster"
+            : SleeperOnTheWay(player.Position, n.Position) ? "a monster sleeps on the way"
+            : null;
+        var seen = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsAuspice(n) && !n.IsDead && !auspicesDone.Contains(n.GameObjectId)).ToList();
+        foreach (var n in seen)
+        {
+            if (n.GameObjectId != auspiceGoing && Against(n) is { } against && auspicesHeld.Add((n.GameObjectId, against)))
+                Note($"Floor {floor}: {n.En()} is {Vector3.Distance(n.Position, player.Position):F0} y away, not going for its buff yet: {against}.");
+        }
+        var one = seen
+            .Where(n => n.GameObjectId == auspiceGoing || Against(n) == null)
             .OrderBy(n => n.GameObjectId == auspiceGoing ? 0f : Vector3.Distance(n.Position, player.Position))
             .FirstOrDefault();
         if (one == null)
