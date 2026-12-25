@@ -569,8 +569,9 @@ public sealed unsafe partial class Runner
 
         // HP not coming back after 15s (a hidden penalty), or going down after 6s (a drain): waiting is pointless
         // on this floor.
-        // Poison runs out: whether HP comes back is judged from its end.
-        if (damageOverTime)
+        // Poison runs out: whether HP comes back is judged from its end. The same after waiting for anything else: the
+        // otter trap halves max HP, and its end reads as half of our HP gone.
+        if (damageOverTime || why == null || !why.StartsWith("HP "))
         {
             recoveryJudgedFrom = now;
             recoveryStartHp = GameActions.HpRatio;
