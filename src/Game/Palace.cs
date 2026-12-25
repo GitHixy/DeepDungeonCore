@@ -107,7 +107,7 @@ public static unsafe class Palace
         }
 
         s.DungeonId = dd->DeepDungeonId;
-        s.InPalace = s.DungeonId == Dungeon.Current.DeepDungeonId;
+        s.InPalace = s.DungeonId == Dungeon.Current.DeepDungeonId && Array.IndexOf(Dungeon.Current.Trials, GameActions.Territory) < 0;
         s.Floor = dd->Floor;
         s.PassageProgress = dd->PassageProgress;
         s.ReturnProgress = dd->ReturnProgress;

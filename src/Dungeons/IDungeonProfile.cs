@@ -194,6 +194,12 @@ public interface IDungeonProfile
     /// </summary>
     System.Collections.Generic.IReadOnlyDictionary<uint, uint> Auspices => System.Collections.Immutable.ImmutableDictionary<uint, uint>.Empty;
 
+    /// <summary>Duties that only look like the dungeon: a copy of its last boss, with nothing to win. We leave them at once.</summary>
+    uint[] Trials => [];
+
+    /// <summary>The entry menu's line that deletes a save: the second one. Null where it isn't there: found by its text.</summary>
+    int? DeleteSaveLine => 1;
+
     /// <summary>What a votive candelabra lit on the floor before does to this one, by the game's effect id.</summary>
     System.Collections.Generic.IReadOnlyDictionary<int, VotiveEffect> VotiveEffects => System.Collections.Immutable.ImmutableDictionary<int, VotiveEffect>.Empty;
 

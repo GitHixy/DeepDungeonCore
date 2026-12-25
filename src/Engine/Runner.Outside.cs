@@ -209,7 +209,14 @@ public sealed unsafe partial class Runner
                 var isFloorChoice = Addons.FindOption(options, o => o.Contains(shortcut)
                     || o.Contains(Dungeon.Current.ShortcutWords, StringComparison.OrdinalIgnoreCase)) >= 0;
                 var pick = 0;
-                if (isFloorChoice)
+                // The trial of the last boss, not the dungeon: the last line goes back.
+                if (Dungeon.Current.Trials.Length > 0 && options.Any(o => o.Contains("Final Verse", StringComparison.OrdinalIgnoreCase)))
+                {
+                    pick = Addons.MenuEntries(select, false).Count - 1;
+                    resetDone = true;
+                    saveMode = SaveMenuMode.None;
+                }
+                else if (isFloorChoice)
                 {
                     sawFloorChoice = true;
                     Config.Floor51Unlocked = true;
@@ -260,10 +267,11 @@ public sealed unsafe partial class Runner
         {
             SetStep(Phase.Captain, "Captain's menu");
             if (!ActionReady(1.2)) return;
-            if (Run!.ResetFirst && !resetDone)
+            var delete = Run!.ResetFirst && !resetDone ? DeleteSaveLine(menu) : -1;
+            if (delete >= 0)
             {
                 saveMode = SaveMenuMode.Reset;
-                Addons.Callback(menu, false, 1);
+                Addons.Callback(menu, false, delete);
             }
             else
             {
@@ -274,6 +282,17 @@ public sealed unsafe partial class Runner
         }
 
         WalkToCaptain(now);
+    }
+
+    /// <summary>The entry menu's line that deletes a save, -1 when it can't be told: then the save is entered as it is.</summary>
+    private unsafe int DeleteSaveLine(FFXIVClientStructs.FFXIV.Component.GUI.AtkUnitBase* menu)
+    {
+        if (Dungeon.Current.DeleteSaveLine is { } known) return known;
+        var lines = Addons.Buttons(menu);
+        var at = Addons.FindOption(lines, l => l.Contains("reset", StringComparison.OrdinalIgnoreCase) || l.Contains("delete", StringComparison.OrdinalIgnoreCase));
+        Note($"Entry menu [{string.Join(" | ", lines)}] ({string.Join(" | ", Addons.Strings(menu))}): {(at < 0 ? "no line that deletes a save, going in as it is" : $"line {at + 1} deletes a save")}");
+        if (at < 0) resetDone = true;
+        return at;
     }
 
     private void WalkToCaptain(DateTime now)
