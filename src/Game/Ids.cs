@@ -30,6 +30,10 @@ public enum Pomander : uint
     Haste = 20,
     Purification = 21,
     Devotion = 22,
+    // Heaven-on-High's own pomanders.
+    Frailty = 23,
+    Concealment = 24,
+    Petrification = 25,
 }
 
 /// <summary>Deep dungeon statuses and log messages AutoPalace relies on.</summary>

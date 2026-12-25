@@ -30,10 +30,10 @@ public sealed partial class Runner
     /// opening a fight and keeping a regen up, wait until the fight has really hurt. The last ditch and the brace
     /// before a known big hit don't change.
     /// </summary>
-    private static bool ScarcePotions => !Dungeon.Current.PotionsDrop;
+    private bool ScarcePotions => !Dungeon.Current.PotionsDrop && floor < Dungeon.Current.PotionsFreelyFrom;
 
     /// <summary>The HP line under which an optional potion goes in: the Palace's, or the scarce one.</summary>
-    private static float PotionLine(float palace, float scarce) => ScarcePotions ? scarce : palace;
+    private float PotionLine(float palace, float scarce) => ScarcePotions ? scarce : palace;
     private readonly HashSet<ulong> openedWithPotion = [];
     private DateTime lastOpeningCheck = DateTime.MinValue;
 

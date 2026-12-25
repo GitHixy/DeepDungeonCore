@@ -144,6 +144,12 @@ public interface IDungeonProfile
     /// <summary>Potions turn up in the dungeon's coffers (the Palace's); false: only bought (Eureka Orthos's).</summary>
     bool PotionsDrop => true;
 
+    /// <summary>
+    /// Where potions are only bought: from this floor they're drunk as freely as the Palace's, because the monsters'
+    /// plain attacks outpace everything else (Heaven-on-High from 71).
+    /// </summary>
+    int PotionsFreelyFrom => int.MaxValue;
+
     /// <summary>The vendor's menu line for the potion exchange when the shop has no name in the game data.</summary>
     string PotionMenuEntry { get; }
 

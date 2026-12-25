@@ -25,13 +25,16 @@ public sealed class PalaceSnapshot
     public bool LayoutIsBossArena;
 
     /// <summary>One more than the highest <see cref="Pomander"/> id.</summary>
-    public const int ItemKinds = (int)Pomander.Devotion + 1;
+    public const int ItemKinds = (int)Pomander.Petrification + 1;
 
     /// <summary>Count held of each pomander, by <see cref="Pomander"/> id.</summary>
     public readonly int[] Pomanders = new int[ItemKinds];
 
     /// <summary>Slot in the director's item list of each pomander, or -1.</summary>
     public readonly int[] PomanderSlots = new int[ItemKinds];
+
+    /// <summary>The stones held (Heaven-on-High's magicite), by slot: which one, 0 for none.</summary>
+    public readonly byte[] Stones = new byte[3];
 
     public bool PassageActive => PassageProgress >= 11;
     public bool ReturnActive => ReturnProgress >= 11;
@@ -87,6 +90,7 @@ public static unsafe class Palace
     {
         Array.Clear(s.Pomanders);
         Array.Fill(s.PomanderSlots, -1);
+        Array.Clear(s.Stones);
 
         var dd = Director;
         if (dd == null)
@@ -122,6 +126,9 @@ public static unsafe class Palace
             s.PomanderSlots[id] = i;
         }
 
+        var stones = dd->Magicite;
+        for (var i = 0; i < stones.Length && i < s.Stones.Length; i++) s.Stones[i] = stones[i];
+
         var revealed = 0;
         var total = 0;
         foreach (var room in dd->MapData)
@@ -146,6 +153,16 @@ public static unsafe class Palace
         var dd = Director;
         if (dd == null) return false;
         dd->UsePomander((uint)slot);
+        return true;
+    }
+
+    /// <summary>Uses the stone in a slot. False when it's empty or the director is gone.</summary>
+    public static bool UseStone(PalaceSnapshot s, int slot)
+    {
+        if (slot < 0 || slot >= s.Stones.Length || s.Stones[slot] == 0) return false;
+        var dd = Director;
+        if (dd == null) return false;
+        dd->UseStone((uint)slot);
         return true;
     }
 

@@ -37,6 +37,9 @@ public sealed class StatusOverlay
         (Pomander.Dread, "Dread", FontAwesomeIcon.Robot, () => Theme.Bad, "dreadnaught form"),
         (Pomander.Storms, "Storms", FontAwesomeIcon.Bolt, () => Theme.Gold, "every monster on the floor down to a few HP"),
         (Pomander.Lethargy, "Lethargy", FontAwesomeIcon.HourglassHalf, () => Theme.Crystal, "slows every monster on the floor"),
+        (Pomander.Frailty, "Frailty", FontAwesomeIcon.HeartBroken, () => Theme.Gold, "weakens every monster on the floor"),
+        (Pomander.Petrification, "Petrification", FontAwesomeIcon.Gem, () => Theme.Gold, "turns every monster on the floor to stone"),
+        (Pomander.Concealment, "Concealment", FontAwesomeIcon.UserSecret, () => Theme.Crystal, "unseen by monsters and traps"),
         (Pomander.Safety, "Safety", FontAwesomeIcon.Broom, () => Theme.Good, "disarms the floor's traps"),
         (Pomander.Sight, "Sight", FontAwesomeIcon.Eye, () => Theme.Good, "shows the traps and the map"),
         (Pomander.Serenity, "Serenity", FontAwesomeIcon.Dove, () => Theme.Good, "removes enchantments"),
@@ -76,7 +79,7 @@ public sealed class StatusOverlay
         [Pomander.Raising] = "Raise", [Pomander.Witching] = "Witch", [Pomander.Strength] = "Str",
         [Pomander.Resolution] = "Resol", [Pomander.Serenity] = "Seren", [Pomander.Intuition] = "Intuit",
         [Pomander.Affluence] = "Afflu", [Pomander.Fortune] = "Fortn", [Pomander.Alteration] = "Alter",
-        [Pomander.Lethargy] = "Leth",
+        [Pomander.Lethargy] = "Leth", [Pomander.Petrification] = "Petrif", [Pomander.Concealment] = "Conceal",
     };
 
     private readonly Plugin plugin;
