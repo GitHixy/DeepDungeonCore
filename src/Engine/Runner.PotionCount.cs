@@ -1,5 +1,6 @@
 using AutoPalace.Dungeons;
 using System;
+using System.Linq;
 using AutoPalace.Game;
 using Dalamud.Game.Chat;
 
@@ -8,32 +9,41 @@ namespace AutoPalace.Engine;
 /// <summary>
 /// Sustaining Potions over the title attempt, for the overlay: what the bag gains inside the Palace
 /// is a drop, what it loses is a drink (ours or VBM's). Purchases happen outside and don't count.
-/// And the pieces of the Accursed Hoard taken out of their coffers: the sacks the bag gains. Finding one ("You discover a
+/// And the pieces of the Accursed Hoard taken out of their coffers. Finding one ("You discover a
 /// piece of the Accursed Hoard!", log #7274) only makes its coffer appear.
 /// </summary>
 public sealed partial class Runner
 {
     private int potionsSeen = -1;
 
-    private int sacksSeen;
-    private int sacksSeenOn;
     private DateTime hoardOpenedAt = DateTime.MinValue;
+    /// <summary>The coffer of this floor's hoard was there to open, and we stood close to it.</summary>
+    private bool hoardCofferNear;
 
-    private void CountSacks()
+    /// <summary>
+    /// The hoard's coffer opened, by VBM or by us: closed and next to us a moment ago, not to be opened any more. The bags
+    /// can't tell, the sacks come when the set is cleared.
+    /// </summary>
+    private void WatchHoardCoffer()
     {
-        var now = SacksHeld();
-        // The first look on a floor is only where the count starts: they're appraised outside between two sets.
-        if (sacksSeenOn == floor && now > sacksSeen)
+        if (hoardDugAt < floorStart || hoardOpenedAt >= floorStart || GameActions.Player is not { } player)
         {
-            hoardOpenedAt = DateTime.UtcNow;
-            if (Run?.Kind == RunKind.Title && Config.TitleRun.Active)
-            {
-                Config.TitleRun.HoardFound += now - sacksSeen;
-                Plugin.Log.Info("Floor {Floor}: a piece of the Accursed Hoard ({Count} this attempt)", floor, Config.TitleRun.HoardFound);
-            }
+            hoardCofferNear = false;
+            return;
         }
-        sacksSeen = now;
-        sacksSeenOn = floor;
+        var closed = Plugin.ObjectTable.FirstOrDefault(o => o.BaseId == Dungeon.Current.HoardCoffer && o.IsTargetable);
+        if (closed != null) hoardCofferNear = GameActions.FlatDistance(closed.Position, player.Position) < 6f;
+        else if (hoardCofferNear) HoardOpened("its coffer is open");
+    }
+
+    private void HoardOpened(string how)
+    {
+        if (hoardOpenedAt >= floorStart) return;
+        hoardOpenedAt = DateTime.UtcNow;
+        var title = Run?.Kind == RunKind.Title && Config.TitleRun.Active;
+        if (title) Config.TitleRun.HoardFound++;
+        Plugin.Log.Info("Floor {Floor}: a piece of the Accursed Hoard ({Count} this attempt): {How}, the game counts {Game} in this set", floor,
+            Config.TitleRun.HoardFound, how, Snap.HoardCount);
     }
 
     private void CountPotions()
@@ -49,6 +59,8 @@ public sealed partial class Runner
     }
 
     private const uint HoardDiscoveredLog = 7274, HoardSensedLog = 7272, HoardNotSensedLog = 7273;
+    /// <summary>"You obtain a piece of the Accursed Hoard.", and the same for the party.</summary>
+    private const uint HoardObtainedLog = 7275, HoardPartyObtainedLog = 7276;
     private DateTime hoardSensedAt = DateTime.MinValue;
     private DateTime hoardDugAt = DateTime.MinValue;
 
@@ -62,6 +74,7 @@ public sealed partial class Runner
                 message.LogMessageId == HoardSensedLog ? "here" : "not here", own ? "our Intuition" : "on its own");
             return;
         }
+        if (message.LogMessageId is HoardObtainedLog or HoardPartyObtainedLog) HoardOpened("the game says so");
         if (message.LogMessageId != HoardDiscoveredLog) return;
         hoardDugAt = System.DateTime.UtcNow;
         Plugin.Log.Info("Floor {Floor}: the Accursed Hoard is found, its coffer is there to open", floor);

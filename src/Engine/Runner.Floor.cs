@@ -103,7 +103,7 @@ public sealed unsafe partial class Runner
 
         KeepVbmArmed(now);
         CountPotions();
-        CountSacks();
+        WatchHoardCoffer();
         // The ranged pull quiets VBM for half a second; whatever path we took since, never longer than 2s.
         if (rangedHoldSince != DateTime.MinValue && now - rangedHoldSince > TimeSpan.FromSeconds(2)) EndRangedHold();
         UpdateBackOff(now);
