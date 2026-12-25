@@ -66,7 +66,8 @@ public sealed partial class Runner
         // Scarce: half HP with a pack, 45% with two (at 70% a Warrior's own heals cover it: 17 drunk in an hour,
         // three on floor 2, emptied a 20-stack before floor 30).
         if ((onUs.Count >= 3 && GameActions.HpRatio < PotionLine(1.01f, 0.5f))
-            || (onUs.Count == 2 && GameActions.HpRatio < PotionLine(0.9f, 0.45f)))
+            || (onUs.Count == 2 && GameActions.HpRatio < PotionLine(0.9f, 0.45f))
+            || (onUs.Count == 1 && ScarcePotions && floor >= Dungeon.Current.PotionForOneFrom && GameActions.HpRatio < 0.45f))
         {
             if (!PotionRegenOn && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
                 TryPotion(now, $"{onUs.Count} enemies on us, regen worn off");

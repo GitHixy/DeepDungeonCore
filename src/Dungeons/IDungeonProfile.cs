@@ -169,6 +169,12 @@ public interface IDungeonProfile
     /// </summary>
     int PotionsFreelyFrom => int.MaxValue;
 
+    /// <summary>
+    /// Where potions are only bought: from this floor one monster alone takes half our HP between two heals, and the potion
+    /// goes in as it would with two on us instead of at the last moment.
+    /// </summary>
+    int PotionForOneFrom => int.MaxValue;
+
     /// <summary>The vendor's menu line for the potion exchange when the shop has no name in the game data.</summary>
     string PotionMenuEntry { get; }
 
