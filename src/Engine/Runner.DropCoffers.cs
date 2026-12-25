@@ -26,6 +26,8 @@ public sealed partial class Runner
     /// <summary>Per coffer: the closest we've been to it, and when that last got closer.</summary>
     private readonly Dictionary<ulong, (float Best, DateTime At)> dropCloser = [];
     private readonly HashSet<ulong> dropTried = [];
+    /// <summary>Of those, the ones left for a possible trap on every way there: tried again once a Safety or a Sight has cleared that up.</summary>
+    private readonly HashSet<ulong> dropTrapped = [];
     private readonly HashSet<ulong> cofferFirstSeen = [];
     private readonly HashSet<ulong> droppedByMobs = [];
     private readonly Dictionary<ulong, string> silverWhy = [];
@@ -50,6 +52,7 @@ public sealed partial class Runner
             cofferFirstSeen.Clear();
             droppedByMobs.Clear();
             silverWhy.Clear();
+            dropTrapped.Clear();
             silverWaits = false;
             EndDrop();
         }
@@ -75,6 +78,11 @@ public sealed partial class Runner
                         && (GameActions.InCombat || (outOfCombatSince != DateTime.MinValue && now - outOfCombatSince < TimeSpan.FromSeconds(10)))
                         && Vector3.Distance(c.Position, player.Position) < 15f;
             if (fresh) droppedByMobs.Add(c.GameObjectId);
+        }
+        if (dropTrapped.Count > 0 && TrapsKnown)
+        {
+            dropTried.ExceptWith(dropTrapped);
+            dropTrapped.Clear();
         }
         silverWaits = false;
         if (HuntingSilver) LookAtSilver();
@@ -135,6 +143,7 @@ public sealed partial class Runner
             if (safeOptionalFailed)
             {
                 Note($"Floor {floor}: no trap-free way to that coffer, leaving it.");
+                if (!TrapsKnown) dropTrapped.Add(dropGoing);
                 EndDrop();
                 return false;
             }
@@ -216,6 +225,9 @@ public sealed partial class Runner
                    && !Walls.WalkBlocked(player.Position, o.Position);
         }
     }
+
+    /// <summary>No more guessing where the traps are: disarmed or on show.</summary>
+    private bool TrapsKnown => pomanderTookEffect.Contains(Pomander.Safety) || pomanderTookEffect.Contains(Pomander.Sight);
 
     /// <summary>A monster asleep within its reach of the straight line there.</summary>
     private bool SleeperOnTheWay(Vector3 from, Vector3 to)
