@@ -29,6 +29,8 @@ public sealed partial class Runner
     private readonly HashSet<ulong> cofferFirstSeen = [];
     private readonly HashSet<ulong> droppedByMobs = [];
     private readonly Dictionary<ulong, string> silverWhy = [];
+    /// <summary>A silver coffer close by that only wants more HP: rest up to it.</summary>
+    private bool silverWaits;
     private ulong dropGoing;
     private DateTime dropGoingSince = DateTime.MinValue;
     private DateTime dropInteractAt = DateTime.MinValue;
@@ -48,6 +50,7 @@ public sealed partial class Runner
             cofferFirstSeen.Clear();
             droppedByMobs.Clear();
             silverWhy.Clear();
+            silverWaits = false;
             EndDrop();
         }
         // Late: VBM opens none any more. We take the ones right next to us or to the way out, or with time to spare on
@@ -73,7 +76,8 @@ public sealed partial class Runner
                         && Vector3.Distance(c.Position, player.Position) < 15f;
             if (fresh) droppedByMobs.Add(c.GameObjectId);
         }
-        if (HuntingSilver) LogSilver();
+        silverWaits = false;
+        if (HuntingSilver) LookAtSilver();
         var coffers = Plugin.ObjectTable
             .Where(o => IsCoffer(o) && !SilverUseless(o)
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
@@ -166,8 +170,12 @@ public sealed partial class Runner
         roundWalls = null;
         return true;
 
-        // Why each silver coffer in reach is or isn't fetched, once per reason: the log is all there is to judge the rule by.
-        void LogSilver()
+        // Too long on this floor is no hurry while the set has minutes to spare, as for the other coffers.
+        bool LateForSilver() => behindSchedule || (floorOverdue && hurry);
+
+        // Why each silver coffer in reach is or isn't fetched, once per reason: the log is all there is to judge the rule
+        // by. Where only HP is missing, a few seconds of rest first.
+        void LookAtSilver()
         {
             foreach (var o in Plugin.ObjectTable)
             {
@@ -178,12 +186,13 @@ public sealed partial class Runner
                     : dropTried.Contains(o.GameObjectId) ? "tried already"
                     : packedCoffersLeft.Contains(o.GameObjectId) ? "left for its guards"
                     : coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround) ? "given up around there"
-                    : floorOverdue || behindSchedule ? "late"
-                    : player.CurrentHp < player.MaxHp * SilverRule.OpenFrom(true) ? "HP too low"
-                    : !FetchSilver(o) ? "on the way out already"
+                    : LateForSilver() ? "late"
+                    : now - onCairnAt <= TimeSpan.FromSeconds(10) ? "on the way out already"
                     : SleepersAround(o.Position, GuardRadius).Count is > 0 and var guards ? $"{guards} asleep next to it"
                     : SleeperOnTheWay(player.Position, o.Position) ? "one asleep on the way"
+                    : player.CurrentHp < player.MaxHp * SilverRule.OpenFrom(true) ? "HP too low"
                     : "free to fetch";
+                if (why == "HP too low" && d < SilverRule.RestFor) silverWaits = true;
                 if (silverWhy.TryGetValue(o.GameObjectId, out var last) && last == why) continue;
                 silverWhy[o.GameObjectId] = why;
                 Plugin.Log.Debug("Floor {Floor}: silver coffer at {X:F0},{Z:F0}, {D:F0} y: {Why}", floor, o.Position.X, o.Position.Z, d, why);
@@ -194,7 +203,7 @@ public sealed partial class Runner
         bool FetchSilver(IGameObject o)
             => o.BaseId == Dungeon.Current.SilverCoffer && now - onCairnAt > TimeSpan.FromSeconds(10)
                && SilverRule.WorthTheWalk(HuntingSilver, Vector3.Distance(o.Position, player.Position),
-                   (float)player.CurrentHp / player.MaxHp, floorOverdue || behindSchedule);
+                   (float)player.CurrentHp / player.MaxHp, LateForSilver());
 
         // The way out open, and we're not standing on it already.
         bool OnTheWayOut(IGameObject o)

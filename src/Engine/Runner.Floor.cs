@@ -625,6 +625,7 @@ public sealed unsafe partial class Runner
     private float RecoverGoalHp(DateTime now)
     {
         if (now - raisedAt < TimeSpan.FromSeconds(90)) return 0.9f;
+        if (silverWaits && dropFloor == floor && !GameActions.NoNaturalRegen && !recoveryUseless) return SilverRule.OpenFrom(true) + 0.01f;
         // Item Penalty: no potion and no pomander can save the next fight, so it starts from full.
         if (GameActions.ItemsBlocked && RecoveryRule.FullWithoutItems(GameActions.Role, floor)) return holdingForRecovery ? 0.95f : 0.85f;
         return holdingForRecovery ? RecoveryRule.RestTo(GameActions.Role, Deep, Plan is { Caution: true }) : RecoverBelowHp();

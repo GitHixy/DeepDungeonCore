@@ -9,6 +9,9 @@ public static class SilverRule
     /// <summary>How far one is worth walking for, in yalms.</summary>
     public const float Reach = 45f;
 
+    /// <summary>One this close is worth resting for, when HP is all that's missing.</summary>
+    public const float RestFor = 25f;
+
     /// <summary>The HP share under which none is opened, by us or by VBM.</summary>
     public static float OpenFrom(bool hunting) => hunting ? 0.95f : 0.85f;
 
