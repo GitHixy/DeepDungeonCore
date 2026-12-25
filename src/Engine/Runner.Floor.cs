@@ -191,6 +191,8 @@ public sealed unsafe partial class Runner
 
         // The player's fight: no pomander from us once it's handed over.
         if (manualBossHanded) return;
+        // Any action would show us.
+        if (!GameActions.InCombat && Unseen(now)) return;
         // Each pomander takes our actions away for up to two seconds: this low, the stone that ends the fight goes first.
         if (GameActions.InCombat && !Snap.IsBossFloor && GameActions.HpRatio < 0.25f && stoneTries == 0
             && Snap.Stones.Any(Dungeon.Current.StoneClears) && UseStones(now)) return;
@@ -1218,9 +1220,9 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>What only exploring pauses VBM for: none of it may outlive its floor, nor run on a boss floor.</summary>
-    private static readonly string[] ExploringHalts = ["back-off", "coffer", "combat-walk", "dropped coffer", "landmine", "lure", "next monster", "ranged pull", "atlas", ClearHalt];
+    private static readonly string[] ExploringHalts = ["back-off", UnseenHalt, "coffer", "combat-walk", "dropped coffer", "landmine", "lure", "next monster", "ranged pull", "atlas", ClearHalt];
 
-    private static readonly string[] BetweenFights = ["back-off", "coffer", "dropped coffer", AuspiceHalt, "lure", "atlas", ClearHalt];
+    private static readonly string[] BetweenFights = ["back-off", "coffer", "dropped coffer", UnseenHalt, AuspiceHalt, "lure", "atlas", ClearHalt];
 
     private void ReleaseExploringHalts(string why) => ReleaseHalts(ExploringHalts, why);
 

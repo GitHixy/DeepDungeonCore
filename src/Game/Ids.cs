@@ -55,6 +55,8 @@ public static class Ids
     public const uint Steel = 1100;
     public const uint Strength = 687;
     public const uint Transfigured = 565;
+    /// <summary>A Concealment: monsters and traps don't notice us, for a minute or until we act.</summary>
+    public const uint Vanished = 1496;
     /// <summary>Food, and a stat potion (gemdraughts and tinctures).</summary>
     public const uint WellFed = 48, Medicated = 49;
 

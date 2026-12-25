@@ -102,7 +102,7 @@ public sealed unsafe partial class Runner
     /// After a Safety there are no traps on the floor; without Palantir data there's nothing to check.
     /// Only a Safety the game took (its count dropped) counts: a request still in flight leaves the traps armed.
     /// </summary>
-    private bool TrapsMatter => !pomanderTookEffect.Contains(Pomander.Safety) && TrapSpots().Count > 0;
+    private bool TrapsMatter => !GameActions.HasStatus(Ids.Vanished) && !pomanderTookEffect.Contains(Pomander.Safety) && TrapSpots().Count > 0;
 
     // ------------------------------------------------------ pomander confirmation
 

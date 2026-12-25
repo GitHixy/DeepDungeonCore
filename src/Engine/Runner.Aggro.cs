@@ -28,6 +28,7 @@ public sealed partial class Runner
     private List<AggroZone> SleepingZones(Vector3 from, Vector3 goal)
     {
         var zones = new List<AggroZone>();
+        if (GameActions.HasStatus(Ids.Vanished)) return zones;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsTargetable || n.CurrentHp == 0) continue;
