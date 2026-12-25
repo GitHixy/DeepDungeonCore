@@ -164,7 +164,7 @@ public sealed unsafe partial class Runner
         var bigOne = Ready(bigMit, bigStatus);
         var hp = GameActions.HpRatio;
         // Plenty of instant potions make up for a defensive on cooldown: the packs go on with one of the two ready.
-        var stocked = GameActions.ItemCount(Dungeon.Current.InstantPotionItem) >= InstantPotionRule.Plenty;
+        var stocked = InstantPotions.Count >= InstantPotionRule.Plenty;
         var why = "";
         // A dangerous monster already on us (an Ahriman's gazes keep us turned away while anything else pulled in hits
         // freely): that one alone, nothing more pulled in until it's dead.

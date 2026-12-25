@@ -550,7 +550,7 @@ public sealed unsafe partial class Runner
         }
         else if (GameActions.HpRatio < RecoverGoalHp(now))
         {
-            if (GameActions.HpRatio < InstantPotionRule.RestLine(GameActions.ItemCount(Dungeon.Current.InstantPotionItem), !GameActions.NoNaturalRegen && !recoveryUseless))
+            if (GameActions.HpRatio < InstantPotionRule.RestLine(InstantPotions.Count, !GameActions.NoNaturalRegen && !recoveryUseless))
                 DrinkInstant(now, "recovering");
             if (RecoveryRule.DrinkAgainstDamageOverTime(GameActions.HpRatio, damageOverTime) && !PotionRegenOn)
                 TryPotion(now, "still losing HP after the fight");
@@ -680,14 +680,14 @@ public sealed unsafe partial class Runner
     /// </summary>
     private void InstantPotion(DateTime now)
     {
-        var item = Dungeon.Current.InstantPotionItem;
+        var (item, name) = InstantPotions.Next;
         if (item == 0 || !GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= 0.8f) return;
-        var bag = GameActions.ItemCount(item);
+        var bag = InstantPotions.Count;
         if (GameActions.HpRatio < 0.5f && bag > 0 && GameActions.ItemStatus(item) != 0 && now - lastInstantLog > TimeSpan.FromSeconds(15))
         {
             lastInstantLog = now;
             Plugin.Log.Info("Floor {Floor}: no {Potion} at HP {Hp:P0}, {Count} in the bag: status {Status}, {Recast}, blocked {Blocked}", floor,
-                Dungeon.Current.InstantPotionName, GameActions.HpRatio, bag, GameActions.ItemStatus(item), GameActions.ItemRecastInfo(item), GameActions.ItemsBlocked);
+                name, GameActions.HpRatio, bag, GameActions.ItemStatus(item), GameActions.ItemRecastInfo(item), GameActions.ItemsBlocked);
         }
         var me = GameActions.Player?.GameObjectId ?? 0;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && InFight(n) && n.TargetObjectId == me);
@@ -699,15 +699,15 @@ public sealed unsafe partial class Runner
     /// <summary>Drinks the instant potion if there is one and the game takes it.</summary>
     private bool DrinkInstant(DateTime now, string why)
     {
-        var item = Dungeon.Current.InstantPotionItem;
+        var (item, name) = InstantPotions.Next;
         if (item == 0 || now - lastInstantPotion < TimeSpan.FromSeconds(3) || GameActions.ItemsBlocked) return false;
-        var bag = GameActions.ItemCount(item);
+        var bag = InstantPotions.Count;
         if (bag <= 0 || GameActions.ItemStatus(item) != 0 || !GameActions.FreeToUseItem()) return false;
         var hp = GameActions.HpRatio;
         // Queued during an animation the call answers false, though the potion goes in (as in TryPotion).
         if (!GameActions.UseItem(item) && !GameActions.ItemJustUsed(item)) return false;
         lastInstantPotion = now;
-        Note($"Floor {floor}: {Dungeon.Current.InstantPotionName} at HP {hp:P0} ({why}, {bag} in the bag).");
+        Note($"Floor {floor}: {name} at HP {hp:P0} ({why}, {bag} in the bag).");
         return true;
     }
 

@@ -154,6 +154,10 @@ public interface IDungeonProfile
     uint InstantPotionItem => 0;
     string InstantPotionName => "";
 
+    /// <summary>Every instant potion worth drinking there, the strongest first: they share one recast.</summary>
+    System.Collections.Generic.IReadOnlyList<(uint Id, string Name)> InstantPotions
+        => InstantPotionItem == 0 ? [] : [(InstantPotionItem, InstantPotionName)];
+
     /// <summary>Potions turn up in the dungeon's coffers (the Palace's); false: only bought (Eureka Orthos's).</summary>
     bool PotionsDrop => true;
 

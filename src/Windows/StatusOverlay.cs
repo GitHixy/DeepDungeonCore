@@ -280,7 +280,7 @@ public sealed class StatusOverlay
         var net = t.PotionsFound - t.PotionsUsed;
         var pace = t.Active ? runner.RunPace() : default;
         var good = pace.Floors > 0 && pace.Stuck == 0 && pace.AvgSeconds < 120;
-        var instant = Dungeon.Current.InstantPotionItem;
+        var instant = AutoPalace.Game.InstantPotions.Next.Id;
         var tiles = new List<Action<float>>();
         // The bar under a potion's name fills up while it recharges, and goes away once it's ready.
         var regenBar = AutoPalace.Game.GameActions.ItemRecastDone(Dungeon.Current.PotionItem);
@@ -295,10 +295,11 @@ public sealed class StatusOverlay
                      + (t.Active ? $" {t.PotionsUsed} drunk this attempt." : "") + regenWait));
         if (instant != 0)
         {
-            var count = AutoPalace.Game.GameActions.ItemCount(instant);
-            tiles.Add(w => Theme.Tile(FontAwesomeIcon.Bolt, $"{count}", Dungeon.Current.InstantPotionName.Split('-')[0].ToLowerInvariant(),
+            var count = AutoPalace.Game.InstantPotions.Count;
+            var kinds = Dungeon.Current.InstantPotions.Count;
+            tiles.Add(w => Theme.Tile(FontAwesomeIcon.Bolt, $"{count}", kinds > 1 ? "instant" : Dungeon.Current.InstantPotionName.Split('-')[0].ToLowerInvariant(),
                 count > 0 ? Theme.Crystal : Theme.TextMuted, w, meter: AutoPalace.Game.GameActions.ItemRecastDone(instant), meterColor: Theme.Warn,
-                tip: $"{Dungeon.Current.InstantPotionName}s in the bag, found in coffers. They heal at once: drunk under half HP, sooner the more there are.{RechargeTip(instant)}"));
+                tip: $"In the bag, normal and high quality: {AutoPalace.Game.InstantPotions.Held}. They heal at once: drunk under half HP, sooner the more there are.{RechargeTip(instant)}"));
         }
         tiles.AddRange([
             w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", instant != 0 ? "hoard" : "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
