@@ -111,6 +111,28 @@ public static class DodgeSpot
                : Among(from, zones, traps, clearance, s => Flat(from, s) <= reach && !Wakes(from, s, sleepers) && walkable(s)))
            ?? Among(from, zones, traps, clearance, walkable);
 
+    /// <summary>
+    /// Where to run with monsters on our heels: a long straight walk that gives them a wide berth, among those
+    /// <paramref name="good"/> accepts. Null when there's none of 8 yalms or more.
+    /// </summary>
+    public static Vector3? RunFrom(Vector3 from, IReadOnlyCollection<Vector3> monsters, Func<Vector3, bool> good)
+    {
+        var tries = new List<(Vector3 Spot, float Score)>();
+        for (var i = 0; i < 36; i++)
+        {
+            var (sin, cos) = MathF.SinCos(i * MathF.PI / 18f);
+            var dir = new Vector3(sin, 0, cos);
+            for (var r = 24f; r >= 8f; r -= 4f)
+            {
+                var spot = from + dir * r;
+                // From two yalms on: right next to us they're as close to every way out.
+                var berth = monsters.Count == 0 ? 6f : monsters.Min(m => SegmentDistance(m, from + dir * 2f, spot));
+                tries.Add((spot, Math.Min(berth, 6f) * 5f + r));
+            }
+        }
+        return tries.OrderByDescending(t => t.Score).Select(t => (Vector3?)t.Spot).FirstOrDefault(s => good(s!.Value));
+    }
+
     /// <summary>A monster out of the fight, and how near it notices us.</summary>
     public readonly record struct Sleeper(Vector3 At, float Reach);
 

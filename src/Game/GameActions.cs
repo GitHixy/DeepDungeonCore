@@ -171,7 +171,7 @@ public static unsafe class GameActions
     public static bool FreeToUseItem()
     {
         var p = Player;
-        if (p == null || p.IsCasting || Incapacitated) return false;
+        if (p == null || p.IsCasting || Incapacitated || HasAnyStatus(Ids.TrapForms)) return false;
         var am = ActionManager.Instance();
         return am != null && am->AnimationLock <= 0.05f;
     }
@@ -367,7 +367,7 @@ public static unsafe class GameActions
     /// whatever the client language). Everything else (poison, vulnerability, damage down, slow,
     /// heavy, blind...) is short or mild enough to fight through.
     /// </summary>
-    private static readonly string[] Crippling = ["Pacification", "Amnesia", "Toad", "Odder", "Owlet", "Imp", "Frog"];
+    private static readonly string[] Crippling = ["Pacification", "Amnesia", "Toad", "Odder", "Owlet", "Away with the Fae", "Imp", "Frog"];
 
     /// <summary>
     /// The first crippling status on the player that runs out within <paramref name="maxSeconds"/>

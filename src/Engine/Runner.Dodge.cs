@@ -53,10 +53,11 @@ public sealed unsafe partial class Runner
         }
         if (caster == null || move == null)
         {
-            if (!StepOut(now, player)) EndDodge();
+            if (!RunInTrapForm(now, player) && !StepOut(now, player)) EndDodge();
             return;
         }
         steppingOut = false;
+        runningInForm = false;
         if (YieldToArea(caster, player.Position, now)) return;
 
         var to = player.Position - caster.Position;
@@ -135,7 +136,7 @@ public sealed unsafe partial class Runner
         {
             var inside = caster.HitboxRadius + 1f;
             if (len <= inside) { HoldStill(); return; }
-            goal = caster.Position + dir * (caster.HitboxRadius * 0.5f);
+            goal = WayIn() ?? caster.Position + dir * (caster.HitboxRadius * 0.5f);
             how = "getting in close, the middle is safe";
         }
 
@@ -172,6 +173,18 @@ public sealed unsafe partial class Runner
             if (takenNoted == caster.GameObjectId) return;
             takenNoted = caster.GameObjectId;
             Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, every way out crosses a trap: taking it.");
+        }
+
+        // Close to the caster, or anywhere in the safe middle, past no possible trap.
+        Vector3? WayIn()
+        {
+            if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy
+                && GameActions.FlatDistance(dodgeGoal, caster.Position) <= DonutMiddle - 1f) return dodgeGoal;
+            return In(caster.HitboxRadius + 0.5f) ?? In(DonutMiddle - 1f);
+
+            Vector3? In(float radius) => DodgeSpot.AmongQuiet(player.Position, [new(caster.Position, radius, StayIn: true)],
+                TrapsMatter ? TrapSpots() : [], TrapClearance, spot => Walls.Clear(player.Position, spot) && Navmesh.OnMesh(spot),
+                Sleepers(player.Position), CastLeft(caster) * RunSpeed);
         }
 
         // The spot we're already walking to stays the goal while it's still safe from all of them.

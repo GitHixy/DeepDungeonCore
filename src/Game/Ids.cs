@@ -71,6 +71,9 @@ public static class Ids
     /// <summary>Statuses that turn you into something that can't fight normally.</summary>
     public static readonly uint[] Disabling = [Toad, Frog, Chicken, Imp];
 
+    /// <summary>What a trap turns us into, one per dungeon: Toad, Odder, Owlet, Away with the Fae. No action or item works, walking does.</summary>
+    public static readonly uint[] TrapForms = [Toad, 1546, 3502, 4586];
+
     /// <summary>Messages of the LogMessage sheet the brain listens to.</summary>
     public static class Log
     {
