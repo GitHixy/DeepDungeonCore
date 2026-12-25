@@ -15,18 +15,22 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed unsafe partial class Runner
 {
-    /// <summary>Gaze actions known by id; anything whose English name says "Gaze" counts too.</summary>
-    private static readonly HashSet<uint> GazeIds = [6351, 6356, 6953];
+    /// <summary>
+    /// Gaze actions known by id; anything whose English name says "Gaze" counts too. From 12174 on, Heaven-on-High's:
+    /// Blinding Burst, Eyeshine, Nightmarish Light, Shifting Light, Frond Fatale and Hex.
+    /// </summary>
+    private static readonly HashSet<uint> GazeIds = [6351, 6356, 6953, 12174, 12261, 12322, 12357, 12416, 12442];
 
     private static readonly string[] GazeWords = ["Gaze", "Mysterious Light", "Evil Eye", "Petrif"];
 
     private static readonly Dictionary<uint, bool> gazeCache = [];
 
     /// <summary>
-    /// Boss gazes VBM's boss modules leave to us. Floor 50, Edda Blackbosom's Cold Feet: facing her
-    /// when it ends gives Hysteria, which runs us around (doesn't kill, wastes the fight's time).
+    /// Boss gazes we turn away from ourselves: VBM's modules list them, but its AI goes on facing the boss.
+    /// Cold Feet (Edda Blackbosom, Palace 50) gives Hysteria. Neuro Squama (Beccho, Heaven-on-High 20) walks us into the
+    /// butterflies by the wall, a third of a tank's HP. Eye of the Fire (Gozu, Heaven-on-High 50) kills a solo player.
     /// </summary>
-    private static readonly string[] BossGazeNames = ["Cold Feet"];
+    private static readonly string[] BossGazeNames = ["Cold Feet", "Neuro Squama", "Eye of the Fire"];
 
     private static bool IsBossGazeWeHandle(uint actionId)
     {
