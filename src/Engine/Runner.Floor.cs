@@ -188,6 +188,9 @@ public sealed unsafe partial class Runner
 
         // The player's fight: no pomander from us once it's handed over.
         if (manualBossHanded) return;
+        // Each pomander takes our actions away for up to two seconds: this low, the stone that ends the fight goes first.
+        if (GameActions.InCombat && !Snap.IsBossFloor && GameActions.HpRatio < 0.25f && stoneTries == 0
+            && Snap.Stones.Any(Dungeon.Current.StoneClears) && UseStones(now)) return;
         UsePomanders(now);
         // A boss not pulled yet waits for it in UpdateBoss.
         if (!Snap.IsBossFloor || GameActions.InCombat) UseStones(now);
@@ -1982,6 +1985,7 @@ public sealed unsafe partial class Runner
             FreshAggro = freshAggro,
             AllWitched = witchedFight,
             SinceWitching = pomanderLastUsed.TryGetValue(Pomander.Witching, out var wAt) ? now - wAt : TimeSpan.MaxValue,
+            SincePetrification = pomanderLastUsed.TryGetValue(Pomander.Petrification, out var pAt) ? now - pAt : TimeSpan.MaxValue,
             SinceStorms = pomanderLastUsed.TryGetValue(Pomander.Storms, out var sAt) ? now - sAt : TimeSpan.MaxValue,
             UsedThisFloor = usedThisFloor,
             SetLate = behindSchedule || (floor >= Dungeon.Current.DeepFloor && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2)),

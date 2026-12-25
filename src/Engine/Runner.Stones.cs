@@ -121,9 +121,10 @@ public sealed unsafe partial class Runner
         var me = GameActions.Player;
         var enemies = Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0).ToList();
-        var witched = pomanderLastUsed.TryGetValue(Pomander.Witching, out var at) && now - at < TimeSpan.FromSeconds(25);
+        bool JustUsed(Pomander p) => pomanderLastUsed.TryGetValue(p, out var at) && now - at < TimeSpan.FromSeconds(25);
+        var handled = JustUsed(Pomander.Witching) || JustUsed(Pomander.Petrification);
         return new StoneMoment(floor, Snap.IsBossFloor, GameActions.InCombat, enemies.Count(n => me != null && n.TargetObjectId == me.GameObjectId),
-            GameActions.HpRatio, (float)(Plan?.EmergencyHp ?? 0), raisingArmed || GameActions.HasStatusNamed("Raising"), Snap.PassageActive, behindSchedule, witched)
+            GameActions.HpRatio, (float)(Plan?.EmergencyHp ?? 0), raisingArmed || GameActions.HasStatusNamed("Raising"), Snap.PassageActive, behindSchedule, handled)
         {
             Title = Run?.Kind == RunKind.Title,
             Doomed = blowUpKills,
