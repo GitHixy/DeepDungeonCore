@@ -143,7 +143,8 @@ this file changes.
 - Each plugin has its own rules for what to use and when. The core asks the game, checks that it went through and tries again if not.
 - A Safety or a Sight counts only once the game has confirmed it.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, and the one for kills before a boss.
-- Magicite, demiclones and incense wait for the character to stand still.
+- Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
+- Outside a fight, magicite, demiclones and incense wait for the character to stand still.
 - In Heaven-on-High, Komainu, Inugami and Senri are visited for their buff when one is within 45 yalms and the way is safe.
 
 ## 16. Between sets

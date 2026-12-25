@@ -11,6 +11,16 @@ public readonly record struct StoneMoment(
     int Floor, bool Boss, bool InCombat, int Aggro, float HpRatio, float EmergencyHp, bool RaisingArmed, bool PassageOpen,
     bool SetLate, bool Handled)
 {
+    /// <summary>
+    /// How little HP loses a fight often enough to spend a stone on it, with two or more on us and with one. Dead within 20
+    /// seconds of falling under it, off the boss floors: 14% and 13%. With one on us at 40% it was 6%, and in Heaven-on-High
+    /// none of 46.
+    /// </summary>
+    private const float DyingToMany = 0.4f, DyingToOne = 0.2f;
+
+    /// <summary>About to lose the fight, however careful the floor is.</summary>
+    public bool Dying => InCombat && Aggro > 0 && HpRatio < Math.Min(EmergencyHp, Aggro >= 2 ? DyingToMany : DyingToOne);
+
     /// <summary>The run for the title, floor 1 to the last one alone.</summary>
     public bool Title { get; init; }
     /// <summary>One on us is about to blow itself up, for more than we have left.</summary>
