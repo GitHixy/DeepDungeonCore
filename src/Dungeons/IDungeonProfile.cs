@@ -63,7 +63,9 @@ public interface IDungeonProfile
     /// <summary>The level worth having on a floor before going on: a few levels above the monsters, up to the cap.</summary>
     int WantedLevel(int floor);
 
-    /// <summary>Boss floors end a set and hold its boss.</summary>
+    /// <summary>
+    /// Floors played as an arena: the bosses' (every tenth, or 99), and the last floor, which is only the way out.
+    /// </summary>
     bool IsBossFloor(int floor);
 
     /// <summary>Which set of ten floors a floor is in, from 0.</summary>
@@ -111,6 +113,11 @@ public interface IDungeonProfile
 
     /// <summary>The exit that appears once a boss is down.</summary>
     uint BossExitObject { get; }
+
+    /// <summary>
+    /// Where the last floor's one way leads, from the game's layout files (LVD_Event_01): the exit to use is there.
+    /// </summary>
+    Vector3 LastFloorEnd { get; }
 
     /// <summary>The hall's way out after a set.</summary>
     uint LobbyExitObject { get; }

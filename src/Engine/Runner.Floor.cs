@@ -153,10 +153,11 @@ public sealed unsafe partial class Runner
         CloseLeftoverWindows(now);
         Track(now);
 
-        // Floors 100 and 200 end the duty with the result screen once the boss is down: that's the set
-        // cleared, not the clock running out. After a reload the kill isn't remembered, so no enemy left
-        // standing counts as a clear too: the clock running out leaves the boss alive.
-        if (!GameActions.IsDead && Dungeon.Current.IsBossFloor(floor) && (bossDefeated || NearestEnemy() == null) && !deathRecorded
+        // Floor 100 of the Palace ends the duty with the result screen once the boss is down, a dungeon's last floor once
+        // its exit is used: that's the set cleared, not the clock running out. After a reload the kill isn't remembered,
+        // so no enemy left standing counts as a clear too: the clock running out leaves the boss alive.
+        if (!GameActions.IsDead && SetEnd.Banks(floor) && (bossDefeated || NearestEnemy() == null) && !deathRecorded
+            && (floor != Dungeon.Current.LastFloor || SetTime < TimeSpan.FromMinutes(59.5))
             && Addons.TryGetReady(Addons.DeepDungeonResult, out var done))
         {
             if (!setCleared) OnSetCleared(floor);
@@ -181,7 +182,8 @@ public sealed unsafe partial class Runner
         // A fight, a boss, or nothing asking for it any more: VBM needs its targets.
         if (GameActions.InCombat || Snap.IsBossFloor || now - headingOutAt > TimeSpan.FromSeconds(2)) Vbm.PickTargets();
 
-        if (Snap.IsBossFloor) UpdateBoss(now);
+        if (floor == Dungeon.Current.LastFloor) UpdateLastFloor(now);
+        else if (Snap.IsBossFloor) UpdateBoss(now);
         else UpdateExplore(now);
 
         // The player's fight: no pomander from us once it's handed over.
@@ -208,7 +210,7 @@ public sealed unsafe partial class Runner
             FinishFloor(died: false);
 
         // Coming off a boss floor alive means the set before it is banked.
-        if (previous > 0 && Dungeon.Current.IsBossFloor(previous) && newFloor == previous + 1)
+        if (SetEnd.Banks(previous) && newFloor == previous + 1)
             OnSetCleared(previous);
 
         floor = newFloor;
@@ -1338,7 +1340,7 @@ public sealed unsafe partial class Runner
         {
             var index = (floor - 1) % 10;
             // Past 100 the boss takes far longer and needs time left for it: a tighter pace on the floors.
-            var boss = SetClock.BossSeconds(Telemetry.Recent, record?.Job ?? string.Empty, floor - index + 9, Snap.Count(Pomander.Strength) > 0);
+            var boss = SetClock.BossSeconds(Telemetry.Recent, record?.Job ?? string.Empty, SetEnd.BossFloor(floor, Dungeon.Current.IsBossFloor), Snap.Count(Pomander.Strength) > 0);
             var budget = (index + 1) * SetClock.PerFloor(TimeSpan.FromMinutes(floor >= Dungeon.Current.DeepFloor ? 4.6 : 5.4), boss);
             // The other installations' pace for this set: if the floors left plus the boss, at their usual
             // speed, don't fit in what's left of the hour (2 minutes spare), we're behind whatever the budget says.
@@ -1702,7 +1704,7 @@ public sealed unsafe partial class Runner
             bossDefeated = true;
             Note($"Floor {floor}: boss down.");
             TakeBackBoss();
-            OnSetCleared(floor);
+            if (SetEnd.Banks(floor)) OnSetCleared(floor);
         }
 
         if (bossDefeated || BossExitVisible())
@@ -1764,7 +1766,7 @@ public sealed unsafe partial class Runner
             {
                 bossDefeated = true;
                 Note($"Floor {floor}: nobody in the arena, the boss must be down already.");
-                OnSetCleared(floor);
+                if (SetEnd.Banks(floor)) OnSetCleared(floor);
                 return;
             }
             SetStep(Phase.Boss, $"Floor {floor}: waiting for the boss");
@@ -1862,8 +1864,10 @@ public sealed unsafe partial class Runner
         if (exitSince == DateTime.MinValue) exitSince = now;
         AcceptYesno();
 
-        // The set is banked once the boss is down: leave right away when we're not continuing.
-        if (bossDefeated && ShouldLeaveAfterSet())
+        // The set is banked once the boss is down: leave right away when we're not continuing. Not on 99: the floor
+        // after it still has to be walked, and leaving would throw the set away.
+        var banked = SetEnd.Banks(floor);
+        if (bossDefeated && banked && ShouldLeaveAfterSet())
         {
             SetStep(Phase.Exiting, $"Floor {floor}: set banked, leaving");
             if (now - exitSince > TimeSpan.FromSeconds(4) && GameActions.CanLeaveDuty() && ActionReady(8))
@@ -1873,7 +1877,7 @@ public sealed unsafe partial class Runner
 
         // After any boss, just leave the duty instead of walking to the exit: leaving puts us in the lobby, and the
         // Entry Point has us on the next floor about 17s later.
-        if (bossDefeated && GameActions.CanLeaveDuty())
+        if (bossDefeated && banked && GameActions.CanLeaveDuty())
         {
             if (Navmesh.Busy) Navmesh.Stop();
             SetStep(Phase.Exiting, $"Floor {floor}: set banked, leaving");
@@ -1890,7 +1894,7 @@ public sealed unsafe partial class Runner
         if (exit == null)
         {
             SetStep(Phase.Exiting, $"Floor {floor}: waiting for the exit to appear");
-            if (now - exitSince > TimeSpan.FromSeconds(60) && GameActions.CanLeaveDuty() && ActionReady(10))
+            if (banked && now - exitSince > TimeSpan.FromSeconds(60) && GameActions.CanLeaveDuty() && ActionReady(10))
             {
                 Note($"Floor {floor}: no exit after a minute; leaving the duty (the set is banked).");
                 if (!setCleared) OnSetCleared(floor);
@@ -1909,7 +1913,7 @@ public sealed unsafe partial class Runner
         }
 
         if (Navmesh.Busy) Navmesh.Stop();
-        if (exit.BaseId == Dungeon.Current.BossExitObject && exit.IsTargetable && GameActions.Ready && !GameActions.Occupied && ActionReady(3))
+        if ((exit.BaseId == Dungeon.Current.BossExitObject || !banked) && exit.IsTargetable && GameActions.Ready && !GameActions.Occupied && ActionReady(3))
             GameActions.Interact(exit);
     }
 
@@ -2069,10 +2073,10 @@ public sealed unsafe partial class Runner
         if (record != null)
         {
             // Left a boss floor whose boss we beat: the set is banked even without a floor change.
-            if (Dungeon.Current.IsBossFloor(floor) && bossDefeated && !setCleared)
+            if (SetEnd.Banks(floor) && bossDefeated && !setCleared)
                 OnSetCleared(floor);
             // Left with the boss still up: not a floor done, and kept without a KO it would read as a kill.
-            if (Dungeon.Current.IsBossFloor(floor) && !bossDefeated && !deathRecorded) record = null;
+            if (Dungeon.Current.IsBossFloor(floor) && !bossDefeated && !setCleared && !deathRecorded) record = null;
             FinishFloor(died: deathRecorded);
         }
 
@@ -2085,6 +2089,7 @@ public sealed unsafe partial class Runner
         Run = null;
         Plan = null;
         Navmesh.Stop();
+        Halt(LastFloorHalt, false);
         ResetOutsideState();
     }
 
