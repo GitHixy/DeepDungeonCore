@@ -15,7 +15,8 @@ namespace AutoPalace.Engine;
 /// short detour from the way there are opened too (<see cref="CofferDetour"/>). VBM opens them most of the time; when one sits within
 /// reach and VBM isn't getting any closer to it, we walk over and open it ourselves. Not transformed (it can't be
 /// opened), not in a fight, not with a monster asleep around it or along the way, not when the set is short of time,
-/// one try per coffer. Above floor 180 only the ones close by.
+/// one try per coffer. Above floor 180 only the ones close by. Silver ones off the way too on the floors the dungeon says
+/// (<see cref="SilverRule"/>).
 /// </summary>
 public sealed partial class Runner
 {
@@ -73,8 +74,8 @@ public sealed partial class Runner
         var coffers = Plugin.ObjectTable
             .Where(o => IsCoffer(o) && !SilverUseless(o)
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
-                        && Vector3.Distance(o.Position, player.Position) < reach
-                        && (o.GameObjectId == dropGoing || OnTheWayOut(o)
+                        && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) ? SilverRule.Reach : reach)
+                        && (o.GameObjectId == dropGoing || FetchSilver(o) || OnTheWayOut(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
                                 && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
@@ -93,10 +94,11 @@ public sealed partial class Runner
             var target = coffers.FirstOrDefault(o => o.GameObjectId == dropGoing);
             if (target == null)
             {
-                EndDrop();
+                // HP dropped on the way to a silver one: it's gone back for once they're up.
+                EndDrop(retry: SilverTooRisky(player));
                 return false;
             }
-            if (now - dropGoingSince > TimeSpan.FromSeconds(15))
+            if (now - dropGoingSince > TimeSpan.FromSeconds(target.BaseId == Dungeon.Current.SilverCoffer && HuntingSilver ? 20 : 15))
             {
                 Note($"Floor {floor}: couldn't get to the coffer, leaving it.");
                 Navmesh.Stop();
@@ -160,6 +162,12 @@ public sealed partial class Runner
         safeTask = null;
         roundWalls = null;
         return true;
+
+        // Out of the way for the aetherpool, unless the transference has started.
+        bool FetchSilver(IGameObject o)
+            => o.BaseId == Dungeon.Current.SilverCoffer && now - onCairnAt > TimeSpan.FromSeconds(10)
+               && SilverRule.WorthTheWalk(HuntingSilver, Vector3.Distance(o.Position, player.Position),
+                   (float)player.CurrentHp / player.MaxHp, floorOverdue || behindSchedule);
 
         // The way out open, and we're not standing on it already.
         bool OnTheWayOut(IGameObject o)

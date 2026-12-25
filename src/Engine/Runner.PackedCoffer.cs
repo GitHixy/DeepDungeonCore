@@ -359,8 +359,10 @@ public sealed partial class Runner
         => o.BaseId == Dungeon.Current.SilverCoffer && Snap.WeaponLevel >= 99 && Snap.ArmorLevel >= 99;
 
     /// <summary>A silver coffer near, and not enough HP left to walk away well from it blowing up.</summary>
-    private static bool SilverTooRisky(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
-        => player.CurrentHp < player.MaxHp * 0.85f && SilverNear(player.Position);
+    private bool SilverTooRisky(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+        => player.CurrentHp < player.MaxHp * SilverRule.OpenFrom(HuntingSilver) && SilverNear(player.Position);
+
+    private bool HuntingSilver => floor >= Dungeon.Current.SilverHunt.From && floor <= Dungeon.Current.SilverHunt.To;
 
     private static bool SilverNear(Vector3 at)
         => Plugin.ObjectTable.Any(o => o.BaseId == Dungeon.Current.SilverCoffer && o.IsTargetable && Vector3.Distance(o.Position, at) < 40f);

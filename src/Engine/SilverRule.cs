@@ -1,0 +1,17 @@
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Silver coffers raise the aetherpool, and some blow up for 70% of max HP. Where a dungeon goes out of its way for them
+/// (<see cref="Dungeons.IDungeonProfile.SilverHunt"/>), only close to full HP and with time on the clock.
+/// </summary>
+public static class SilverRule
+{
+    /// <summary>How far one is worth walking for, in yalms.</summary>
+    public const float Reach = 45f;
+
+    /// <summary>The HP share under which none is opened, by us or by VBM.</summary>
+    public static float OpenFrom(bool hunting) => hunting ? 0.95f : 0.85f;
+
+    public static bool WorthTheWalk(bool hunting, float distance, float hp, bool late)
+        => hunting && !late && distance < Reach && hp >= OpenFrom(true);
+}
