@@ -49,12 +49,18 @@ public sealed unsafe partial class Runner
     private readonly HashSet<uint> stunProof = [];
     /// <summary>Stunned before: the game lets each further one in a row do less, that says nothing about the monster.</summary>
     private readonly HashSet<ulong> stunnedBefore = [];
-    private (ulong Id, uint Cast, DateTime At)? stunTried;
+    private (ulong Id, uint Cast, uint Stun, DateTime At)? stunTried;
 
     private void CheckStun(DateTime now)
     {
         if (stunTried is not { } tried || now - tried.At < TimeSpan.FromSeconds(0.9)) return;
         stunTried = null;
+        // The game can take the call and never do it: no cooldown running, no stun went out.
+        if (!ActionManager.Instance()->IsRecastTimerActive(ActionType.Action, tried.Stun))
+        {
+            lastControlledId = 0;
+            return;
+        }
         var n = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId == tried.Id);
         var first = stunnedBefore.Add(tried.Id);
         // The same cast still going, not one begun since.
@@ -117,7 +123,7 @@ public sealed unsafe partial class Runner
                 && !InterruptUnderWay(n)
                 && TryControl(stun, n, name, "stun", now))
             {
-                stunTried = (n.GameObjectId, n.CastActionId, now);
+                stunTried = (n.GameObjectId, n.CastActionId, stun, now);
                 return;
             }
         }
