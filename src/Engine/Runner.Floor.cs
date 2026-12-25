@@ -553,6 +553,10 @@ public sealed unsafe partial class Runner
                      && (TryPotion(now, "no natural regen on this floor") || now - lastPotion < TimeSpan.FromSeconds(4)))
                 why = "a potion";
         }
+        // Not once the way is open, nor late: the walk out and the clock come first.
+        else if (GameActions.Role == "Tank" && floor >= Dungeon.Current.HardAloneFrom && !Snap.IsBossFloor && !Snap.PassageActive && !behindSchedule
+                 && RecoveryRule.WaitForDefensive(TankMitReadyIn(), holdingForRecovery))
+            why = "Rampart and the big defensive on cooldown";
 
         // HP not coming back after 15s (a hidden penalty), or going down after 6s (a drain): waiting is pointless
         // on this floor.
@@ -572,7 +576,7 @@ public sealed unsafe partial class Runner
         // Never more than 75s in a row: the floor timer matters too.
         if (why == null || notRising || (holdingForRecovery && now - recoveryStart > TimeSpan.FromSeconds(75)))
         {
-            if (holdingForRecovery && why != null && !notRising) recoveryUseless = true;
+            if (holdingForRecovery && why != null && why.StartsWith("HP ") && !notRising) recoveryUseless = true;
             if (holdingForRecovery && why != null)
                 Note($"Floor {floor}: done waiting, moving on with {why}.");
             ReleaseRecoveryHold();

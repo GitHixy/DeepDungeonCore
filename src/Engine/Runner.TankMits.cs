@@ -49,13 +49,13 @@ public sealed unsafe partial class Runner
         return total <= 0 ? 0f : Math.Max(0f, total - done);
     }
 
-    /// <summary>A defensive (Rampart or the job's big one) ready within this many seconds.</summary>
-    private static bool TankMitReadyWithin(float seconds)
+    /// <summary>Seconds until Rampart or the job's big defensive is ready, 0 when one is.</summary>
+    private static float TankMitReadyIn()
     {
         var player = GameActions.Player;
-        if (player == null) return false;
+        if (player == null) return 0f;
         var (_, bigMit, _) = TankKit(player.ClassJob.RowId);
-        return RecastLeft(Rampart) <= seconds || (bigMit != 0 && RecastLeft(bigMit) <= seconds);
+        return bigMit == 0 ? RecastLeft(Rampart) : Math.Min(RecastLeft(Rampart), RecastLeft(bigMit));
     }
 
     private void TankMitigation(DateTime now)

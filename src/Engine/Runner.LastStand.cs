@@ -51,6 +51,8 @@ public sealed unsafe partial class Runner
         if (lastEnemyCastId == 0 || now - lastEnemyCastSeen > TimeSpan.FromSeconds(4)) return;
         // Still being cast: something else killed us.
         if (lastEnemyCastLeft > 0.6f || Config.DeadlyCasts.ContainsKey(lastEnemyCastId)) return;
+        // Nearly dead already (the invulnerability just over): anything would have.
+        if (endedCasts.Any(c => c.Action == lastEnemyCastName && c.HpBefore < 0.15f)) return;
         Config.DeadlyCasts[lastEnemyCastId] = lastEnemyCastName;
         plugin.ConfigService.Save();
         Note($"Floor {floor}: we died as {lastEnemyCastName} landed; next time the invulnerability goes up before it.");

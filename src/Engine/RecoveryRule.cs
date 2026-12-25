@@ -28,5 +28,11 @@ public static class RecoveryRule
     /// </summary>
     public static bool FullWithoutItems(string role, int floor) => floor > 50 || role is not ("Tank" or "Healer");
 
+    /// <summary>
+    /// Whether a tank with neither big defensive ready rests until one is. Not for a wait past 45 s; once waiting, to the end.
+    /// </summary>
+    /// <param name="readyIn">Seconds until the first of the two is back, 0 when one is.</param>
+    public static bool WaitForDefensive(float readyIn, bool waiting) => readyIn > 0f && (waiting || readyIn <= 45f);
+
     private const float MeleeReady = 0.8f;
 }
