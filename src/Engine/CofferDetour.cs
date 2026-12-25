@@ -9,6 +9,16 @@ public static class CofferDetour
     /// <summary>The same in a hurry: next to the path only.</summary>
     public const float MostInAHurry = 10f;
 
+    /// <summary>The same for a gold coffer when it may hold what the boss calls for: about eight seconds.</summary>
+    public const float MostWanted = 50f;
+
+    /// <summary>
+    /// Whether gold coffers are worth going out of the way for: no Steel for the boss, and time for them. One in eight
+    /// pomanders found is a Steel, and one gold coffer in forty a mimic.
+    /// </summary>
+    public static bool SteelWanted((int From, int To) floors, int floor, int steel, System.TimeSpan setToSpare)
+        => floor >= floors.From && floor <= floors.To && steel == 0 && setToSpare >= System.TimeSpan.FromMinutes(5);
+
     /// <summary>
     /// A floor that takes long is no hurry while its set has minutes to spare: a room just cleared is the safest place for
     /// coffers there is. On the deep floors the way out always comes first. <paramref name="late"/>: too long on this
@@ -20,9 +30,9 @@ public static class CofferDetour
     /// <summary>
     /// The walk through the coffer against the straight one. With the way out not in sight yet: there and back.
     /// </summary>
-    public static bool Worth(float toCoffer, float? cofferToExit, float? toExit, bool hurry)
+    public static bool Worth(float toCoffer, float? cofferToExit, float? toExit, bool hurry, bool wanted = false)
     {
         var extra = cofferToExit is { } rest && toExit is { } straight ? toCoffer + rest - straight : toCoffer * 2;
-        return extra <= (hurry ? MostInAHurry : Most);
+        return extra <= (wanted ? MostWanted : hurry ? MostInAHurry : Most);
     }
 }

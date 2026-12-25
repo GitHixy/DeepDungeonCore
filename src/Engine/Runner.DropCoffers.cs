@@ -16,7 +16,7 @@ namespace AutoPalace.Engine;
 /// reach and VBM isn't getting any closer to it, we walk over and open it ourselves. Not transformed (it can't be
 /// opened), not in a fight, not with a monster asleep around it or along the way, not when the set is short of time,
 /// one try per coffer. Above floor 180 only the ones close by. Silver ones off the way too on the floors the dungeon says
-/// (<see cref="SilverRule"/>).
+/// (<see cref="SilverRule"/>), and gold ones farther off while a Steel is missing for the boss.
 /// </summary>
 public sealed partial class Runner
 {
@@ -58,7 +58,7 @@ public sealed partial class Runner
         }
         // Late: VBM opens none any more. We take the ones right next to us or to the way out, or with time to spare on
         // the set the ones a short walk off as well.
-        var hurry = CofferDetour.Hurry(DeepTitleFloor, floorOverdue || behindSchedule, setToSpare);
+        var hurry = CofferDetour.Hurry(DeepTitleFloor && !SteelWanted, floorOverdue || behindSchedule, setToSpare);
         var player = GameActions.Player;
         if (player == null || Snap.IsBossFloor || GameActions.InCombat || GameActions.IsDead
             || GameActions.Transformed || !GameActions.Ready
@@ -89,7 +89,7 @@ public sealed partial class Runner
         var coffers = Plugin.ObjectTable
             .Where(o => IsCoffer(o) && !SilverUseless(o)
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
-                        && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) ? SilverRule.Reach : reach)
+                        && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) || Wanted(o) ? SilverRule.Reach : reach)
                         && (o.GameObjectId == dropGoing || FetchSilver(o) || OnTheWayOut(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
                                 && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
@@ -214,6 +214,8 @@ public sealed partial class Runner
                && SilverRule.WorthTheWalk(HuntingSilver, Vector3.Distance(o.Position, player.Position),
                    (float)player.CurrentHp / player.MaxHp, LateForSilver());
 
+        bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && SteelWanted;
+
         // The way out open, and we're not standing on it already.
         bool OnTheWayOut(IGameObject o)
         {
@@ -221,10 +223,12 @@ public sealed partial class Runner
             var exit = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position;
             var toCoffer = GameActions.FlatDistance(player.Position, o.Position);
             return CofferDetour.Worth(toCoffer, exit is { } e ? GameActions.FlatDistance(o.Position, e) : null,
-                       exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, hurry)
+                       exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, hurry, Wanted(o))
                    && !Walls.WalkBlocked(player.Position, o.Position);
         }
     }
+
+    private bool SteelWanted => Run?.Kind == RunKind.Title && CofferDetour.SteelWanted(Dungeon.Current.SteelHunt, floor, Snap.Count(Pomander.Steel), setToSpare);
 
     /// <summary>No more guessing where the traps are: disarmed or on show.</summary>
     private bool TrapsKnown => pomanderTookEffect.Contains(Pomander.Safety) || pomanderTookEffect.Contains(Pomander.Sight);

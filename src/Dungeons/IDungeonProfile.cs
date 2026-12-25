@@ -178,6 +178,9 @@ public interface IDungeonProfile
     /// <summary>The floors where silver coffers off the way are fetched too, for the aetherpool.</summary>
     (int From, int To) SilverHunt => (0, 0);
 
+    /// <summary>The floors where gold coffers off the way are fetched while no Steel is held for the boss.</summary>
+    (int From, int To) SteelHunt => (0, 0);
+
     /// <summary>Areas around a monster with no cast to see, known by their time.</summary>
     System.Collections.Generic.IReadOnlyList<Engine.TimedBlast> TimedBlasts => [];
 
