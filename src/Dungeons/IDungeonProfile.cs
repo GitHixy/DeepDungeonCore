@@ -158,6 +158,12 @@ public interface IDungeonProfile
     bool PotionsDrop => true;
 
     /// <summary>
+    /// A tank's interrupt goes only where the runner or VBM's floor module wants it. Otherwise VBM also puts it on any
+    /// cast at all, and it's on cooldown when a blast it was kept for comes.
+    /// </summary>
+    bool KeepInterrupt => false;
+
+    /// <summary>
     /// Where potions are only bought: from this floor they're drunk as freely as the Palace's, because the monsters'
     /// plain attacks outpace everything else (Heaven-on-High from 71).
     /// </summary>

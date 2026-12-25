@@ -55,6 +55,11 @@ public sealed class Vbm
         ("BossMod.Autorotation.xan.DeepDungeonAI", "Potion", "Disabled"),
     ];
 
+    private static readonly (string Module, string Track, string Option)[] KeepInterruptOverrides =
+    [
+        ("BossMod.Autorotation.xan.TankAI", "Interject2", "HintOnly"),
+    ];
+
     private readonly ICallGateSubscriber<IReadOnlyList<string>, bool, List<string>> configuration;
     private readonly ICallGateSubscriber<bool> aiIsEnabled;
     private readonly ICallGateSubscriber<string, string?> presetsGet;
@@ -350,7 +355,10 @@ public sealed class Vbm
                 if (!modules.ContainsKey(extra))
                     modules[extra] = new JsonArray();
 
-            foreach (var (module, track, option) in Dungeons.Dungeon.Current.PotionsDrop ? Overrides : [.. Overrides, .. ScarcePotionOverrides])
+            var dungeon = Dungeons.Dungeon.Current;
+            (string Module, string Track, string Option)[] overrides =
+                [.. Overrides, .. dungeon.PotionsDrop ? [] : ScarcePotionOverrides, .. dungeon.KeepInterrupt ? KeepInterruptOverrides : []];
+            foreach (var (module, track, option) in overrides)
             {
                 if (modules[module] is not JsonArray tracks) continue;
                 for (var i = tracks.Count - 1; i >= 0; i--)
