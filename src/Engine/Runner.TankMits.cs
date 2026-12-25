@@ -79,7 +79,7 @@ public sealed unsafe partial class Runner
             var dist = Vector3.Distance(n.Position, player.Position);
             if (n.TargetObjectId == player.GameObjectId && dist < 8f + n.HitboxRadius) onUs++;
             if (InFight(n) && dist < 5f + n.HitboxRadius) close++;
-            if (!n.IsCasting || n.CastActionId == 0 || dist > 40f) continue;
+            if (!n.IsCasting || n.CastActionId == 0 || dist > 40f || !CastDue(n)) continue;
             var name = ActionName(n.CastActionId);
             var expect = Math.Max(Brain.ExpectedHit(name), Learning.Bestiary.ExpectedShare(n.CastActionId));
             // A hornet's Final Sting past 100 (Kirtimukha, 120) hits for 70% of max HP, against the 22% the low floors

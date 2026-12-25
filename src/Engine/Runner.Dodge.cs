@@ -40,7 +40,7 @@ public sealed unsafe partial class Runner
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n)) continue;
             if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
-            if (a.HideFrom && CastLeft(n) > CoverLead) continue;
+            if (a.HideFrom ? CastLeft(n) > CoverLead : !CastDue(n)) continue;
             // One to hide from reaches across the room.
             if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : n.HitboxRadius + 15f)) continue;
             if (a.GetOut && !a.HideFrom) zones.Add(new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
@@ -246,6 +246,10 @@ public sealed unsafe partial class Runner
 
     private static float CastLeft(IBattleNpc n) => n.TotalCastTime - n.CurrentCastTime;
 
+    /// <summary>Time to answer a cast. Only one slowed by Lethargy waits, and bosses aren't slowed.</summary>
+    private bool CastDue(IBattleNpc n)
+        => Snap.IsBossFloor || SlowCastRule.Due(n.TotalCastTime, CastLeft(n), Bestiary.Ability(n.CastActionId) is { } a && HugeGetOut(n, a));
+
     private Vector3 dodgeMovedFrom;
     private DateTime dodgeMovedAt;
     private bool dodgeYielded;
@@ -304,7 +308,7 @@ public sealed unsafe partial class Runner
         {
             var stalled = DodgeStalled(at, now);
             var circle = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId != dodged.GameObjectId
-                && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && AreaCovers(n, at)
+                && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && CastDue(n) && AreaCovers(n, at)
                 // Still in it when it lands counts too: the way out of a blast ran along a line that kills (Death's Door).
                 && (!Navmesh.Busy || stalled || AreaCovers(n, dodgeGoal) || AreaCovers(n, DodgeSpot.Along(at, dodgeGoal, CastLeft(n) * RunSpeed))));
             if (circle != null)

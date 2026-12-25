@@ -132,7 +132,7 @@ public sealed unsafe partial class Runner
             EndLookAway();
             known = false;
         }
-        if (!known && GazeCone(caster) is { } cone && OutOfCone(caster, cone, player.Position, left) is { } side)
+        if (!known && CastDue(caster) && GazeCone(caster) is { } cone && OutOfCone(caster, cone, player.Position, left) is { } side)
         {
             if (now >= coneNotedUntil)
                 Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()} only reaches its front, out of it ({left:F1}s).");
@@ -146,7 +146,7 @@ public sealed unsafe partial class Runner
             return;
         }
         // Still time to fight. Not for a cone: getting behind the caster is a longer walk.
-        if (left > TurnAwayAt && !ConeNotGaze(caster.CastActionId))
+        if (left > TurnAwayAt && !(ConeNotGaze(caster.CastActionId) && CastDue(caster)))
         {
             if (lookingAway && now >= lookAwayUntil) EndLookAway();
             return;
@@ -234,7 +234,7 @@ public sealed unsafe partial class Runner
 
     private List<(IBattleNpc Caster, DodgeSpot.Zone Zone)> AreasBeingCast(ulong except = 0)
         => Plugin.ObjectTable.OfType<IBattleNpc>()
-            .Where(n => n.GameObjectId != except && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && !KnownMild(n))
+            .Where(n => n.GameObjectId != except && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && CastDue(n) && !KnownMild(n))
             .Select(n => (Caster: n, Zone: AreaOf(n))).Where(c => c.Zone != null).Select(c => (c.Caster, c.Zone!.Value)).ToList();
 
     /// <summary>

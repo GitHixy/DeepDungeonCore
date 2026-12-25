@@ -1940,6 +1940,8 @@ public sealed unsafe partial class Runner
 
     // ------------------------------------------------------------------ pomanders
 
+    private DateTime lateBagLogged = DateTime.MinValue;
+
     private void UsePomanders(DateTime now)
     {
         if (Plan == null || Run == null) return;
@@ -2001,6 +2003,13 @@ public sealed unsafe partial class Runner
         };
 
         var choice = DecidePomander(ctx);
+        if (behindSchedule && ctx.InCombat && aggro >= 2 && !Snap.PassageActive && now - lateBagLogged > TimeSpan.FromSeconds(10))
+        {
+            lateBagLogged = now;
+            var bag = string.Join(", ", Palace.All().Where(p => Snap.Count(p) > 0).Select(p => $"{p} {Snap.Count(p)}"));
+            Plugin.Log.Debug($"Floor {floor}: late with {aggro} on us, HP {ctx.HpRatio:P0}: {choice?.Pomander.ToString() ?? "nothing"} wanted "
+                             + $"(free {GameActions.FreeToUseItem()}, items blocked {ctx.ItemPenalty}, used here: {string.Join(", ", usedThisFloor)}; bag: {bag})");
+        }
         if (choice == null)
         {
             // Nothing left to do for this stage: close it so the next one can start.

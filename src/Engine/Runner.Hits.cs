@@ -125,7 +125,7 @@ public sealed unsafe partial class Runner
         var hp = GameActions.HpRatio;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
-            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || !CastDue(n)) continue;
             if (Vector3.Distance(n.Position, player.Position) > 40f) continue;
             // One we hide from does nothing to us in cover: a potion only when there's none.
             if (Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true } && !(noCover && coverCaster == n.GameObjectId)) continue;

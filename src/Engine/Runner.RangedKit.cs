@@ -33,7 +33,7 @@ public sealed unsafe partial class Runner
         var aggro = Plugin.ObjectTable.OfType<IBattleNpc>()
             .Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == player.GameObjectId);
         var heavyCast = Plugin.ObjectTable.OfType<IBattleNpc>().Any(n =>
-            GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && n.CastActionId != 0
+            GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && n.CastActionId != 0 && CastDue(n)
             && (Brain.ExpectedHit(ActionName(n.CastActionId)) >= 0.3 || Learning.Bestiary.ExpectedShare(n.CastActionId) >= 0.3));
 
         if (hp < 0.5f && Try(SecondWind, "Second Wind")) return;
