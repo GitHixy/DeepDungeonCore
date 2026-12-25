@@ -77,6 +77,7 @@ public sealed unsafe partial class Runner
         }
         else if (move.HideFrom)
         {
+            if (StepUpToInterject(caster, player.Position, now)) return;
             TakeCover(caster, player.Position, now);
             return;
         }

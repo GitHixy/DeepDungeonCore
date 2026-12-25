@@ -48,9 +48,45 @@ public sealed unsafe partial class Runner
         var am = ActionManager.Instance();
         return am->IsRecastTimerActive(ActionType.Action, interrupt)
             ? am->GetRecastTimeElapsed(ActionType.Action, interrupt) < 1f
-            : n.CurrentCastTime < (interrupt == Interject && n.TotalCastTime >= 3.5f && Bestiary.Ability(n.CastActionId) is { HideFrom: true }
-                                   && GameActions.Player is { } me && GameActions.FlatDistance(me.Position, n.Position) <= me.HitboxRadius + n.HitboxRadius + 3f
-                ? 1.5f : 0.6f);
+            : BlastToInterject(n) ? InterjectGap(n) <= 0f && n.CurrentCastTime < 1.5f
+            : n.CurrentCastTime < 0.6f;
+    }
+
+    /// <summary>A blast to hide from, long enough for a tank to get to its caster and interrupt it.</summary>
+    private static bool BlastToInterject(IBattleNpc n)
+        => GameActions.Role == "Tank" && n.IsCastInterruptible && n.TotalCastTime >= 3.5f && Bestiary.Ability(n.CastActionId) is { HideFrom: true };
+
+    /// <summary>Yalms between us and Interject's reach of it.</summary>
+    private static float InterjectGap(IBattleNpc n)
+        => GameActions.Player is { } me ? GameActions.FlatDistance(me.Position, n.Position) - me.HitboxRadius - n.HitboxRadius - 3f : float.MaxValue;
+
+    /// <summary>
+    /// Interject is ready and its caster a few steps away: up to it, with no wall, trap or sleeping monster on the way. The
+    /// interrupt itself goes out as soon as it reaches. False: cover, as usual.
+    /// </summary>
+    private bool StepUpToInterject(IBattleNpc caster, Vector3 at, DateTime now)
+    {
+        if (!BlastToInterject(caster) || !GameActions.Unlocked(Interject)
+            || ActionManager.Instance()->IsRecastTimerActive(ActionType.Action, Interject)) return false;
+        var gap = InterjectGap(caster);
+        if (!InterruptRule.WorthAStep(gap, CastLeft(caster), RunSpeed)) return false;
+        if (gap <= 0f)
+        {
+            HoldFor(caster, at, now);
+            if (Navmesh.Busy) Navmesh.Stop();
+            return true;
+        }
+        var goal = Vector3.Lerp(at, caster.Position, (gap + 0.7f) / Math.Max(GameActions.FlatDistance(at, caster.Position), 0.1f));
+        if (!Walls.Clear(at, goal) || !StraightLineClear(at, goal) || DodgeSpot.Wakes(at, goal, Sleepers(at))) return false;
+        var fresh = !dodgeHeld || dodgeCaster != caster.GameObjectId;
+        HoldFor(caster, at, now);
+        if (fresh) Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, up to it for the interrupt ({gap:F0} y).");
+        if (fresh || !Navmesh.Busy || GameActions.FlatDistance(goal, dodgeGoal) > 1f)
+        {
+            dodgeGoal = goal;
+            BossMoveTo(goal, 1f);
+        }
+        return true;
     }
 
     /// <summary>
