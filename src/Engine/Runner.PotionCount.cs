@@ -19,6 +19,8 @@ public sealed partial class Runner
     private DateTime hoardOpenedAt = DateTime.MinValue;
     /// <summary>The coffer of this floor's hoard was there to open, and we stood close to it.</summary>
     private bool hoardCofferNear;
+    /// <summary>When the game said we obtained the piece. It can come before the coffer is open.</summary>
+    private DateTime hoardObtainedAt = DateTime.MinValue;
 
     /// <summary>
     /// The hoard's coffer opened, by VBM or by us: closed and next to us a moment ago, not to be opened any more. The bags
@@ -34,6 +36,8 @@ public sealed partial class Runner
         var closed = Plugin.ObjectTable.FirstOrDefault(o => o.BaseId == Dungeon.Current.HoardCoffer && o.IsTargetable);
         if (closed != null) hoardCofferNear = GameActions.FlatDistance(closed.Position, player.Position) < 6f;
         else if (hoardCofferNear) HoardOpened("its coffer is open");
+        // Opened before we saw it closed.
+        else if (hoardObtainedAt >= floorStart && DateTime.UtcNow - hoardObtainedAt > TimeSpan.FromSeconds(3)) HoardOpened("the game says so");
     }
 
     private void HoardOpened(string how)
@@ -74,7 +78,12 @@ public sealed partial class Runner
                 message.LogMessageId == HoardSensedLog ? "here" : "not here", own ? "our Intuition" : "on its own");
             return;
         }
-        if (message.LogMessageId is HoardObtainedLog or HoardPartyObtainedLog) HoardOpened("the game says so");
+        if (message.LogMessageId is HoardObtainedLog or HoardPartyObtainedLog)
+        {
+            hoardObtainedAt = DateTime.UtcNow;
+            Plugin.Log.Info("Floor {Floor}: the game says the hoard is ours (its coffer {State})", floor,
+                Plugin.ObjectTable.Any(o => o.BaseId == Dungeon.Current.HoardCoffer && o.IsTargetable) ? "still closed" : "not there to open");
+        }
         if (message.LogMessageId != HoardDiscoveredLog) return;
         hoardDugAt = System.DateTime.UtcNow;
         Plugin.Log.Info("Floor {Floor}: the Accursed Hoard is found, its coffer is there to open", floor);
