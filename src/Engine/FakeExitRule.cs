@@ -5,7 +5,8 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// The floor map marks the exit's room from the start. With a fake one it marks two, and the fake's mark goes once we've
-/// stepped on it. Which of the two is the fake can't be told before.
+/// stepped on it. Which of the two is the fake can't be told before. A fake is a trap: a Landmine for 80% of max HP, an
+/// ambush, a transformation. A Safety takes it away with the others.
 /// </summary>
 public static class FakeExitRule
 {

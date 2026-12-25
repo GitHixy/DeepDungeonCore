@@ -40,5 +40,8 @@ public static class RecoveryRule
     /// </summary>
     public static bool DrinkAgainstDamageOverTime(float hp, bool damageOverTime) => damageOverTime && hp < 0.5f;
 
+    /// <summary>The HP to step on an exit with that may be a fake: a Landmine under it takes 80%.</summary>
+    public static float BeforeUnsureExit(bool waiting) => waiting ? 0.95f : 0.9f;
+
     private const float MeleeReady = 0.8f;
 }

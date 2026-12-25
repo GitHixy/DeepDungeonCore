@@ -22,6 +22,8 @@ public sealed class PalaceSnapshot
     public int CurrentEnchantment;
     public int RoomsRevealed;
     public int RoomsTotal;
+    /// <summary>The map marks more than one exit: all but one are fakes, each with a trap under it.</summary>
+    public bool FakeExits;
     public bool LayoutIsBossArena;
 
     /// <summary>One more than the highest <see cref="Pomander"/> id.</summary>
@@ -142,6 +144,7 @@ public static unsafe class Palace
 
         Span<int> doors = stackalloc int[25];
         for (var i = 0; i < doors.Length && i < dd->MapData.Length; i++) doors[i] = (int)dd->MapData[i];
+        s.FakeExits = Engine.FakeExitRule.OneIsFake(doors.ToArray());
         AutoPalace.Learning.ClosedCorridors.Update(s.DungeonId, s.Floor, dd->LayoutInitializationType, doors);
     }
 
