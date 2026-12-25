@@ -1,5 +1,7 @@
 using AutoPalace.Dungeons;
 using System;
+using System.Collections.Generic;
+using System.Linq;
 using AutoPalace.Game;
 using Dalamud.Game.Chat;
 
@@ -19,6 +21,9 @@ public sealed partial class Runner
 
     private Pomander overcap = Pomander.None;
     private DateTime overcapAt = DateTime.MinValue;
+    private int overcapFloor;
+    /// <summary>One of the stack is about to be used: a moment's wait before trying a coffer. Not longer, or every other coffer waits too.</summary>
+    private bool OvercapPending => overcap != Pomander.None && DateTime.UtcNow - overcapAt < TimeSpan.FromSeconds(6);
     /// <summary>When a full stack was left in its coffer (nothing gained by using one): stop going back to it.</summary>
     private DateTime overcapLeftAt = DateTime.MinValue;
 
@@ -33,6 +38,7 @@ public sealed partial class Runner
             if (item == Pomander.None) return;
             overcap = item;
             overcapAt = DateTime.UtcNow;
+            overcapFloor = floor;
             Plugin.Log.Info("Floor {Floor}: the coffer holds a {Pomander} and we have 3: using one to take it", floor, overcap);
         }
         catch (Exception ex)
@@ -47,7 +53,7 @@ public sealed partial class Runner
         if (overcap == Pomander.None) return;
         var p = overcap;
         // Stale (VBM went elsewhere, or the floor changed): forget it.
-        if (now - overcapAt > TimeSpan.FromSeconds(60) || Snap.Count(p) < 3)
+        if (now - overcapAt > TimeSpan.FromSeconds(60) || Snap.Count(p) < 3 || overcapFloor != floor)
         {
             overcap = Pomander.None;
             return;
@@ -62,6 +68,20 @@ public sealed partial class Runner
             Plugin.Log.Debug("Floor {Floor}: {Pomander} at 3, nothing gained by using one: coffer left", floor, p);
             overcapLeftAt = now;
             overcap = Pomander.None;
+            return;
+        }
+        // Item Penalty, or the game turned it down on this floor already: none can be used, so none fits.
+        if ((p != Pomander.Serenity && GameActions.ItemsBlocked) || pomanderFailures.GetValueOrDefault(p) >= 2)
+        {
+            Note($"Floor {floor}: {Palace.Name(p)} can't be used here and we have 3: leaving the coffer.");
+            overcapLeftAt = now;
+            overcap = Pomander.None;
+            if (GameActions.Player is { } me)
+                foreach (var c in Plugin.ObjectTable.Where(o => IsCoffer(o) && GameActions.FlatDistance(o.Position, me.Position) < 5f))
+                {
+                    dropTried.Add(c.GameObjectId);
+                    cairnCoffersTried.Add(c.GameObjectId);
+                }
             return;
         }
         if (UsePomanderTracked(p, now))

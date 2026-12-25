@@ -118,6 +118,7 @@ public sealed partial class Runner
             EndCairnCoffer();
             return false;
         }
+        if (OvercapPending) return true;
         if (now - cairnCofferInteract > TimeSpan.FromSeconds(2) && GameActions.Ready && !GameActions.Occupied)
         {
             cairnCofferInteract = now;

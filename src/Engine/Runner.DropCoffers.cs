@@ -132,7 +132,7 @@ public sealed partial class Runner
                         EndDrop();
                         return false;
                     }
-                    if (overcap != Pomander.None) return true;
+                    if (OvercapPending) return true;
                     dropInteracts++;
                     dropInteractAt = now;
                     GameActions.Interact(target);
