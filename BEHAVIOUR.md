@@ -141,6 +141,7 @@ this file changes.
 ## 15. Pomanders and stones
 
 - Each plugin has its own rules for what to use and when. The core asks the game, checks that it went through and tries again if not.
+- After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
 - A Safety or a Sight counts only once the game has confirmed it.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, and the one for kills before a boss.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.

@@ -1538,6 +1538,7 @@ public sealed unsafe partial class Runner
             return;
         }
 
+        if (GameActions.Player is { } hunter && !GameActions.IsDead && HuntStone(now, hunter)) return;
         if (GameActions.Player is { } walker && !GameActions.IsDead && !NeverWakeHandled && KeepClear(now, walker)) return;
         if (HoldForRecovery(now))
         {

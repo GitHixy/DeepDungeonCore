@@ -375,7 +375,7 @@ public sealed partial class Runner
         => Plugin.ObjectTable.Any(o => o.BaseId == Dungeon.Current.SilverCoffer && o.IsTargetable && Vector3.Distance(o.Position, at) < 40f);
 
     private List<IBattleNpc> SleepersAround(Vector3 at, float radius)
-        => Plugin.ObjectTable.OfType<IBattleNpc>()
+        => StoneRule.Safe(StoneLeft(DateTime.UtcNow)) ? [] : Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !InFight(n)
                         && Vector3.Distance(n.Position, at) < radius + n.HitboxRadius)
             .ToList();
