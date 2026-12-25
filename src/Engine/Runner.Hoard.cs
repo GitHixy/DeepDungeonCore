@@ -1,5 +1,6 @@
 using AutoPalace.Dungeons;
 using System;
+using System.Linq;
 using System.Numerics;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -8,7 +9,8 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// The Accursed Hoard: a Pomander of Intuition shows where it's buried. Walk there (around the
-/// traps), dig it up, then carry on to the Cairn. VBM doesn't go for it on its own.
+/// traps), dig it up, open the coffer that comes up, then carry on to the Cairn. VBM opens it too, but not once we walk
+/// to an open Cairn with it paused.
 /// Skipped on boss floors, with a nearly full inventory (the reward would be lost) and after 45s, fights not counted.
 /// </summary>
 public sealed unsafe partial class Runner
@@ -25,6 +27,13 @@ public sealed unsafe partial class Runner
     private Vector3? hoardNoWayFrom;
     private int hoardNoWays;
 
+    private DateTime sackSince = DateTime.MinValue;
+    private DateTime sackLook = DateTime.MinValue;
+    private bool sackLeft;
+    /// <summary>Where we stood when every way to the coffer passed a possible trap, and how many times.</summary>
+    private Vector3? sackNoWayFrom;
+    private int sackNoWays;
+
     private void ResetHoard()
     {
         hoardSince = DateTime.MinValue;
@@ -33,6 +42,10 @@ public sealed unsafe partial class Runner
         hoardDigs = 0;
         hoardNoWayFrom = null;
         hoardNoWays = 0;
+        sackSince = DateTime.MinValue;
+        sackLeft = false;
+        sackNoWayFrom = null;
+        sackNoWays = 0;
     }
 
     private static IGameObject? FindHoard()
@@ -65,6 +78,7 @@ public sealed unsafe partial class Runner
         // Not called during a fight: the time it took is given back.
         if (hoardSince != DateTime.MinValue && now - hoardLook > TimeSpan.FromSeconds(1)) hoardSince += now - hoardLook;
         hoardLook = now;
+        if (OpenHoardCoffer(now)) return true;
         // Dug up in passing, during a fight or transformed: its spot can stay in the object table.
         if (hoardDugAt >= floorStart) hoardDone = true;
         // Only once a Pomander of Intuition went through: the hoard object can be in the table
@@ -153,6 +167,77 @@ public sealed unsafe partial class Runner
             hoardDigs++;
             GameActions.Interact(hoard);
         }
+        return true;
+    }
+
+    /// <summary>
+    /// The coffer of a hoard we found, by us or in passing: opened before anything else, the open Cairn included.
+    /// True while busy with it.
+    /// </summary>
+    private bool OpenHoardCoffer(DateTime now)
+    {
+        // Not called during a fight, as above.
+        if (sackSince != DateTime.MinValue && now - sackLook > TimeSpan.FromSeconds(1)) sackSince += now - sackLook;
+        sackLook = now;
+        if (sackLeft || !Config.DigHoard || Snap.IsBossFloor || hoardDugAt < floorStart || hoardOpenedAt >= floorStart
+            || GameActions.Transformed || GameActions.Player is not { } player) return false;
+
+        var coffer = Plugin.ObjectTable
+            .Where(o => o.BaseId == Dungeon.Current.HoardCoffer && o.IsTargetable)
+            .OrderBy(o => GameActions.FlatDistance(o.Position, player.Position))
+            .FirstOrDefault();
+        // It takes a moment to come up.
+        if (coffer == null) return now - hoardDugAt < TimeSpan.FromSeconds(3);
+
+        var dist = GameActions.FlatDistance(coffer.Position, player.Position);
+        if (sackSince == DateTime.MinValue)
+        {
+            sackSince = now;
+            safeOptionalFailed = false;   // another walk's, since then
+            Note($"Floor {floor}: opening the Accursed Hoard's coffer ({dist:F0} y).");
+        }
+        if (sackNoWayFrom is { } from)
+        {
+            if (GameActions.FlatDistance(from, player.Position) < 8f) return false;
+            sackNoWayFrom = null;
+            safeOptionalFailed = false;
+            sackSince = now;
+        }
+        if (safeOptionalFailed)
+        {
+            safeOptionalFailed = false;
+            if (++sackNoWays < 5)
+            {
+                sackNoWayFrom = player.Position;
+                if (sackNoWays == 1) Note($"Floor {floor}: no trap-free way to the Accursed Hoard's coffer from here, looking again on the way.");
+                return false;
+            }
+        }
+        var why = GameActions.FreeBagSlots() == 0 ? "no room in the bags"
+            : behindSchedule && dist > 15f ? "no time to go back for it"
+            : sackNoWays >= 5 ? "no trap-free way there"
+            : now - sackSince > TimeSpan.FromSeconds(30) ? "couldn't open it"
+            : null;
+        if (why != null)
+        {
+            Note($"Floor {floor}: leaving the Accursed Hoard's coffer: {why}.");
+            sackLeft = true;
+            return false;
+        }
+
+        SetStep(Phase.Exploring, $"Floor {floor}: to the Accursed Hoard's coffer");
+        watchSince = DateTime.MinValue;
+        if (dist > HoardReach)
+        {
+            if (!Navmesh.Busy && !SafeNavBusy && ActionReady(1))
+            {
+                ClearTarget();
+                SafeMoveTo(coffer.Position, "the Accursed Hoard's coffer", now, optional: true);
+            }
+            return true;
+        }
+        if (Navmesh.Busy) Navmesh.Stop();
+        if (GameActions.Ready && !GameActions.Occupied && ActionReady(2.5)) GameActions.Interact(coffer);
         return true;
     }
 

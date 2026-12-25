@@ -134,6 +134,9 @@ public interface IDungeonProfile
     /// <summary>The buried treasure the item of intuition reveals.</summary>
     uint HoardObject { get; }
 
+    /// <summary>The coffer that comes up once it's found, the same object in every dungeon: a sack is inside.</summary>
+    uint HoardCoffer => 2007543;
+
     /// <summary>Trap objects once revealed.</summary>
     uint[] TrapObjects { get; }
     /// <summary>Boss casts that push us from the middle of the arena whatever immunity we have.</summary>
