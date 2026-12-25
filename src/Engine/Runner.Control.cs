@@ -23,6 +23,11 @@ public sealed unsafe partial class Runner
     /// 30% of a DPS's HP every 3 s. By name, since the bestiary has it under another action.
     /// </summary>
     private const string SelfHaste = "Haste";
+    /// <summary>
+    /// The Heaven-on-High Yuki's draw-in (26-29): 30 y of reach, through traps and other monsters, with a cone right after.
+    /// Not the other draw-ins: over 700 in the recordings of the Palace and Orthos cost next to nothing, dodged as usual.
+    /// </summary>
+    private const string LongDrawIn = "Enter Night";
     private DateTime lastControl = DateTime.MinValue;
     private DateTime lastControlScan = DateTime.MinValue;
     /// <summary>The monster we last interrupted or stunned: its cast still shows for a moment after.</summary>
@@ -105,7 +110,8 @@ public sealed unsafe partial class Runner
                             || (book?.Note.Contains("inflicts", StringComparison.OrdinalIgnoreCase) ?? false)
                             // Tailwind: another monster hits twice as hard for a minute.
                             || (book?.Note.Contains("grants damage up", StringComparison.OrdinalIgnoreCase) ?? false)
-                            || name.Equals(SelfHaste, StringComparison.OrdinalIgnoreCase);
+                            || name.Equals(SelfHaste, StringComparison.OrdinalIgnoreCase)
+                            || name.Equals(LongDrawIn, StringComparison.OrdinalIgnoreCase);
 
             // Anything interruptible: the cast is lost for them, the 30s cooldown is all it costs us.
             // Charybdis (90% of max HP) can be interrupted: with such a monster in the fight, only dangerous casts
