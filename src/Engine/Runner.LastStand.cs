@@ -105,7 +105,7 @@ public sealed unsafe partial class Runner
             if (lastEnemyCastName.Length == 0 || !lastEnemyCastName.Equals(ActionName(n.CastActionId)))
                 lastEnemyCastName = ActionName(n.CastActionId);
             // One to hide from counts whatever its average says: WorthInvuln asks for its worst.
-            if (((Config.DeadlyCasts.ContainsKey(n.CastActionId) && !IsGaze(n.CastActionId)) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
+            if (((Config.DeadlyCasts.ContainsKey(n.CastActionId) && !IsGaze(n.CastActionId) && !Brain.NeverHurt(lastEnemyCastName)) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
                  || Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true }
                  || (Learning.Bestiary.ExpectedShare(n.CastActionId) is var book && book >= 0.5 && book >= GameActions.HpRatio - LastStandRule.Margin(onUs, 0.02))) && n.TotalCastTime - n.CurrentCastTime < 2f
                 && WorthInvuln(n, n.CastActionId, lastEnemyCastName, onUs))

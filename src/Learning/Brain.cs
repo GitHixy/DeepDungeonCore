@@ -455,6 +455,10 @@ public sealed class Brain
     public double WorstHit(string castName)
         => Math.Max(Data.Hits.TryGetValue(castName, out var h) ? h.Max : 0, CommunityKnowledge.ExpectedHit(castName));
 
+    /// <summary>Measured five times or more without ever taking anything. A cast that killed us has our last HP on its record.</summary>
+    public bool NeverHurt(string castName)
+        => Data.Hits.TryGetValue(castName, out var h) && h.Count >= 5 && WorstHit(castName) <= 0;
+
     public MobStats? Mob(uint baseId) => Data.Mobs.GetValueOrDefault(baseId);
 
     /// <summary>A monster that stops a tank's packs while it's in the fight (see MobStats.BreaksPacks).</summary>
