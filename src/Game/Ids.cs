@@ -65,6 +65,12 @@ public static class Ids
 
     /// <summary>The mudball and the bomb a votive candelabra of Pilgrim's Traverse turns us into for a floor.</summary>
     public const uint VotiveForm = 4708;
+
+    /// <summary>The floor enchantments that forbid the dungeon's stones: demiclones and incense.</summary>
+    public static readonly uint[] StonePenalties = [3489, 4591];
+
+    /// <summary>Pilgrim's Traverse: a Purification's barrier against the next ailment, and a Barkbalm's doubled HP.</summary>
+    public const uint Pure = 4589, Balm = 4584;
     public const uint Toad = 439;
     public const uint Frog = 1101;
     public const uint Chicken = 1102;

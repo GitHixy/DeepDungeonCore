@@ -291,8 +291,8 @@ public sealed class StatusOverlay
                 tip: $"{Dungeon.Current.PotionName}s this attempt: found in coffers, drunk, and what's in the bag.{regenWait}"));
         else
             tiles.Add(w => Theme.Tile(FontAwesomeIcon.Flask, $"{bag}", "regen", bag >= cfg.MinSustainingPotions ? Theme.Good : Theme.Warn, w, meter: regenBar, meterColor: Theme.Warn,
-                tip: $"{Dungeon.Current.PotionName}s in the bag, a regen. None are found down here, they're bought outside."
-                     + (t.Active ? $" {t.PotionsUsed} drunk this attempt." : "") + regenWait));
+                tip: $"{Dungeon.Current.PotionName}s in the bag, a regen, bought outside."
+                     + (t.Active ? $" This attempt: {t.PotionsUsed} drunk, {t.PotionsFound} found in coffers." : "") + regenWait));
         if (instant != 0)
         {
             var count = AutoPalace.Game.InstantPotions.Count;
@@ -525,10 +525,16 @@ public sealed class StatusOverlay
         var komainu = Timed("Komainu", AuspiceLeft(Ids.KomainuFavor));
         var inugami = Timed("Inugami", AuspiceLeft(Ids.InugamiFavor));
         var senri = Timed("Senri", AuspiceLeft(Ids.SenriFavor));
+        var haste = Timed("Haste", Dungeon.Current.Items.Contains(Pomander.Haste) ? GameActions.BuffLeft(0, "Haste") : 0f);
+        var votive = Dungeon.Current.VotiveEffects.TryGetValue(runner.Snap.CurrentEnchantment, out var lit) ? lit : default;
         var cells = new (FontAwesomeIcon Icon, string Label, Vector4 Color, bool On, string? Value, float F, string Tip)[]
         {
             (FontAwesomeIcon.ShieldAlt, "Steel", Theme.Crystal, steel.On, steel.Value, steel.Fraction, $"{Palace.Name(Pomander.Steel)}: less damage taken."),
             (FontAwesomeIcon.FistRaised, "Strength", Theme.Gold, strength.On, strength.Value, strength.Fraction, $"{Palace.Name(Pomander.Strength)}: more damage dealt."),
+            (FontAwesomeIcon.Forward, "Haste", Theme.Gold, haste.On, haste.Value, haste.Fraction, $"{Palace.Name(Pomander.Haste)}: weaponskills, spells and auto-attacks come faster."),
+            (FontAwesomeIcon.HandSparkles, "Pure", Theme.Good, GameActions.HasStatus(Ids.Pure), "ready", 1f, $"{Palace.Name(Pomander.Purification)}: the next ailment is blocked."),
+            (FontAwesomeIcon.Heartbeat, "Balm", Theme.Good, GameActions.HasStatus(Ids.Balm), "floor", 1f, "Barkbalm: twice the HP, and Feo Ul fights beside us."),
+            (FontAwesomeIcon.Fire, votive.Name ?? "", votive.Bad ? Theme.Bad : Theme.Gold, votive.Name != null, "floor", 1f, $"A votive candelabra lit on the last floor: {votive.What}."),
             (FontAwesomeIcon.Ankh, "Raising", Theme.Good, runner.RaisingReady, runner.RaisingReady ? "ready" : null, 1f,
                 $"A {Palace.Name(Pomander.Raising)} armed: one KO gets us back up."),
             (form switch { Pomander.Rage => FontAwesomeIcon.Dragon, Pomander.Lust => FontAwesomeIcon.Heart, Pomander.Resolution => FontAwesomeIcon.Crown, Pomander.Dread => FontAwesomeIcon.Robot, _ => FontAwesomeIcon.Magic },

@@ -70,6 +70,7 @@ public sealed partial class Runner
 
     private void OnHoardLogMessage(ILogMessage message)
     {
+        if (!Snap.InPalace) return;
         if (message.LogMessageId is HoardSensedLog or HoardNotSensedLog)
         {
             var own = usedThisFloor.Contains(Pomander.Intuition);

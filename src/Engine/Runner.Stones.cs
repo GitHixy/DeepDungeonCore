@@ -73,6 +73,7 @@ public sealed unsafe partial class Runner
     private bool UseStones(DateTime now)
     {
         NoteStonesHeld();
+        NoteFloorEffect();
         if (stoneAsked is { } asked)
         {
             if (Snap.Stones.Count(s => s == asked.Stone) < asked.Held)
@@ -92,7 +93,7 @@ public sealed unsafe partial class Runner
             else return true;
         }
 
-        if (stoneUsed != 0 || stoneTries >= StoneTriesAllowed || Plan == null || Run == null || !Config.AutoPomanders || GameActions.IsDead
+        if (stoneUsed != 0 || stoneTries >= StoneTriesAllowed || GameActions.HasAnyStatus(Ids.StonePenalties) || Plan == null || Run == null || !Config.AutoPomanders || GameActions.IsDead
             || GameActions.Transformed || !GameActions.Ready || GameActions.Occupied
             || DecideStone(MomentForStones(now)) is not { } use)
         {
@@ -141,6 +142,18 @@ public sealed unsafe partial class Runner
             MonstersNear = enemies.Count(n => me != null && n.IsTargetable && GameActions.FlatDistance(n.Position, me.Position) < 40f),
             BadEnchantment = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.HasAnyStatus(Ids.BadEnchantments),
         };
+    }
+
+    private int effectNoted;
+
+    /// <summary>What a votive lit on the floor before does here, once a floor.</summary>
+    private void NoteFloorEffect()
+    {
+        var id = Snap.CurrentEnchantment;
+        if (id == effectNoted) return;
+        effectNoted = id;
+        if (Dungeon.Current.VotiveEffects.TryGetValue(id, out var e)) Note($"Floor {floor}: {e.Name}, {e.What}.");
+        else if (id != 0) Plugin.Log.Debug("Floor {Floor}: floor effect {Id}", floor, id);
     }
 
     private void NoteStonesHeld()

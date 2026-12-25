@@ -29,7 +29,8 @@ public sealed partial class Runner
 
     private void OnOvercapLogMessage(ILogMessage message)
     {
-        if (message.LogMessageId != PomanderOvercapLog) return;
+        // Each plugin of the family hears every dungeon's messages.
+        if (message.LogMessageId != PomanderOvercapLog || !Snap.InPalace) return;
         try
         {
             if (!message.TryGetIntParameter(0, out var id) || id <= 0) return;

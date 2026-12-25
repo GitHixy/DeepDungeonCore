@@ -420,6 +420,8 @@ public sealed partial class Runner : IDisposable
             if (wasInPalace)
             {
                 wasInPalace = false;
+                // What's bought before the next set isn't found.
+                potionsSeen = -1;
                 OnLeftPalace();
                 if (!Running) return;
             }

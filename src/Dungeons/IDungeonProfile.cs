@@ -194,6 +194,9 @@ public interface IDungeonProfile
     /// </summary>
     System.Collections.Generic.IReadOnlyDictionary<uint, uint> Auspices => System.Collections.Immutable.ImmutableDictionary<uint, uint>.Empty;
 
+    /// <summary>What a votive candelabra lit on the floor before does to this one, by the game's effect id.</summary>
+    System.Collections.Generic.IReadOnlyDictionary<int, VotiveEffect> VotiveEffects => System.Collections.Immutable.ImmutableDictionary<int, VotiveEffect>.Empty;
+
     /// <summary>The floors where silver coffers off the way are fetched too, for the aetherpool.</summary>
     (int From, int To) SilverHunt => (0, 0);
 

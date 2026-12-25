@@ -191,7 +191,8 @@ public static class Bestiary
                             if (id == 0) continue;
                             var v = m["Vulnerabilities"] as JObject;
                             var abl = new List<BeastAbility>();
-                            foreach (var a in (m["Abilities"] as JArray) ?? [])
+                            // One entry of Pilgrim's Traverse is null.
+                            foreach (var a in (m["Abilities"] as JArray ?? []).OfType<JObject>())
                             {
                                 var aid = (uint?)a["Id"] ?? 0;
                                 if (aid == 0) continue;
