@@ -59,7 +59,8 @@ public sealed partial class Runner
         if (usedThisFloor.Contains(Pomander.Sight)) list.Add(("Map", "map revealed (Sight)"));
         else if (Snap.RoomsTotal > 0 && Snap.RoomsRevealed >= Snap.RoomsTotal) list.Add(("Map", "map revealed"));
         if (usedThisFloor.Contains(Pomander.Serenity)) list.Add(("Serenity", "enchantments off (Serenity)"));
-        if (hoardDugAt >= floorStart) list.Add(("Hoard", "Accursed Hoard dug up"));
+        if (hoardOpenedAt >= floorStart) list.Add(("Hoard", "Accursed Hoard taken"));
+        else if (hoardDugAt >= floorStart) list.Add(("HoardShown", "Accursed Hoard found, its coffer is still closed"));
         else if (usedThisFloor.Contains(Pomander.Intuition))
             list.Add(hoardSensedAt >= floorStart - TimeSpan.FromSeconds(10) ? ("HoardShown", "Accursed Hoard shown") : ("HoardSearch", "looked for a hoard (Intuition)"));
         else if (hoardSensedAt >= floorStart - TimeSpan.FromSeconds(10)) list.Add(("HoardHere", "an Accursed Hoard is here"));

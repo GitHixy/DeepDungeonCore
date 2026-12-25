@@ -56,7 +56,7 @@ public sealed class TitleRunState
     /// <summary>This attempt's Sustaining Potions: picked up and drunk inside the Palace.</summary>
     public int PotionsFound { get; set; }
     public int PotionsUsed { get; set; }
-    /// <summary>Pieces of the Accursed Hoard dug up this attempt.</summary>
+    /// <summary>Pieces of the Accursed Hoard taken out of their coffers this attempt.</summary>
     public int HoardFound { get; set; }
     /// <summary>The set (1 = floors 1-10) a Raising is armed in, 0 = none: kept across plugin reloads.</summary>
     public int RaisingSet { get; set; }

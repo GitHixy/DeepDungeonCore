@@ -303,7 +303,7 @@ public sealed class StatusOverlay
         }
         tiles.AddRange([
             w => Theme.Tile(FontAwesomeIcon.Gem, $"{t.HoardFound}", instant != 0 ? "hoard" : "accursed hoard", t.HoardFound > 0 ? Theme.Gold : Theme.TextMuted, w,
-                valueColor: t.HoardFound > 0 ? Theme.GoldBright : Theme.Text, tip: "Pieces of the Accursed Hoard dug up this attempt."),
+                valueColor: t.HoardFound > 0 ? Theme.GoldBright : Theme.Text, tip: "Pieces of the Accursed Hoard taken out of their coffers this attempt."),
             w => Theme.Tile(FontAwesomeIcon.Stopwatch, $"{runner.FloorTime:m\\:ss}",
                 pace.Floors > 0 ? $"avg {TimeSpan.FromSeconds(pace.AvgSeconds):m\\:ss} · stuck {pace.Stuck}" : "this floor",
                 good ? Theme.Good : Theme.Crystal, w,
@@ -517,7 +517,7 @@ public sealed class StatusOverlay
         var form = runner.Transformation;
         var formT = Timed("Form", runner.Transformed
             ? Math.Max(GameActions.BuffLeft(Ids.Transfigured, "Transfigured"), GameActions.BuffLeft(Ids.VotiveForm, "Transfigured")) : 0f);
-        var hoardKey = fx.Contains("Hoard") ? "Hoard dug" : fx.Contains("HoardShown") || fx.Contains("HoardHere") ? "Hoard here"
+        var hoardKey = fx.Contains("Hoard") ? "Hoard taken" : fx.Contains("HoardShown") || fx.Contains("HoardHere") ? "Hoard here"
             : fx.Contains("HoardSearch") ? "No hoard" : "Hoard";
         var hoardOn = hoardKey is "Hoard dug" or "Hoard here";
         var food = Timed("Food", GameActions.StatusLeft(Ids.WellFed));
