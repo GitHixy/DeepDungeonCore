@@ -155,6 +155,9 @@ public static unsafe class GameActions
     /// <summary>The floor's "Auto-heal Penalty": HP doesn't come back by waiting.</summary>
     public static bool NoNaturalRegen => HasStatusNamed("Auto-heal Penalty", "Auto-Heal Penalty");
 
+    /// <summary>Losing HP over time: it goes on after the fight, for up to 30 s.</summary>
+    public static bool DamageOverTime => HasStatusNamed("Poison", "Concussion", "Bleeding", "Burns");
+
     /// <summary>The floor's "Item Penalty": no potions.</summary>
     public static bool ItemsBlocked => HasStatus(Ids.ItemPenalty) || HasStatusNamed("Item Penalty");
 

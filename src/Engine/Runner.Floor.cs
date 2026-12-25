@@ -484,6 +484,7 @@ public sealed unsafe partial class Runner
 
     private bool holdingForRecovery;
     private DateTime recoveryStart = DateTime.MinValue;
+    private DateTime recoveryJudgedFrom = DateTime.MinValue;
     private float recoveryStartHp;
     // Under Item Penalty with HP falling, "done waiting" was followed by a new wait in the same tick, over and
     // over. Once waiting has got nothing back, not again this floor.
@@ -531,6 +532,7 @@ public sealed unsafe partial class Runner
         }
 
         string? why = null;
+        var damageOverTime = GameActions.DamageOverTime;
         if (GameActions.ShortDebuff(60) is { } d)
         {
             why = $"{d.Name} ({d.Left:F0}s)";
@@ -546,6 +548,8 @@ public sealed unsafe partial class Runner
         {
             if (GameActions.HpRatio < InstantPotionRule.RestLine(GameActions.ItemCount(Dungeon.Current.InstantPotionItem), !GameActions.NoNaturalRegen && !recoveryUseless))
                 DrinkInstant(now, "recovering");
+            if (RecoveryRule.DrinkAgainstDamageOverTime(GameActions.HpRatio, damageOverTime) && !PotionRegenOn)
+                TryPotion(now, "still losing HP after the fight");
             if (!GameActions.NoNaturalRegen && !recoveryUseless)
                 why = $"HP {GameActions.HpRatio:P0}";
             // Auto-heal Penalty: waiting gets nothing back. A potion, or carry on (scarce potions: only when low).
@@ -554,13 +558,20 @@ public sealed unsafe partial class Runner
                 why = "a potion";
         }
         // Not once the way is open, nor late: the walk out and the clock come first.
-        else if (GameActions.Role == "Tank" && floor >= Dungeon.Current.HardAloneFrom && !Snap.IsBossFloor && !Snap.PassageActive && !behindSchedule
+        // On its own, not after the HP check: where HP doesn't come back by waiting, that one ends with nothing to wait for.
+        if (why == null && GameActions.Role == "Tank" && floor >= Dungeon.Current.HardAloneFrom && !Snap.IsBossFloor && !Snap.PassageActive && !behindSchedule
                  && RecoveryRule.WaitForDefensive(TankMitReadyIn(), holdingForRecovery))
             why = "Rampart and the big defensive on cooldown";
 
         // HP not coming back after 15s (a hidden penalty), or going down after 6s (a drain): waiting is pointless
         // on this floor.
-        var waited = now - recoveryStart;
+        // Poison runs out: whether HP comes back is judged from its end.
+        if (damageOverTime)
+        {
+            recoveryJudgedFrom = now;
+            recoveryStartHp = GameActions.HpRatio;
+        }
+        var waited = now - (recoveryJudgedFrom > recoveryStart ? recoveryJudgedFrom : recoveryStart);
         var falling = waited > TimeSpan.FromSeconds(6) && GameActions.HpRatio < recoveryStartHp - 0.02f;
         var notRising = holdingForRecovery && why != null && why.StartsWith("HP ")
                         && (falling || (waited > TimeSpan.FromSeconds(15) && GameActions.HpRatio <= recoveryStartHp + 0.01f));

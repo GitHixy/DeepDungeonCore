@@ -34,5 +34,11 @@ public static class RecoveryRule
     /// <param name="readyIn">Seconds until the first of the two is back, 0 when one is.</param>
     public static bool WaitForDefensive(float readyIn, bool waiting) => readyIn > 0f && (waiting || readyIn <= 45f);
 
+    /// <summary>
+    /// Whether a rest needs a regen potion at once: poison or bleeding goes on after the fight, and stacked it takes more
+    /// than resting gives back.
+    /// </summary>
+    public static bool DrinkAgainstDamageOverTime(float hp, bool damageOverTime) => damageOverTime && hp < 0.5f;
+
     private const float MeleeReady = 0.8f;
 }
