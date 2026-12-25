@@ -97,6 +97,7 @@ public sealed partial class Runner
             dropNoWayFrom.Remove(id);
             dropTried.Remove(id);
         }
+        ForgetGuardsGone();
         silverWaits = false;
         if (HuntingSilver) LookAtSilver();
         var coffers = Plugin.ObjectTable

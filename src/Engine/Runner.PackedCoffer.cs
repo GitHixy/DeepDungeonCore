@@ -61,6 +61,11 @@ public sealed partial class Runner
 
     private enum LureState { Busy, Failed }
 
+    /// <summary>A coffer left for the monsters asleep around it is a coffer like any other once they're gone.</summary>
+    private void ForgetGuardsGone()
+        => packedCoffersLeft.RemoveWhere(id => Plugin.ObjectTable.SearchById(id) is { } o && GameActions.Player is { } player
+            && GameActions.FlatDistance(o.Position, player.Position) < 40f && SleepersAround(o.Position, GuardRadius).Count < CofferGuards);
+
     private static bool IsCoffer(IGameObject o)
         => o.IsTargetable && (o.ObjectKind == ObjectKind.Treasure && !OpenedAlready(o)
                               || o.ObjectKind == ObjectKind.EventObj && (o.BaseId == Dungeon.Current.SilverCoffer || o.BaseId == Dungeon.Current.GoldCoffer));
@@ -117,6 +122,7 @@ public sealed partial class Runner
         // Already walking to the monster we chose (Runner.PackSeek): carry on.
         if (seekTarget != 0) return SeekPack(now, player);
 
+        ForgetGuardsGone();
         // ------------------------------------------------ a coffer guarded by a pack
         var coffer = (Plan?.OpenChests ?? false) && !behindSchedule
             ? Plugin.ObjectTable
