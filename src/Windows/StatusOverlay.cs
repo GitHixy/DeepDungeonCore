@@ -568,7 +568,7 @@ public sealed class StatusOverlay
         }
     }
 
-    /// <summary>EchoAI's part of its section: the risk it sees, what raises it, and how its warnings have turned out. Not there in a build without the model.</summary>
+    /// <summary>EchoAI's part of its section: the risk it sees, what raises it, and how many dangers it saw coming. Not there in a build without the model.</summary>
     private static void Echo(Runner runner)
     {
         if (EchoModel.Current is not { } model) return;
@@ -585,7 +585,11 @@ public sealed class StatusOverlay
         Line(echo.Risk == null ? "Watching. It speaks up in fights." : echo.Reasons.Count > 0 ? $"Because of: {string.Join(", ", echo.Reasons.Take(3))}" : "Nothing out of the ordinary.",
             warns ? Theme.Text : Theme.TextMuted);
         var score = echo.Score;
-        Pair("Warnings since the plugin loaded", $"{score.Warnings} · {score.Right} right · {score.Missed} missed", Theme.TextMuted);
+        if (score.Dangers == 0) return;
+        Pair("Dangers it saw coming", $"{score.Right} of {score.Dangers}", Theme.TextMuted);
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip($"Times HP fell under 30% in a fight, and those it had warned of within the ten seconds before, since this model came. "
+                          + $"It warned {score.Warnings} times in all: a danger a potion or a pomander stopped in time doesn't count as one.");
     }
 
     /// <summary>

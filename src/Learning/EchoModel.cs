@@ -32,6 +32,9 @@ public sealed class EchoModel
     /// <summary>The model this build carries, null when it has none.</summary>
     public static EchoModel? Current => Loaded.Value;
 
+    /// <summary>The seconds of fight it learned from: each training has its own number.</summary>
+    public long Seconds { get; }
+
     /// <summary>The risk from which it warns.</summary>
     public double Threshold { get; }
 
@@ -44,6 +47,7 @@ public sealed class EchoModel
     private EchoModel(JObject data)
     {
         if (data["features"]!.Count() != Enum.GetValues<Feature>().Length) throw new InvalidDataException("another set of features");
+        Seconds = (long)data["seconds"]!;
         Threshold = (double)data["threshold"]!;
         start = (double)data["base"]!;
         averageRate = (double)data["average"]!;

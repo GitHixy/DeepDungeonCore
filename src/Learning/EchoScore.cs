@@ -20,8 +20,11 @@ public sealed class EchoScore
     public int Right { get; private set; }
     public int Missed { get; private set; }
 
-    /// <summary>A warning still waiting to be proved.</summary>
-    public bool Waiting => warnedAt != null;
+    /// <summary>Goes on from what was counted before.</summary>
+    public EchoScore(int warnings = 0, int right = 0, int missed = 0) => (Warnings, Right, Missed) = (warnings, right, missed);
+
+    /// <summary>Every time HP fell under <see cref="Low"/> in a fight.</summary>
+    public int Dangers => Right + Missed;
 
     /// <summary>One look: our HP, whether we're fighting (it can't see a trap coming), and whether the risk is past the threshold.</summary>
     public Event Look(DateTime now, double hp, bool fighting, bool risky)

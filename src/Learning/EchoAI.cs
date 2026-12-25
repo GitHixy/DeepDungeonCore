@@ -1,10 +1,12 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Numerics;
 using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.Types;
+using Newtonsoft.Json;
 using static AutoPalace.Learning.EchoModel;
 
 namespace AutoPalace.Learning;
@@ -32,6 +34,10 @@ public sealed class EchoAI
         [Feature.FloorShare, Feature.MaxHp],
     ];
 
+    /// <summary>The score as kept on disk. Another model starts from nothing.</summary>
+    private sealed record Kept(long Model, int Warnings, int Right, int Missed);
+
+    private readonly string file;
     private readonly Action<string> note;
     /// <summary>Our HP at each of the last looks, the latest last.</summary>
     private readonly List<double> hpBefore = [];
@@ -45,7 +51,32 @@ public sealed class EchoAI
     private DateTime? fightSince;
     private uint maxHp;
 
-    public EchoAI(Action<string> note) => this.note = note;
+    public EchoAI(string dir, Action<string> note)
+    {
+        this.note = note;
+        file = Path.Combine(dir, "echo-ai.json");
+        try
+        {
+            if (File.Exists(file) && JsonConvert.DeserializeObject<Kept>(File.ReadAllText(file)) is { } kept && kept.Model == EchoModel.Current?.Seconds)
+                Score = new EchoScore(kept.Warnings, kept.Right, kept.Missed);
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Warning(e, "EchoAI's score can't be read, starting again");
+        }
+    }
+
+    private void Keep(EchoModel model)
+    {
+        try
+        {
+            File.WriteAllText(file, JsonConvert.SerializeObject(new Kept(model.Seconds, Score.Warnings, Score.Right, Score.Missed)));
+        }
+        catch (Exception e)
+        {
+            Plugin.Log.Warning(e, "EchoAI's score can't be saved");
+        }
+    }
 
     /// <summary>This build carries the model.</summary>
     public static bool Available => EchoModel.Current != null;
@@ -121,7 +152,9 @@ public sealed class EchoAI
             }
         }
 
-        switch (Score.Look(now, hp, fighting, Risk >= model.Threshold))
+        var turned = Score.Look(now, hp, fighting, Risk >= model.Threshold);
+        if (turned != EchoScore.Event.None) Keep(model);
+        switch (turned)
         {
             case EchoScore.Event.Warned: note($"EchoAI (only watching): danger ahead, {said}"); break;
             case EchoScore.Event.Right: note($"EchoAI (only watching): it was right, HP {hp:P0}"); break;
