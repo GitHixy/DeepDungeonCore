@@ -677,7 +677,7 @@ public sealed unsafe partial class Runner
         // there out of combat, so it's reachable and woke nobody; the most recent crumb that's clear of every sleeper.
         Vector3? goal = null;
         List<Vector3>? goalPath = null;
-        for (var i = trail.Count - 1; i >= 0 && goal == null; i--)
+        for (var i = TrailInReach(player.Position) ? trail.Count - 1 : -1; i >= 0 && goal == null; i--)
         {
             var crumb = trail[i];
             var back = TrailBack(i);
@@ -752,6 +752,12 @@ public sealed unsafe partial class Runner
         return path is { Count: > 0 } ? Navmesh.Follow(path) : Navmesh.MoveTo(goal);
     }
 
+    /// <summary>
+    /// The trail stops where the fight began, and the fight moves us: the straight way back to its last crumb is ground
+    /// we haven't walked, so no possible trap may lie on it.
+    /// </summary>
+    private bool TrailInReach(Vector3 from) => trail.Count > 0 && StraightLineClear(from, trail[^1]);
+
     /// <summary>The trail walked backwards, from the latest crumb down to crumb <paramref name="to"/>.</summary>
     private List<Vector3> TrailBack(int to)
     {
@@ -777,7 +783,7 @@ public sealed unsafe partial class Runner
                                     && !SleepingZones(player.Position, spot).Any(z => InZone(z, spot));
         Vector3? goal = null;
         List<Vector3>? goalPath = null;
-        for (var i = trail.Count - 1; i >= 0 && goal == null; i--)
+        for (var i = TrailInReach(player.Position) ? trail.Count - 1 : -1; i >= 0 && goal == null; i--)
         {
             var crumb = trail[i];
             var back = TrailBack(i);
@@ -795,7 +801,7 @@ public sealed unsafe partial class Runner
             if (away.LengthSquared() > 0.01f)
             {
                 var spot = player.Position + Vector3.Normalize(away) * 10f;
-                if (Navmesh.OnMesh(spot) && Clear(spot) && AggroOnPath(player.Position, [spot], spot).Count == 0) goal = spot;
+                if (Navmesh.OnMesh(spot) && Clear(spot) && StraightLineClear(player.Position, spot) && AggroOnPath(player.Position, [spot], spot).Count == 0) goal = spot;
             }
         }
         if (goal is not { } g) return false;
