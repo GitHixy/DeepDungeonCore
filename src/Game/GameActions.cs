@@ -76,6 +76,9 @@ public static unsafe class GameActions
 
     public static float FlatDistance(Vector3 a, Vector3 b) => new Vector2(a.X - b.X, a.Z - b.Z).Length();
 
+    /// <summary>Where an exit stood that never took us (a fake one): not looked at again on this floor.</summary>
+    public static readonly List<Vector3> DeadExits = [];
+
     public static IGameObject? Nearest(uint baseId, bool targetableOnly = true)
     {
         var p = Player;
@@ -86,6 +89,7 @@ public static unsafe class GameActions
         {
             if (o.BaseId != baseId) continue;
             if (targetableOnly && !o.IsTargetable) continue;
+            if (DeadExits.Count > 0 && DeadExits.Any(e => FlatDistance(e, o.Position) < 1f)) continue;
             var d = Vector3.DistanceSquared(o.Position, p.Position);
             if (d < bestDist)
             {

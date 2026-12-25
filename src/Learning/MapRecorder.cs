@@ -139,6 +139,7 @@ public sealed unsafe class MapRecorder
                 if (room is >= 0 and < 25) home = (room, new Vector2(player.Position.X, player.Position.Z));
                 map.G = rooms.ToArray().Select(f => (int)f).ToList();
                 Plugin.Log.Info("Floor graph at {Sec:F0}s: {Graph}; we're in room {Room} at {X:F0},{Z:F0}", sec, Describe(flags), room, player.Position.X, player.Position.Z);
+                if (Engine.FakeExitRule.OneIsFake(flags)) Plugin.Log.Info("Floor graph: two exits on the map, one of them is a fake");
             }
             if (room >= 0 && room < 25)
             {

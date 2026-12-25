@@ -281,6 +281,7 @@ public sealed unsafe partial class Runner
         bossBaseId = 0;
         noBossSince = DateTime.MinValue;
         caution = behindSchedule = floorOverdue = false;
+        ForgetDeadPassages();
         deathRecorded = false;
         stuckCount = 0;
         watchSince = DateTime.MinValue;
@@ -1528,6 +1529,7 @@ public sealed unsafe partial class Runner
 
         if (Snap.PassageActive)
         {
+            if (SteppingOffPassage(now)) return;
             var cairn = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false);
             if (cairn != null)
             {
@@ -1537,6 +1539,7 @@ public sealed unsafe partial class Runner
                 var d = GameActions.FlatDistance(cairn.Position, GameActions.Player!.Position);
                 if (d < 2.2f)
                 {
+                    if (PassageDoesNothing(now, cairn, d)) return;
                     onCairnAt = now;
                     PinOnCairn(true);
                     // The transference only starts near the middle: the edge of the circle isn't enough.
