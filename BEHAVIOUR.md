@@ -1,0 +1,161 @@
+# What the core does
+
+Every behaviour shared by AutoPalace, AutoOrthos, AutoHeaven and AutoPilgrim, in short. "The exit" is the Cairn, Beacon or
+Pylon of Passage. What belongs to one dungeon (when each pomander or stone is used, boss tactics, special monsters) is in
+that plugin. The numbers are the ones in the code. Each section below is one message in the Discord channel, edited when
+this file changes.
+
+## 1. Who does what
+
+- VBM fights, dodges what it knows and walks to monsters. vnavmesh walks routes. Palantir gives the spots where a trap can be.
+- The core decides what happens next. For short moments it stops VBM to walk or act itself, then hands back.
+- Each floor gets a play style, from only opening the exit to three monsters at a time. Practice runs try them out, a title run takes the safest proven one.
+- Monsters that hurt us before, or that the bestiary flags, switch the floor to careful play.
+- If something else keeps switching VBM off, it's switched back on and you're told.
+- "Stop after this set" finishes the set first. After a plugin update the run picks up where it was.
+
+## 2. The clock
+
+- Every set has 60 minutes. Each floor has a time budget, tighter on deep floors and when the boss ahead usually takes long.
+- Behind the budget, or slower than other players' pace allows: only what opens the exit, then out.
+- Three minutes on one floor: only what opens the exit, then straight there.
+- Two minutes around the same spot with every careful way refused: straight on, possible traps or not.
+- Sprint is used between fights.
+
+## 3. Finding monsters and pulling
+
+- Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
+- A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from.
+- Where two at once are too much, pairs are split as well: deep floors for damage dealers, all of Eureka Orthos, and any floor without items.
+- Too close to pull only one: a few steps back first.
+- Nothing in sight for 8 seconds: a walk to where monsters usually stand, from the maps players share. After that, to rooms not seen yet.
+- Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away.
+- Monsters that hear: near them we walk instead of running.
+
+## 4. Tanks and packs
+
+- Tanks take packs of three. Four with HP over 85% and both big defensives ready.
+- One at a time when: HP is under 60%, both big defensives are on cooldown, items are blocked, a monster has Berserk or Damage Up, a dangerous monster is in the fight, or two monsters need the same interrupt.
+- With one big defensive on cooldown, nothing is added to a fight under 85% HP (70% with ten instant potions or more).
+- A set where packs went badly drops to three only with both defensives ready, then to one at a time.
+- In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
+
+## 5. Who dies first
+
+- With two or more on us, the target is chosen by danger, and it only changes for a clear reason.
+- First: monsters about to blow up, healers of other monsters, and those that keep Frostbite on us.
+- Then: monsters that hurt us before or are flagged, then the one closest to dying.
+- Last: witched monsters and an Imp under Ice Spikes.
+- Monsters that blow up on a timer are killed in time, or witched, petrified or stepped away from.
+- No progress on a target for 45 seconds: we leave it for another.
+
+## 6. Dodging
+
+- Moves VBM doesn't know are dodged from the bestiary: get behind, get out, get in, or hide behind a wall.
+- VBM standing in an area about to land: we walk out ourselves, except on a tank.
+- A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
+- Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
+- Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side.
+- A cast slowed by Lethargy is answered late, so hits aren't lost.
+- Before a boss's push: near the middle, so it doesn't throw us into the edge.
+- Fights that drift towards sleeping monsters are moved to a quiet spot.
+- Turned into an owlet or toad with two or more on us: we run until it ends.
+
+## 7. Interrupts and stuns
+
+- Interrupts are kept for casts that kill, take our actions away or cover the whole room. Others get one when nothing worse can come.
+- Tanks walk up to 6 yalms to interrupt a room-wide blast.
+- Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
+- Casters and healers have neither, and dodge.
+
+## 8. Defensives
+
+- Tanks: the short defensive before a big hit, with two or more on us, or under 80% HP. Then Rampart, then the big one, never both at once.
+- Reprisal with two or more in reach. Thrill of Battle under 50%.
+- Invulnerability under 20% HP, or right before a cast that would kill.
+- How hard each cast hits is measured, and shared between players. Before one that would leave us under 20%, a potion goes in.
+- Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more.
+- Dark Knight: Abyssal Drain is kept as a heal.
+- Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
+- Bard, Machinist, Dancer: Second Wind under 50%. Dancer: Curing Waltz under 65%. Tactician and Shield Samba on packs, big casts and hard boss fights.
+- Arm's Length, Feint and Dismantle take the edge off plain attacks, one at a time.
+
+## 9. Potions and food
+
+- Regen potions that drop (Palace of the Dead) are drunk freely: at the start of dangerous fights, and again when the regen ends.
+- Regen potions that are only bought (the other dungeons) wait until the fight has really hurt. In Heaven-on-High and Pilgrim's Traverse they're drunk freely from floor 71.
+- A new one never goes over a regen with more than 3 seconds left.
+- Instant potions (Hyper, Super, Max): with ten or more, under 80% HP in a fight. With fewer, later. The last two wait for 50%.
+- Resting with a regen running: no instant potion on top. Where HP doesn't come back by itself, an instant one ready within 15 seconds is waited for.
+- Main-stat potions: on bosses, on three or more past floor 50, or when the clock runs late. Not while you hold instant potions, which share the cooldown.
+- Food is eaten when Well Fed has under five minutes left: the one you picked, or the best Vitality food in the bag.
+
+## 10. Resting
+
+- Rest starts under 70% HP for damage dealers, 60% for tanks and healers. On deep floors 85% and 75%.
+- It goes on for about another quarter of the HP bar. Melee get going at 80% above the deep floors.
+- Healers, Paladin, Dancer and Red Mage heal themselves. Healers also cleanse.
+- Poison, Silence and other short debuffs are waited out, or cured with Echo Drops when it's Silence.
+- With items blocked, fights start from 85% HP or more. Tanks and healers only from floor 51.
+- From floor 61 in Heaven-on-High, tanks wait for a big defensive that is 15 seconds away or less.
+- After a Raising: up to 90% first. Never more than 75 seconds in a row, and not again on a floor where HP doesn't come back.
+
+## 11. Traps and walls
+
+- Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones.
+- No clean way: another way round, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP.
+- Corridors the floor doesn't have are known, and walks go through the open doors.
+- Running into a wall is noticed in a second and a half, and the character steps to where the room is.
+- A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
+- Trap spots seen by players are added where Palantir knows few.
+
+## 12. Coffers
+
+- VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves.
+- Dropped by monsters: up to 30 yalms away, 15 above floor 180.
+- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry. Also those within 15 yalms of the exit.
+- Silver: from 85% HP, because some blow up. On Heaven-on-High 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near.
+- Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one.
+- Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
+- A possible trap on every way there: tried again from other places, five times at most.
+- Monsters asleep around it: left, and taken once they're gone.
+- Three of its pomander already held: one of ours is used first, if that isn't a waste. On floors without items it's left.
+
+## 13. Accursed Hoard
+
+- After an Intuition the hoard is dug up before leaving the floor, if there are three free bag slots and a way without traps.
+- It gets 45 seconds, fights not counted. Not on boss floors nor behind schedule.
+- Its coffer is opened before anything else. The counter goes up when it's open.
+- The game gives the sacks when the set is cleared. Between sets the appraiser opens them.
+
+## 14. The exit and the end of a set
+
+- The exit's room is guessed from the map before it's in sight.
+- Monsters asleep next to the open exit are pulled one at a time until one is left. Tanks taking packs don't.
+- Attacked on the exit with the transfer nearly done: we stay and fight there.
+- Fake exits (Heaven-on-High): a Safety disarms them. Without one, rest to 90-95% HP before stepping on. One that does nothing is left for the other.
+- The last floor has no monsters: we walk to its exit and use it, because the climb only counts then.
+- Bosses are fought by VBM with the plugin's help. You can choose to fight one yourself.
+
+## 15. Pomanders and stones
+
+- Each plugin has its own rules for what to use and when. The core asks the game, checks that it went through and tries again if not.
+- A Safety or a Sight counts only once the game has confirmed it.
+- A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, and the one for kills before a boss.
+- Magicite, demiclones and incense wait for the character to stand still.
+- In Heaven-on-High, Komainu, Inugami and Senri are visited for their buff when one is within 45 yalms and the way is safe.
+
+## 16. Between sets
+
+- Potions: with fewer than 20 left and something to trade for them, we go out and buy, in stacks of 20. Up to 80 before the sets that drink them freely.
+- Sacks go to the appraiser, with at least two free bag slots.
+- Tomestones: if you turn it on, Knightshopper buys your list when they reach the number you set.
+- After a lost title run: again, another job, close the game or shut down the PC, as you chose.
+- Two title runs can be kept, one per save slot. You're asked before anything resets one.
+
+## 17. What it learns and shares
+
+- On your PC: how each play style goes per role and set, how hard casts hit, which monsters are dangerous, and the HP at which emergency pomanders go up.
+- From other players, once enough of them agree: the same things, used as a warning. What your own runs show always counts more.
+- Shared, unless you turn it off: floors, maps, fights and that a run is going on, under a random id. No character name, world or chat.
+- EchoAI looks at every fight once a second and says how likely HP is to fall under 30% within ten seconds. It only watches: nothing acts on it.

@@ -1,0 +1,36 @@
+name: Show behaviour
+
+# Keeps the Discord messages with BEHAVIOUR.md the same as the file: edits them, never writes new ones for a change.
+
+on:
+  push:
+    branches: [main]
+    paths: [BEHAVIOUR.md, tools/behaviour.py, .github/workflows/behaviour.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: behaviour
+
+jobs:
+  show:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - run: python3 tools/behaviour.py
+        env:
+          CORE_BEHAVIOUR_WEBHOOK: ${{ secrets.CORE_BEHAVIOUR_WEBHOOK }}
+      - name: Keep the messages' ids
+        if: always()
+        run: |
+          git add data/behaviour-messages.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git config user.name github-actions
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git commit -qm "Ids of the behaviour messages"
+          git pull -q --rebase origin main
+          git push -q

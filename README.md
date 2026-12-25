@@ -16,3 +16,8 @@ read it; the trained model and its training aren't in this repository and aren't
 
 `data/closed-corridors.json` (where a room's closed sides are walled off) comes from
 [ffxiv_bossmod](https://github.com/awgil/ffxiv_bossmod), BSD 3-Clause: see `data/LICENSE-ffxiv_bossmod.txt`.
+
+## Behaviour
+
+[BEHAVIOUR.md](BEHAVIOUR.md) lists in short everything the core does. A commit that changes a behaviour changes that
+file too, and the workflow edits the messages that show it on Discord.
