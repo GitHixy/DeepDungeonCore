@@ -310,7 +310,7 @@ public sealed partial class Runner
         // Worked out again from each new room: the nearer we are, the better the guess.
         if (mine == cairnGuessFrom) return cairnGuess;
         cairnGuessFrom = mine;
-        var est = ClosedCorridors.Middle(passage) ?? CairnGrid.Estimate(new Vector2(me.X, me.Z), passage, mine);
+        var est = ClosedCorridors.Middle(passage) ?? CairnGrid.Estimate(new Vector2(me.X, me.Z), passage, mine, floor);
         var atlas = Atlas.For(GameActions.Territory);
         // An atlas Cairn spot only when it's the one: close to the guess and no other one near it.
         var (at, snapped) = CairnGrid.Snap(est, atlas?.Cairns.Select(c => c.Pos) ?? []);

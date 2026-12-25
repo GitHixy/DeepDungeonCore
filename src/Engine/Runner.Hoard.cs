@@ -75,7 +75,7 @@ public sealed unsafe partial class Runner
 
         // A transformation lasts seconds and is there for the kills: the hoard waits until it ends.
         // Not given up, and its 45s don't run meanwhile.
-        if (Transformation != null || GameActions.HasStatus(Ids.Transfigured))
+        if (Transformation != null || GameActions.Transformed)
         {
             if (hoardSince != DateTime.MinValue) hoardSince = now;
             return EndHoard();

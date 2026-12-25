@@ -73,7 +73,7 @@ public sealed partial class Runner
     private bool PassageGuards(DateTime now, IPlayerCharacter player)
     {
         pullingGuard = false;
-        if (!Snap.PassageActive || TankPacks || InKillForm || (behindSchedule && SetTime >= LastStretch) || GameActions.HasStatus(Ids.Transfigured)) return false;
+        if (!Snap.PassageActive || TankPacks || InKillForm || (behindSchedule && SetTime >= LastStretch) || GameActions.Transformed) return false;
         if (!Vbm.HasFocusPreset || !(CanPullFromRange(player) || GameActions.HasRangedPull)) return false;
         var passage = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false);
         var close = passage != null && GameActions.FlatDistance(passage.Position, player.Position) <= GuardsFrom;

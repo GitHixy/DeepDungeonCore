@@ -46,7 +46,7 @@ public sealed partial class Runner
     {
         var player = GameActions.Player;
         if (player == null || behindSchedule || Snap.IsBossFloor || !(Plan?.OpenChests ?? false)
-            || GameActions.HasStatus(Ids.Transfigured))
+            || GameActions.Transformed)
         {
             EndCairnCoffer();
             return false;

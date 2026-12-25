@@ -62,7 +62,7 @@ public sealed unsafe partial class Runner
     {
         if (!GameActions.InCombat || GameActions.IsDead || now - lastTankMitTry < TimeSpan.FromSeconds(0.5)) return;
         var player = GameActions.Player;
-        if (player == null || player.ClassJob.Value.Role != 1 || GameActions.HasStatus(Ids.Transfigured)) return;
+        if (player == null || player.ClassJob.Value.Role != 1 || GameActions.Transformed) return;
         var (shortMit, bigMit, bigStatus) = TankKit(player.ClassJob.RowId);
         if (shortMit == 0) return;
         lastTankMitTry = now;
@@ -218,7 +218,7 @@ public sealed unsafe partial class Runner
         // Cairn open: more monsters only cost time (unless the plan clears the floor).
         if (HeadingOut) return;
         var retrying = gatherId != 0 && now < gatherUntil;
-        if ((!retrying && now - lastGather < TimeSpan.FromSeconds(6)) || dodgeHeld || lookingAway || Halted || GameActions.HasStatus(Ids.Transfigured)) return;
+        if ((!retrying && now - lastGather < TimeSpan.FromSeconds(6)) || dodgeHeld || lookingAway || Halted || GameActions.Transformed) return;
         var player = GameActions.Player;
         if (player == null || GameActions.HpRatio < 0.75f) return;
         var want = TankPullNow();

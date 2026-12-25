@@ -101,6 +101,9 @@ public interface IDungeonProfile
     Vector3 AppraiserPosition { get; }
     string SackSuffix { get; }
 
+    /// <summary>Whether an item, by its English name, is one of the hoard's sacks.</summary>
+    bool IsSack(string name) => name.EndsWith(SackSuffix, System.StringComparison.OrdinalIgnoreCase);
+
     // ------------------------------------------------------------ objects
     /// <summary>The object that opens with kills and takes us to the next floor.</summary>
     uint PassageObject { get; }
@@ -110,6 +113,9 @@ public interface IDungeonProfile
 
     /// <summary>Distance between the centres of neighbouring rooms on the floor's 5x5 grid, east-west and north-south.</summary>
     System.Numerics.Vector2 RoomPitch { get; }
+
+    /// <summary>The same on one floor, where the sets are built to different sizes (Pilgrim's Traverse).</summary>
+    System.Numerics.Vector2 RoomPitchAt(int floor) => RoomPitch;
 
     /// <summary>The exit that appears once a boss is down.</summary>
     uint BossExitObject { get; }
@@ -172,6 +178,12 @@ public interface IDungeonProfile
 
     /// <summary>An item's name in the game ("Pomander of Sight").</summary>
     string ItemName(AutoPalace.Game.Pomander item);
+
+    /// <summary>What the three slots beside the items hold, as players call it ("demiclone"); empty in a dungeon without them.</summary>
+    string StoneWord => "";
+
+    /// <summary>What the director's number for a slot stands for (0 is an empty slot): its name and what it does.</summary>
+    (string Name, string What) Stone(byte stone) => ("", "");
 
     /// <summary>Boss floors and their bosses, for the settings.</summary>
     (int Floor, string Name)[] Bosses { get; }

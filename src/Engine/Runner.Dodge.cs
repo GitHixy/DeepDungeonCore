@@ -31,7 +31,7 @@ public sealed unsafe partial class Runner
     private void DodgeDirectional(DateTime now)
     {
         var player = GameActions.Player;
-        if (player == null || GameActions.IsDead || GameActions.HasStatus(Ids.Transfigured)) { EndDodge(); return; }
+        if (player == null || GameActions.IsDead || GameActions.Transformed) { EndDodge(); return; }
 
         IBattleNpc? caster = null;
         Learning.BeastAbility? move = null;
@@ -549,7 +549,7 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player != null) RecordTrail(player);
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
-            || GameActions.HasStatus(Ids.Transfigured) || dodgeHeld || passageHold || DungeonMovementHold() != null || TankPacks)
+            || GameActions.Transformed || dodgeHeld || passageHold || DungeonMovementHold() != null || TankPacks)
         { EndDrag(); return; }
 
         // Never a walk into what's being cast: from out of its reach, one went through the caster's cone (the Look, 70% of

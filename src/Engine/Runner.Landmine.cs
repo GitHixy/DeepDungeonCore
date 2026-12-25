@@ -31,7 +31,7 @@ public sealed partial class Runner
         }
         var player = GameActions.Player;
         if (player == null || !GameActions.InCombat || GameActions.IsDead || dodgeHeld || lookingAway
-            || GameActions.HasStatus(Ids.Transfigured))
+            || GameActions.Transformed)
         {
             EndMine();
             return;

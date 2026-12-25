@@ -20,7 +20,7 @@ public sealed unsafe partial class Runner
     private void SoftenHits(DateTime now)
     {
         if (!GameActions.InCombat || GameActions.IsDead || now < softenedUntil || now - lastSoftenTry < TimeSpan.FromSeconds(1)) return;
-        if (GameActions.Role is not ("Melee" or "Ranged") || GameActions.HasStatus(Ids.Transfigured)) return;
+        if (GameActions.Role is not ("Melee" or "Ranged") || GameActions.Transformed) return;
         lastSoftenTry = now;
         var player = GameActions.Player;
         if (player == null) return;

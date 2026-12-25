@@ -78,7 +78,7 @@ public sealed unsafe partial class Runner
         CheckStun(now);
         if (now - lastControl < TimeSpan.FromSeconds(1)) return;
         // Transformed, the action bar isn't ours.
-        if (GameActions.HasStatus(Ids.Transfigured)) return;
+        if (GameActions.Transformed) return;
         var player = GameActions.Player;
         if (player == null) return;
 

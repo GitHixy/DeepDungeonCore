@@ -55,6 +55,8 @@ public sealed class PomanderContext
     /// <summary>Knockback disabled, which leaves Rage doing nothing.</summary>
     public bool KnockbackPenalty;
     public bool Pox;
+    /// <summary>A trap took our weaponskills or spells away.</summary>
+    public bool Pacified;
     public bool Amnesia;
     /// <summary>One of the floor enchantments Serenity is worth spending on.</summary>
     public bool BadEnchantment;

@@ -26,7 +26,7 @@ public sealed unsafe partial class Runner
     {
         if (now - lastStatPotionTry < TimeSpan.FromSeconds(3)) return;
         if (Run?.Kind != RunKind.Title || !GameActions.InCombat || GameActions.IsDead || GameActions.ItemsBlocked
-            || !GameActions.FreeToUseItem() || GameActions.HasStatus(Medicated) || GameActions.HasStatus(Ids.Transfigured)) return;
+            || !GameActions.FreeToUseItem() || GameActions.HasStatus(Medicated) || GameActions.Transformed) return;
         var player = GameActions.Player;
         if (player == null || (Dungeon.Current.InstantPotionItem is > 0 and var instant && GameActions.ItemCount(instant) > 0)) return;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && InFight(n));

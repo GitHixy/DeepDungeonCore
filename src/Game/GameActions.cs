@@ -63,6 +63,9 @@ public static unsafe class GameActions
 
     public static bool HasStatus(uint id) => Player?.StatusList.Any(s => s.StatusId == id) ?? false;
 
+    /// <summary>Turned into something else by a pomander or a votive: other actions, no items, no healing.</summary>
+    public static bool Transformed => HasStatus(Ids.Transfigured) || HasStatus(Ids.VotiveForm);
+
     public static bool HasAnyStatus(uint[] ids) => Player?.StatusList.Any(s => ids.Contains(s.StatusId)) ?? false;
 
     public static float DistanceTo(Vector3 pos)

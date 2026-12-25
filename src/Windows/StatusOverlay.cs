@@ -40,6 +40,9 @@ public sealed class StatusOverlay
         (Pomander.Frailty, "Frailty", FontAwesomeIcon.HeartBroken, () => Theme.Gold, "weakens every monster on the floor"),
         (Pomander.Petrification, "Petrification", FontAwesomeIcon.Gem, () => Theme.Gold, "turns every monster on the floor to stone"),
         (Pomander.Concealment, "Concealment", FontAwesomeIcon.UserSecret, () => Theme.Crystal, "unseen by monsters and traps"),
+        (Pomander.Haste, "Haste", FontAwesomeIcon.Running, () => Theme.Gold, "faster attacks and spells"),
+        (Pomander.Purification, "Purification", FontAwesomeIcon.HandSparkles, () => Theme.Crystal, "removes ailments and blocks the next one"),
+        (Pomander.Devotion, "Devotion", FontAwesomeIcon.PrayingHands, () => Theme.GoldBright, "a votive candelabra on the next floor"),
         (Pomander.Safety, "Safety", FontAwesomeIcon.Broom, () => Theme.Good, "disarms the floor's traps"),
         (Pomander.Sight, "Sight", FontAwesomeIcon.Eye, () => Theme.Good, "shows the traps and the map"),
         (Pomander.Serenity, "Serenity", FontAwesomeIcon.Dove, () => Theme.Good, "removes enchantments"),
@@ -80,6 +83,7 @@ public sealed class StatusOverlay
         [Pomander.Resolution] = "Resol", [Pomander.Serenity] = "Seren", [Pomander.Intuition] = "Intuit",
         [Pomander.Affluence] = "Afflu", [Pomander.Fortune] = "Fortn", [Pomander.Alteration] = "Alter",
         [Pomander.Lethargy] = "Leth", [Pomander.Petrification] = "Petrif", [Pomander.Concealment] = "Conceal",
+        [Pomander.Purification] = "Purif", [Pomander.Devotion] = "Devot",
     };
 
     private readonly Plugin plugin;
@@ -128,6 +132,7 @@ public sealed class StatusOverlay
                 CairnBar(runner);
                 Stats(runner, cfg);
                 PomanderPanel(runner);
+                Stones(runner);
                 Now(runner);
                 Buffs(runner);
                 Dangers(runner);
@@ -426,6 +431,30 @@ public sealed class StatusOverlay
         }
     }
 
+    /// <summary>The three slots beside the pomanders: what each holds, and the one used on this floor in the first free one.</summary>
+    private static void Stones(Runner runner)
+    {
+        var word = Dungeon.Current.StoneWord;
+        if (word.Length == 0) return;
+        var slots = runner.Snap.Stones;
+        var used = runner.StoneUsed;
+        var usedAt = used == 0 ? -1 : Array.IndexOf(slots, (byte)0);
+        TileRow([.. Enumerable.Range(0, slots.Length).Select(i => (Action<float>)(w =>
+        {
+            if (slots[i] == 0 && i != usedAt)
+            {
+                Theme.Tile(FontAwesomeIcon.UserPlus, "-", word, Theme.TextMuted, w, valueColor: Theme.TextMuted,
+                    tip: $"No {word} in this slot. They come from silver coffers.");
+                return;
+            }
+            var (name, what) = Dungeon.Current.Stone(slots[i] == 0 ? used : slots[i]);
+            if (slots[i] == 0)
+                Theme.Tile(FontAwesomeIcon.UserCheck, name, "used here", Theme.Good, w, valueColor: Theme.Good, tip: $"{name}, used on this floor: {what}.");
+            else
+                Theme.Tile(FontAwesomeIcon.UserPlus, name, word, Theme.Gold, w, valueColor: Theme.GoldBright, tip: $"{name}: {what}.");
+        }))]);
+    }
+
     /// <summary>What it's doing and why, then the badges that come and go (who's in control, the target, warnings).</summary>
     private static void Now(Runner runner)
     {
@@ -476,7 +505,8 @@ public sealed class StatusOverlay
         var steel = Timed("Steel", GameActions.BuffLeft(Ids.Steel, "Steel"));
         var strength = Timed("Strength", GameActions.BuffLeft(Ids.Strength, "Strength"));
         var form = runner.Transformation;
-        var formT = Timed("Form", form != null ? GameActions.BuffLeft(Ids.Transfigured, "Transfigured") : 0f);
+        var formT = Timed("Form", runner.Transformed
+            ? Math.Max(GameActions.BuffLeft(Ids.Transfigured, "Transfigured"), GameActions.BuffLeft(Ids.VotiveForm, "Transfigured")) : 0f);
         var hoardKey = fx.Contains("Hoard") ? "Hoard dug" : fx.Contains("HoardShown") || fx.Contains("HoardHere") ? "Hoard here"
             : fx.Contains("HoardSearch") ? "No hoard" : "Hoard";
         var hoardOn = hoardKey is "Hoard dug" or "Hoard here";

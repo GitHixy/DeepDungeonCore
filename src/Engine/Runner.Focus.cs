@@ -63,7 +63,7 @@ public sealed partial class Runner
         if (lureHeld || focusForced || DungeonHoldsFocus()) return;
         var player = GameActions.Player;
         var on = player != null && !GameActions.IsDead && GameActions.InCombat && !Snap.IsBossFloor
-                 && !GameActions.HasStatus(Ids.Transfigured) && Vbm.HasFocusPreset;
+                 && !GameActions.Transformed && Vbm.HasFocusPreset;
         var fight = on
             ? Plugin.ObjectTable.OfType<IBattleNpc>()
                 .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable && InFight(n)

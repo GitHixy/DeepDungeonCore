@@ -22,7 +22,7 @@ public sealed unsafe partial class Runner
         if (!GameActions.InCombat || GameActions.IsDead) return;
         if (now - lastBloodbathTry < TimeSpan.FromSeconds(1)) return;
         // Transformed, the action bar isn't ours.
-        if (GameActions.HasStatus(Ids.Transfigured)) return;
+        if (GameActions.Transformed) return;
         var player = GameActions.Player;
         if (player == null) return;
 

@@ -52,7 +52,7 @@ public sealed partial class Runner
         var hurry = CofferDetour.Hurry(DeepTitleFloor, floorOverdue || behindSchedule, setToSpare);
         var player = GameActions.Player;
         if (player == null || Snap.IsBossFloor || GameActions.InCombat || GameActions.IsDead
-            || GameActions.HasStatus(Ids.Transfigured) || !GameActions.Ready
+            || GameActions.Transformed || !GameActions.Ready
             || (behindSchedule && hurry) || !(floorOverdue || behindSchedule || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
         {
             // Cut short (a monster jumped us on the way): not a try, it's gone back for after the fight.

@@ -55,6 +55,8 @@ public static class Ids
     public const uint Steel = 1100;
     public const uint Strength = 687;
     public const uint Transfigured = 565;
+    /// <summary>The mudball and the bomb a votive candelabra of Pilgrim's Traverse turns us into for a floor.</summary>
+    public const uint VotiveForm = 4708;
     public const uint Toad = 439;
     public const uint Frog = 1101;
     public const uint Chicken = 1102;

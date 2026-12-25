@@ -52,7 +52,7 @@ public sealed partial class Runner
             overcap = Pomander.None;
             return;
         }
-        if (GameActions.InCombat || GameActions.IsDead || GameActions.HasStatus(Ids.Transfigured)) return;
+        if (GameActions.InCombat || GameActions.IsDead || GameActions.Transformed) return;
         // Nothing to gain: a transformation, Witching, Petrification or Storms out of combat would just be burnt (Storms' HP loss
         // comes back out of combat), and a second Raising is refused while one is armed. The coffer stays for later.
         // Alteration never: a mimic or a mandragora on the next floor is nothing we want.

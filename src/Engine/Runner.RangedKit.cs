@@ -22,7 +22,7 @@ public sealed unsafe partial class Runner
     private void UseRangedKit(DateTime now)
     {
         if (!GameActions.InCombat || GameActions.IsDead || now - lastRangedKitTry < TimeSpan.FromSeconds(0.8)) return;
-        if (GameActions.HasStatus(Ids.Transfigured)) return;
+        if (GameActions.Transformed) return;
         var player = GameActions.Player;
         if (player == null) return;
         var job = player.ClassJob.RowId;

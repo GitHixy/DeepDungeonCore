@@ -48,7 +48,7 @@ public sealed unsafe partial class Runner
         try
         {
             sackItems = Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Item>(Dalamud.Game.ClientLanguage.English)
-                .Where(i => i.Name.ExtractText().EndsWith(Dungeon.Current.SackSuffix, StringComparison.OrdinalIgnoreCase))
+                .Where(i => Dungeon.Current.IsSack(i.Name.ExtractText()))
                 .Select(i => (i.RowId, i.Name.ExtractText()))
                 .ToList();
             Plugin.Log.Debug("Hoard sacks: {Sacks}", string.Join(", ", sackItems.Select(s => $"{s.Name}#{s.Id}")));

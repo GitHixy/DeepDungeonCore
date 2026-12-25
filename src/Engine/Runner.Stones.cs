@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.Types;
 
@@ -28,16 +29,22 @@ public sealed unsafe partial class Runner
     private static readonly TimeSpan StoneTakes = TimeSpan.FromSeconds(8);
 
     private (byte Stone, int Held, DateTime At)? stoneAsked;
-    private bool stoneUsed;
+    /// <summary>The one used on this floor, 0 for none: one a floor is enough.</summary>
+    private byte stoneUsed;
     /// <summary>Refusals on this floor: some enchantments forbid them, which isn't worth asking a third time.</summary>
     private int stoneTries;
     private DateTime stoneStillSince = DateTime.MinValue;
     private string stonesHeld = "";
 
+    /// <summary>The stone used on this floor, 0 for none (the overlay).</summary>
+    public byte StoneUsed => stoneUsed;
+
+    private static string StoneName(byte stone) => Dungeon.Current.Stone(stone).Name;
+
     private void ResetStones()
     {
         stoneAsked = null;
-        stoneUsed = false;
+        stoneUsed = 0;
         stoneTries = 0;
         ReleaseForStone();
     }
@@ -51,7 +58,7 @@ public sealed unsafe partial class Runner
             if (Snap.Stones.Count(s => s == asked.Stone) < asked.Held)
             {
                 stoneAsked = null;
-                stoneUsed = true;
+                stoneUsed = asked.Stone;
                 Plugin.Log.Info("Floor {Floor}: {Stone} took effect after {Ms:F0} ms.", floor, StoneName(asked.Stone), (now - asked.At).TotalMilliseconds);
             }
             else if (now - asked.At > StoneTakes)
@@ -64,8 +71,8 @@ public sealed unsafe partial class Runner
             else return true;
         }
 
-        if (stoneUsed || stoneTries >= 2 || Plan == null || Run == null || !Config.AutoPomanders || GameActions.IsDead
-            || GameActions.HasStatus(Ids.Transfigured) || !GameActions.Ready || GameActions.Occupied
+        if (stoneUsed != 0 || stoneTries >= 2 || Plan == null || Run == null || !Config.AutoPomanders || GameActions.IsDead
+            || GameActions.Transformed || !GameActions.Ready || GameActions.Occupied
             || DecideStone(MomentForStones(now)) is not { } use)
         {
             ReleaseForStone();

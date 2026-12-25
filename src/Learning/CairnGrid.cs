@@ -16,8 +16,11 @@ public static class CairnGrid
     public static float PitchZ => AutoPalace.Dungeons.Dungeon.Current.RoomPitch.Y;
 
     /// <summary>Where room <paramref name="to"/> should be, standing at <paramref name="me"/> (x, z) in room <paramref name="from"/>.</summary>
-    public static Vector2 Estimate(Vector2 me, int to, int from)
-        => new(me.X + (to % 5 - from % 5) * PitchX, me.Y + (to / 5 - from / 5) * PitchZ);
+    public static Vector2 Estimate(Vector2 me, int to, int from, int floor = 1)
+    {
+        var pitch = AutoPalace.Dungeons.Dungeon.Current.RoomPitchAt(floor);
+        return new(me.X + (to % 5 - from % 5) * pitch.X, me.Y + (to / 5 - from / 5) * pitch.Y);
+    }
 
     /// <summary>
     /// The atlas's Cairn spot for an estimate, when there's one it must be: under 20 y away and the next one at least

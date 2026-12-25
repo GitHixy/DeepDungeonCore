@@ -79,7 +79,7 @@ public sealed unsafe partial class Runner
     {
         var player = GameActions.Player;
         if (player == null || GameActions.IsDead || !GameActions.InCombat
-            || GameActions.HasStatus(Ids.Transfigured) || GameActions.HasStatus(Ids.KnockbackPenalty)
+            || GameActions.Transformed || GameActions.HasStatus(Ids.KnockbackPenalty)
             || Snap.IsBossFloor || now - lastKnockbackGuard < TimeSpan.FromSeconds(1)) return;
         foreach (var n in TrackFightTimes(now, player))
         {
@@ -173,7 +173,7 @@ public sealed unsafe partial class Runner
         if (now - lastBlowUpCheck < TimeSpan.FromSeconds(0.3)) return;
         lastBlowUpCheck = now;
         var player = GameActions.Player;
-        if (player == null || GameActions.IsDead || !GameActions.InCombat || Snap.IsBossFloor || GameActions.HasStatus(Ids.Transfigured))
+        if (player == null || GameActions.IsDead || !GameActions.InCombat || Snap.IsBossFloor || GameActions.Transformed)
         { EndBlowUpFocus(); return; }
 
         IBattleNpc? due = null;

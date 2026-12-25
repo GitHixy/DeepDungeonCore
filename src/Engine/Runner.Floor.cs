@@ -497,7 +497,7 @@ public sealed unsafe partial class Runner
     {
         // Transformed (Rage, Lust, Resolution) the clock is the transformation's: one-shot the next monster instead of
         // standing there while it runs out.
-        if (GameActions.InCombat || GameActions.IsDead || GameActions.HasStatus(Ids.Transfigured))
+        if (GameActions.InCombat || GameActions.IsDead || GameActions.Transformed)
         {
             ReleaseRecoveryHold();
             return false;
@@ -1488,7 +1488,7 @@ public sealed unsafe partial class Runner
             ReleaseHalts(BetweenFights, "in a fight");
             // VBM opens coffers mid-fight too: none while transformed, nor with a silver one near, which can blow up for
             // 70% of max HP (PackedCoffer puts them back after the fight).
-            if (GameActions.HasStatus(Ids.Transfigured)
+            if (GameActions.Transformed
                 || (!Snap.IsBossFloor && GameActions.Player is { } fighter && SilverNear(fighter.Position))) BlockChests(true);
             UpdateTrapAvoidance(now);
             FightBack();
@@ -1988,11 +1988,12 @@ public sealed unsafe partial class Runner
             HoardAhead = HoardAhead,
             MonstersNear = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable
                                                                               && GameActions.FlatDistance(n.Position, player.Position) < 40f),
-            Transfigured = GameActions.HasStatus(Ids.Transfigured),
+            Transfigured = GameActions.Transformed,
             ItemPenalty = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked,
             KnockbackPenalty = GameActions.HasStatus(Ids.KnockbackPenalty),
             Pox = GameActions.HasStatus(Ids.Pox) || GameActions.HasStatusNamed("Pox"),
             Amnesia = GameActions.HasStatus(Ids.Amnesia),
+            Pacified = GameActions.HasStatus(Ids.Pacification) || GameActions.HasStatus(Ids.Silence),
             BadEnchantment = GameActions.HasAnyStatus(Ids.BadEnchantments),
             Gloom = GameActions.HasStatusNamed("Gloom"),
             SteelLeft = GameActions.BuffLeft(Ids.Steel, "Steel"),

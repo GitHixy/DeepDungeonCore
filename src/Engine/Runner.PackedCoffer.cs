@@ -96,14 +96,14 @@ public sealed partial class Runner
             lureSpotFor = 0;
         }
         // Transformed, coffers can't be opened: VBM is told to leave them.
-        if (GameActions.HasStatus(Ids.Transfigured))
+        if (GameActions.Transformed)
         {
             EndLure();
             BlockChests(true);
             return false;
         }
         // The Cairn's coffer walk has its own way there (and skips guarded coffers): not both at once.
-        if (player == null || Snap.IsBossFloor || GameActions.HasStatus(Ids.Transfigured) || GameActions.InCombat || cairnCoffer != 0)
+        if (player == null || Snap.IsBossFloor || GameActions.Transformed || GameActions.InCombat || cairnCoffer != 0)
         {
             EndLure();
             EndSeek();

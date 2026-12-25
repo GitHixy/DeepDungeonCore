@@ -15,14 +15,14 @@ public sealed unsafe partial class Runner
     private bool killFormPullApplied;
 
     /// <summary>Transformed, and the last transformation we took is the one for kills.</summary>
-    private bool InKillForm => Dungeon.Current.KillTransformation is { } kill && CurrentTransformation == kill;
+    private bool InKillForm => GameActions.HasStatus(Ids.VotiveForm) || (Dungeon.Current.KillTransformation is { } kill && CurrentTransformation == kill);
 
     /// <summary>Which transformation we're in: the last one taken, while transformed. Null when not transformed.</summary>
     private Pomander? CurrentTransformation
     {
         get
         {
-            if (!GameActions.HasStatus(Ids.Transfigured)) return null;
+            if (!GameActions.Transformed) return null;
             Pomander? last = null;
             var when = DateTime.MinValue;
             foreach (var p in Dungeon.Current.Transformations)
@@ -40,10 +40,10 @@ public sealed unsafe partial class Runner
     private void LeaveUselessForm(DateTime now)
     {
         var atBoss = Snap.IsBossFloor && InKillForm;
-        if (!GameActions.HasStatus(Ids.Transfigured) || (GameActions.HpRatio >= 0.4f && !atBoss) || GameActions.IsDead
+        if (!GameActions.Transformed || (GameActions.HpRatio >= 0.4f && !atBoss) || GameActions.IsDead
             || now - lastTransformOff < TimeSpan.FromSeconds(1)) return;
         lastTransformOff = now;
-        if (FFXIVClientStructs.FFXIV.Client.Game.StatusManager.ExecuteStatusOff(Ids.Transfigured))
+        if (FFXIVClientStructs.FFXIV.Client.Game.StatusManager.ExecuteStatusOff(GameActions.HasStatus(Ids.VotiveForm) ? Ids.VotiveForm : Ids.Transfigured))
             Note(atBoss
                 ? $"Floor {floor}: still transformed at the boss, back to normal form for the fight."
                 : $"Floor {floor}: HP {GameActions.HpRatio:P0} while transformed, back to normal form to heal.");
@@ -57,7 +57,8 @@ public sealed unsafe partial class Runner
         if (on)
         {
             Vbm.Set("AutoDDConfig", "MaxPull", KillFormPull.ToString());
-            Plugin.Log.Info("Floor {Floor}: {Form} on: no walking round monsters, VBM pulls what it meets", floor, Palace.Name(Dungeon.Current.KillTransformation!.Value));
+            Plugin.Log.Info("Floor {Floor}: {Form} on: no walking round monsters, VBM pulls what it meets", floor,
+                Dungeon.Current.KillTransformation is { } form ? Palace.Name(form) : "a votive's form");
         }
         else ApplyPlan(); // the floor plan's pull limit back
     }

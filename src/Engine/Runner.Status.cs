@@ -80,7 +80,7 @@ public sealed partial class Runner
         return (floors.Count, floors.Average(r => r.Seconds), floors.Sum(r => r.StuckEvents), slow.Seconds, slow.Floor);
     }
 
-    public bool Transformed => GameActions.HasStatus(Ids.Transfigured);
+    public bool Transformed => GameActions.Transformed;
 
     /// <summary>The transformation we're in (Rage, Lust, Resolution), for the overlay; null when not transformed.</summary>
     public Pomander? Transformation => CurrentTransformation;
