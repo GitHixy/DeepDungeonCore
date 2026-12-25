@@ -28,6 +28,7 @@ public sealed partial class Runner
     private readonly HashSet<ulong> dropTried = [];
     private readonly HashSet<ulong> cofferFirstSeen = [];
     private readonly HashSet<ulong> droppedByMobs = [];
+    private readonly Dictionary<ulong, string> silverWhy = [];
     private ulong dropGoing;
     private DateTime dropGoingSince = DateTime.MinValue;
     private DateTime dropInteractAt = DateTime.MinValue;
@@ -46,6 +47,7 @@ public sealed partial class Runner
             dropTried.Clear();
             cofferFirstSeen.Clear();
             droppedByMobs.Clear();
+            silverWhy.Clear();
             EndDrop();
         }
         // Late: VBM opens none any more. We take the ones right next to us or to the way out, or with time to spare on
@@ -71,6 +73,7 @@ public sealed partial class Runner
                         && Vector3.Distance(c.Position, player.Position) < 15f;
             if (fresh) droppedByMobs.Add(c.GameObjectId);
         }
+        if (HuntingSilver) LogSilver();
         var coffers = Plugin.ObjectTable
             .Where(o => IsCoffer(o) && !SilverUseless(o)
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
@@ -162,6 +165,30 @@ public sealed partial class Runner
         safeTask = null;
         roundWalls = null;
         return true;
+
+        // Why each silver coffer in reach is or isn't fetched, once per reason: the log is all there is to judge the rule by.
+        void LogSilver()
+        {
+            foreach (var o in Plugin.ObjectTable)
+            {
+                if (o.BaseId != Dungeon.Current.SilverCoffer || !o.IsTargetable || o.GameObjectId == dropGoing) continue;
+                var d = Vector3.Distance(o.Position, player.Position);
+                if (d >= SilverRule.Reach) continue;
+                var why = SilverUseless(o) ? "the aetherpool is full"
+                    : dropTried.Contains(o.GameObjectId) ? "tried already"
+                    : packedCoffersLeft.Contains(o.GameObjectId) ? "left for its guards"
+                    : coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround) ? "given up around there"
+                    : floorOverdue || behindSchedule ? "late"
+                    : player.CurrentHp < player.MaxHp * SilverRule.OpenFrom(true) ? "HP too low"
+                    : !FetchSilver(o) ? "on the way out already"
+                    : SleepersAround(o.Position, GuardRadius).Count is > 0 and var guards ? $"{guards} asleep next to it"
+                    : SleeperOnTheWay(player.Position, o.Position) ? "one asleep on the way"
+                    : "free to fetch";
+                if (silverWhy.TryGetValue(o.GameObjectId, out var last) && last == why) continue;
+                silverWhy[o.GameObjectId] = why;
+                Plugin.Log.Debug("Floor {Floor}: silver coffer at {X:F0},{Z:F0}, {D:F0} y: {Why}", floor, o.Position.X, o.Position.Z, d, why);
+            }
+        }
 
         // Out of the way for the aetherpool, unless the transference has started.
         bool FetchSilver(IGameObject o)
