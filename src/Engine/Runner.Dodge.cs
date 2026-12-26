@@ -150,9 +150,10 @@ public sealed unsafe partial class Runner
                 if (kept != walkingTo) HoldStill();
                 return;
             }
-            goal = PastTraps(-facing) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
+            var aside = move.Backward ? null : OutOfOthersToo();
+            goal = aside ?? PastTraps(-facing) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
             if (BetterTaken(goal)) { TakeIt(); return; }
-            how = move.Backward ? "getting in front of it" : "getting behind it";
+            how = aside != null ? "to a spot safe from the other one too" : move.Backward ? "getting in front of it" : "getting behind it";
         }
         else if (move.GetOut || move.DrawsIn)
         {
@@ -243,6 +244,19 @@ public sealed unsafe partial class Runner
             if (takenNoted == caster.GameObjectId) return;
             takenNoted = caster.GameObjectId;
             Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, every way out crosses a trap: taking it.");
+        }
+
+        // Behind the caster can be inside what another monster is casting: with a second area on the ground, the nearest
+        // spot out of both. Null when there's no other, or no such spot in reach.
+        Vector3? OutOfOthersToo()
+        {
+            if (AreaOf(caster) is not { } own || OtherAreas(caster) is not { Count: > 0 } others) return null;
+            List<DodgeSpot.Zone> areas = [own, .. others.ConvertAll(a => a.Zone)];
+            if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && areas.All(z => z.Safe(dodgeGoal))) return dodgeGoal;
+            var reach = CastLeft(caster) * RunSpeed;
+            return DodgeSpot.AmongQuiet(player.Position, areas, TrapsMatter ? TrapSpots() : [], TrapClearance,
+                spot => GameActions.FlatDistance(player.Position, spot) <= reach && Walls.Clear(player.Position, spot) && Navmesh.OnMesh(spot),
+                Sleepers(player.Position), reach);
         }
 
         // Close to the caster, or anywhere in the safe middle, past no possible trap.
