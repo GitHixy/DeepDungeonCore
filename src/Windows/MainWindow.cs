@@ -439,7 +439,7 @@ public sealed partial class MainWindow : Window
         var spend = Config.SpendTomestones;
         if (Theme.ToggleRow("Spend tomestones with Knightshopper", ref spend,
                 $"Between runs, once out of {Dungeon.Current.Inside}, Knightshopper buys your saved tomestone list when Poetics, Mathematics or Mnemonics reach the line below, then {Dungeon.Current.PluginName} goes back. "
-                + $"In Knightshopper: turn both IPC switches on and add {Dungeon.Current.PluginName} to the allowed plugins. Its \"Keep at least\" and IPC minimums still apply."))
+                + $"In Knightshopper, under Settings > IPC: turn both switches on and add {Dungeon.Current.PluginName}. Its \"Keep at least\" and IPC minimums still apply."))
         { Config.SpendTomestones = spend; Changed(); }
         if (!ks.Available)
         {
@@ -447,6 +447,15 @@ public sealed partial class MainWindow : Window
             return;
         }
         if (!Config.SpendTomestones) return;
+        if (Ipc.KnightshopperConsent.Missing(Dungeon.Current.PluginName) is { } missing)
+        {
+            Theme.Callout(FontAwesomeIcon.ExclamationTriangle, $"Knightshopper doesn't let {Dungeon.Current.PluginName} buy yet",
+                $"It only buys for plugins you've allowed. In Knightshopper, under Settings > IPC: {missing}. This notice goes away once it's done.", Theme.Warn);
+            if (Theme.PrimaryButton("Open Knightshopper")) Ipc.Knightshopper.Open();
+            ImGui.SameLine();
+            if (Theme.GhostButton($"Copy \"{Dungeon.Current.PluginName}\"")) ImGui.SetClipboardText(Dungeon.Current.PluginName);
+            ImGui.Spacing();
+        }
 
         var lists = ks.TomestoneLists();
         var current = Array.FindIndex(lists, l => l.Id.ToString() == Config.TomestoneListId);

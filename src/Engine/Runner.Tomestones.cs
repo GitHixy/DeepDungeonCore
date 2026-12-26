@@ -81,7 +81,7 @@ public sealed unsafe partial class Runner
             if (error != null)
             {
                 tomesDone = true;
-                Note($"Knightshopper didn't start the tomestone list ({error}). In Knightshopper: both IPC switches on and {Dungeon.Current.PluginName} on the allowed list.");
+                Note($"Knightshopper didn't start the tomestone list ({error}). In Knightshopper, under Settings > IPC: both switches on and {Dungeon.Current.PluginName} added.");
                 return false;
             }
             tomesOperation = op;

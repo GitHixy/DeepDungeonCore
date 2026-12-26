@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using Dalamud.Plugin.Ipc;
 
 namespace AutoPalace.Ipc;
@@ -43,6 +44,15 @@ public sealed class Knightshopper
             try { return apiVersion.InvokeFunc(); }
             catch { return 0; }
         }
+    }
+
+    /// <summary>Its window, or its settings when it has no other.</summary>
+    public static void Open()
+    {
+        var it = Plugin.PluginInterface.InstalledPlugins.FirstOrDefault(p => p.IsLoaded && p.InternalName == "Knightshopper");
+        if (it == null) return;
+        if (it.HasMainUi) it.OpenMainUi();
+        else if (it.HasConfigUi) it.OpenConfigUi();
     }
 
     /// <summary>Loaded and new enough for saved lists by id (API 4).</summary>

@@ -272,6 +272,10 @@ public sealed partial class Runner : IDisposable
             Plugin.ChatGui.PrintError(warning, Dungeon.Current.PluginName);
         }
 
+        // Found out only when the shopping is refused, the tomestones would sit at the cap meanwhile.
+        if (Config.SpendTomestones && Knightshopper.Available && KnightshopperConsent.Missing(Dungeon.Current.PluginName) is { } missing)
+            Say($"Tomestones won't be spent yet. In Knightshopper, under Settings > IPC: {missing}.", error: true);
+
         ResetOutsideState();
         Say("Started. Sit back.");
         return true;
