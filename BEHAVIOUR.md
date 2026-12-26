@@ -75,7 +75,7 @@ this file changes.
 - Behind a monster can be inside another one's attack: when both are on the way, we go to the nearest spot out of both.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
-- Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
+- Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. One aimed at us alone (Maul) gets it behind a wall too.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze instead of half a second and more, to get out of it.
 - A cast slowed by Lethargy is answered late, so hits aren't lost.
 - Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body the moment it starts, all the way out of its reach or at least 11 yalms away.
@@ -94,6 +94,8 @@ this file changes.
 - An enrage nobody can run from (Final Sting on Pilgrim's Traverse 65-68): from that same moment its monster is killed first, and a tank's invulnerability goes up if the cast is about to land.
 - Each monster's cast is judged by its own entry in the guide, not by another monster's move of the same name: Traverse Queen's Unfinal Sting is dodged, never stunned.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
+- Pilgrim's Traverse and Heaven-on-High: BossMod no longer spends the interrupt on just any cast, so it is ready for the ones above (Traverse Gnoll's Maul, 81-83).
+- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves, turns or acts. It is stunned if possible. Otherwise, from 0.8 seconds before it lands until the debuff is gone: no target, no step, no action, no potion.
 - Casters and healers have neither, and dodge.
 
 ## 8. Defensives

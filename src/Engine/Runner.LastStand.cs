@@ -70,7 +70,8 @@ public sealed unsafe partial class Runner
         // One to hide from does nothing behind a wall or out of range, and all of it in the open: the average of the two fits neither.
         if (Learning.Bestiary.Ability(castId) is { HideFrom: true } && GameActions.Player is { } me)
         {
-            if (OutOfItsWay(caster.Position, me.Position, castId)) return false;
+            // Cast at us alone, a wall isn't enough to go by: the Traverse Gnoll's Maul (Pilgrim's Traverse 81-83) hit from behind one.
+            if (OutOfItsWay(caster.Position, me.Position, castId) && !AtOneTarget(castId)) return false;
             share = Math.Max(share, floor >= Dungeon.Current.AreasKillFrom ? 1.5 : Brain.WorstHit(castName));
         }
         // Rampart (20%) and the big one (30-40%) already up take their share off first: often a defensive is enough.
@@ -83,6 +84,9 @@ public sealed unsafe partial class Runner
         }
         return LastStandRule.Worth(Learning.Bestiary.ExpectedShare(castId), share, hp, onUs);
     }
+
+    private static bool AtOneTarget(uint castId)
+        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(castId) is { CastType: 1 };
 
     private void LastStand(DateTime now)
     {
@@ -113,6 +117,8 @@ public sealed unsafe partial class Runner
                 continue;
             }
             if (kept) continue;
+            // It does next to nothing to someone standing still.
+            if (Learning.Bestiary.Ability(n.CastActionId) is { Pyretic: true }) continue;
             // One to hide from counts whatever its average says: WorthInvuln asks for its worst.
             if (((Config.DeadlyCasts.ContainsKey(n.CastActionId) && !IsGaze(n.CastActionId) && !Brain.NeverHurt(lastEnemyCastName)) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
                  || Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true }

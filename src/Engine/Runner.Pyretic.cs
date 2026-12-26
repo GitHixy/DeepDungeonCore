@@ -1,0 +1,64 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>Standing still, with no target and no action of any kind, while <see cref="PyreticRule"/> asks for it.</summary>
+public sealed partial class Runner
+{
+    /// <summary>Every Pyretic of the game: they differ in how long they last and what they take.</summary>
+    private static readonly uint[] PyreticStatuses = [639, 960, 1049, 1133, 1599, 3522];
+
+    private bool pyreticHeld;
+    private DateTime pyreticCastSeen = DateTime.MinValue;
+
+    /// <summary>
+    /// True while nothing else may run this tick. The target goes too: the auto-attacks count as actions, and the game
+    /// turns us to face it. On boss floors VBM's module knows its own.
+    /// </summary>
+    private bool StandStillForPyretic(DateTime now)
+    {
+        if (Snap.IsBossFloor || GameActions.IsDead || GameActions.Player is not { } player)
+        {
+            EndPyretic();
+            return false;
+        }
+
+        var caster = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && n.CastActionId != 0
+                        && !(n.GameObjectId == lastControlledId && now - lastControl < TimeSpan.FromSeconds(1.5))
+                        && Vector3.Distance(n.Position, player.Position) < 40f
+                        && Learning.Bestiary.Ability(n.CastActionId) is { Pyretic: true })
+            .MinBy(CastLeft);
+        float? left = caster == null ? null : CastLeft(caster);
+        if (left <= PyreticRule.StopAt) pyreticCastSeen = now;
+        float? since = pyreticHeld ? (float)(now - pyreticCastSeen).TotalSeconds : null;
+        if (!PyreticRule.StandStill(left, since, PyreticStatuses.Any(GameActions.HasStatus)))
+        {
+            EndPyretic();
+            return false;
+        }
+
+        if (!pyreticHeld)
+        {
+            pyreticHeld = true;
+            EndLookAway();
+            EndDodge();
+            Halt("pyretic", true);
+            Note($"Floor {floor}: {(caster == null ? "Pyretic on us" : $"{ActionName(caster.CastActionId)} from the {caster.En()}")}, no move and no action until it's over.");
+        }
+        if (Navmesh.Busy) Navmesh.Stop();
+        if (Plugin.TargetManager.Target != null) Plugin.TargetManager.Target = null;
+        return true;
+    }
+
+    private void EndPyretic()
+    {
+        if (!pyreticHeld) return;
+        pyreticHeld = false;
+        Halt("pyretic", false);
+    }
+}

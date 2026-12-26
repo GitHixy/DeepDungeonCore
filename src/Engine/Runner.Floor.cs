@@ -107,6 +107,12 @@ public sealed unsafe partial class Runner
         KeepVbmArmed(now);
         CountPotions();
         WatchHoardCoffer();
+        // Any action or step while it lasts is the end: nothing below may run.
+        if (StandStillForPyretic(now))
+        {
+            fightRecorder.Tick(now);
+            return;
+        }
         // The ranged pull quiets VBM for half a second; whatever path we took since, never longer than 2s.
         if (rangedHoldSince != DateTime.MinValue && now - rangedHoldSince > TimeSpan.FromSeconds(2)) EndRangedHold();
         UpdateBackOff(now);
@@ -260,6 +266,7 @@ public sealed unsafe partial class Runner
         boxedInAt = null;
         ResetSafeNav();
         EndLookAway();
+        EndPyretic();
         ResetHoard();
         ResetCombatStuck();
         entryTries = 0;
@@ -1271,6 +1278,7 @@ public sealed unsafe partial class Runner
         holdingForRecovery = false;
         focusPreset = false;
         halts.Clear();
+        pyreticHeld = false;
         coverHeld = false;
         Vbm.LetWalk();
         Vbm.WalkOverCasts(false);

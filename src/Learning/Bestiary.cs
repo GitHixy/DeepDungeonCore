@@ -82,6 +82,8 @@ public sealed class BeastAbility
                             && (GetOut || Note.Contains("pointblank", StringComparison.OrdinalIgnoreCase)
                                 || Note.Contains("enrage", StringComparison.OrdinalIgnoreCase)
                                 || Note.Contains("otherwise kill you", StringComparison.OrdinalIgnoreCase));
+    /// <summary>Leaves a debuff that kills whoever moves or acts (Passions' Heat).</summary>
+    public bool Pyretic => Note.Contains("pyretic", StringComparison.OrdinalIgnoreCase);
     /// <summary>Pulls everyone near to the caster, with an AoE around it right after (Electromagnetism).</summary>
     public bool DrawsIn => Note.Contains("draws players in", StringComparison.OrdinalIgnoreCase);
     /// <summary>
