@@ -43,7 +43,7 @@ this file changes.
 - Anointed (a votive candelabra of Pilgrim's Traverse, a regen that fills our HP every few seconds): packs of six up to floor 60 and of four after, whatever the defensives and with items blocked too. The other reasons for one at a time still count, and under 35% HP nothing is added. No regen potion is opened with.
 - Heaven-on-High and Pilgrim's Traverse from 61, where plain attacks double: never four, and three only with both big defensives ready, else one at a time.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
-- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles.
+- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles, and for Traverse Rider (81-85), whose knockbacks throw us into the others' attacks.
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
 
 ## 5. Who dies first
@@ -113,6 +113,7 @@ this file changes.
 - Ornamental Leafman (Pilgrim's Traverse, floor 10): a tank keeps Rampart, the big defensive and Reprisal for the moment its shrublets enrage, just after Leafmash. None ready with two or more alive: the invulnerability. A Warrior also keeps Inner Release and its gauge for the shrublets, and any Barkbalm held is burnt here, the last one too.
 - Bard, Machinist, Dancer: Second Wind under 50%. Dancer: Curing Waltz under 65%. Tactician and Shield Samba on packs, big casts and hard boss fights.
 - Arm's Length, Feint and Dismantle take the edge off plain attacks, one at a time.
+- With a Traverse Rider around (Pilgrim's Traverse, 81-85), Arm's Length is kept for Valfodr, which throws us up to three times: it goes up as the cast ends, unless Inner Release already covers it.
 
 ## 9. Potions and food
 

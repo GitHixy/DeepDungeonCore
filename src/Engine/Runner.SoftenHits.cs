@@ -32,8 +32,8 @@ public sealed unsafe partial class Runner
         var boss = Snap.IsBossFloor && bossEngaged;
         if (onUs.Count == 0 || !SoftenRule.Worth(GameActions.HpRatio, onUs.Count, onUs.Sum(n => (float)n.CurrentHp / n.MaxHp), boss)) return;
 
-        // On a boss floor Arm's Length is for its knockbacks, and a hornet's sting is what Feint is for.
-        if (!Snap.IsBossFloor && Press(ArmsLength, player, "Arm's Length", 15)) return;
+        // On a boss floor, or near a monster that throws us, Arm's Length is for the knockbacks, and a hornet's sting is what Feint is for.
+        if (!Snap.IsBossFloor && !armsLengthKept && Press(ArmsLength, player, "Arm's Length", 15)) return;
         if (!onUs.Any(IsRepeatingStinger) && Press(Feint, onUs[0], "Feint", 15)) return;
         Press(Dismantle, onUs[0], "Dismantle", 10);
 
