@@ -41,6 +41,8 @@ public sealed class BeastAbility
     public bool Backward => Directional && Note.Contains("backward", StringComparison.OrdinalIgnoreCase)
                             && !Note.Contains("frontal", StringComparison.OrdinalIgnoreCase)
                             && !Note.Contains("forward", StringComparison.OrdinalIgnoreCase);
+    /// <summary>One half of the room, then the other right after it (Left-sided Shockwave).</summary>
+    public bool BothSides => Directional && Note.Contains("both sides", StringComparison.OrdinalIgnoreCase);
     public bool Gaze => Warning.Equals("gaze", StringComparison.OrdinalIgnoreCase);
     /// <summary>An AoE around the caster to get out of ("get away", "get OUT", Tremblor after the draw-in).</summary>
     public bool GetOut => Warning.Equals("pointblank", StringComparison.OrdinalIgnoreCase)

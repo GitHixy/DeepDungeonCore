@@ -55,6 +55,7 @@ this file changes.
 ## 6. Dodging
 
 - Moves VBM doesn't know are dodged from the bestiary: get behind, get out, get in, or hide behind a wall.
+- An attack on one half of the room, at the monster's left or right: to the free side, never behind it. When the other half comes right after, we cross over as the first one lands.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
@@ -111,6 +112,7 @@ this file changes.
 - Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones.
 - No clean way: another way round, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP.
 - Corridors the floor doesn't have are known, and walks go through the open doors.
+- No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.
 - Running into a wall is noticed in a second and a half, and the character steps to where the room is.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
 - Trap spots seen by players are added where Palantir knows few.

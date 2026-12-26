@@ -222,6 +222,12 @@ public static class DodgeSpot
         return length <= Flat(from, spot) * 1.3f + 1f;
     }
 
+    /// <summary>
+    /// A cast aimed at the caster's flank (Left Tentacle: half the room on its left): behind the caster is the edge of it,
+    /// not out of it. The game turns the cast that way and leaves the caster's body facing us.
+    /// </summary>
+    public static bool Sideways(float cast, float body) => MathF.Abs(MathF.Cos(cast - body)) < 0.7f;
+
     /// <summary>The angle in a cone marker's name ("gl_fan120_1bxf"). Null when it's no cone's.</summary>
     public static int? FanDegrees(string? marker)
         => System.Text.RegularExpressions.Regex.Match(marker ?? "", @"fan(\d{2,3})") is { Success: true } m && int.Parse(m.Groups[1].Value) is > 0 and <= 360 and var degrees ? degrees : null;

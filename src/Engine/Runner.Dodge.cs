@@ -47,6 +47,12 @@ public sealed unsafe partial class Runner
             else if (a.GetIn) zones.Add(new(n.Position, DonutMiddle - 1f, StayIn: true));
             // One to hide from comes before the rest: stepping out of a smaller blast gives up the cover it needs. Of two,
             // the one that lands first. The others' areas are YieldToArea's.
+            // At its flank: VBM steps to the free side by itself, "behind" would hold us on the edge of it.
+            if (a.Directional && CastSideways(n))
+            {
+                NoteSideCast(n, a, now);
+                continue;
+            }
             if (caster != null && !(a.HideFrom && (!move!.HideFrom || CastLeft(n) < CastLeft(caster)))) continue;
             caster = n;
             move = a;
@@ -55,6 +61,7 @@ public sealed unsafe partial class Runner
         {
             if (RunInTrapForm(now, player) || RunFromTimedBlast(now, player)) { steppingOut = false; return; }
             running = false;
+            if (OutOfSecondHalf(now, player)) { steppingOut = false; return; }
             if (!StepOut(now, player)) EndDodge();
             return;
         }
@@ -262,6 +269,11 @@ public sealed unsafe partial class Runner
 
     private static float CastLeft(IBattleNpc n) => n.TotalCastTime - n.CurrentCastTime;
 
+    /// <summary>Which way the cast goes: not always where the caster looks.</summary>
+    private static float CastFacing(IBattleNpc n) => ((FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara*)n.Address)->CastRotation;
+
+    private static bool CastSideways(IBattleNpc n) => DodgeSpot.Sideways(CastFacing(n), n.Rotation);
+
     /// <summary>Time to answer a cast. Only one slowed by Lethargy waits, and bosses aren't slowed.</summary>
     private bool CastDue(IBattleNpc n)
         => Snap.IsBossFloor || SlowCastRule.Due(n.TotalCastTime, CastLeft(n), Bestiary.Ability(n.CastActionId) is { } a && HugeGetOut(n, a));
@@ -410,11 +422,13 @@ public sealed unsafe partial class Runner
         if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is not { EffectRange: > 0 } a) return null;
         // Types 3 and 4 start at the hitbox's edge, 12 and 13 at the caster's middle.
         var length = a.EffectRange + (a.CastType is 3 or 4 ? n.HitboxRadius : 0f);
-        if (a.CastType is 4 or 12 && a.XAxisModifier > 0) return DodgeSpot.Zone.Line(n.Position, n.Rotation, length, a.XAxisModifier, 0.5f);
-        // The width of a cone is only in the name of its marker on the ground ("gl_fan120_1bxf").
+        var facing = CastFacing(n);
+        if (a.CastType is 4 or 12 && a.XAxisModifier > 0) return DodgeSpot.Zone.Line(n.Position, facing, length, a.XAxisModifier, 0.5f);
+        // The width of a cone is only in the name of its marker on the ground ("gl_fan120_1bxf"). One at a flank with no
+        // marker is half the room.
         if (a.CastType is 3 or 13)
-            return DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText()) is { } degrees
-                ? DodgeSpot.Zone.Cone(n.Position, n.Rotation, length, degrees, 0.5f) : null;
+            return (DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText()) ?? (CastSideways(n) ? 180 : null)) is { } degrees
+                ? DodgeSpot.Zone.Cone(n.Position, facing, length, degrees, 0.5f) : null;
         if (a is not { CastType: 2, EffectRange: <= 15 }) return null;
         var center = n.Position;
         if (a.Range != 0)

@@ -256,6 +256,7 @@ public sealed unsafe partial class Runner
         bestPath = null;
         safeFallbackLevel = 0;
         selfWalkBlockedUntil = DateTime.MinValue;
+        straightSteps = 0;
         safeWaitFor = null;
         pomanderPending.Clear();
         pomanderTookEffect.Clear();
@@ -408,6 +409,7 @@ public sealed unsafe partial class Runner
         {
             if (safeRooms.Count == 0 && (safeRooms = RoomsOnTheWay(safeGoal, player.Position.Y)).Count > 0
                 && (safeTask = PlanWay(player.Position)) != null) return;
+            if (StepStraightOn(player.Position, now)) return;
             NoteWallPath(safeWhat, wallAt);
             if (safeOptional) safeOptionalFailed = true;
             else selfWalkBlockedUntil = now + TimeSpan.FromSeconds(20);
@@ -641,6 +643,26 @@ public sealed unsafe partial class Runner
         walkedMoved = now + TimeSpan.FromSeconds(0.3);
         GameActions.Jump();
         Note($"Floor {floor}: something low in the way, jumping over it.");
+    }
+
+    private const int MaxStraightSteps = 3;
+    private const float StraightStep = 20f;
+    private int straightSteps;
+
+    /// <summary>
+    /// The navmesh has a gap where the floor has none, and sends us round through a closed corridor: with nothing in the
+    /// way towards the goal, a few steps straight on get past it. The next plan starts from there.
+    /// </summary>
+    private bool StepStraightOn(Vector3 from, DateTime now)
+    {
+        if (straightSteps >= MaxStraightSteps) return false;
+        var to = DodgeSpot.Along(from, safeGoal, StraightStep);
+        if (!Walls.Clear(from, to) || !Navmesh.OnMesh(to)
+            || (TrapsMatter && DodgeSpot.Crosses(from, to, TrapSpots(), TrapClearance)) || DodgeSpot.Wakes(from, to, Sleepers(from))) return false;
+        straightSteps++;
+        Note($"Floor {floor}: no way to {safeWhat} on the navmesh from here, but nothing in between: straight on for {GameActions.FlatDistance(from, to):F0} y.");
+        WalkPath([to], now);
+        return true;
     }
 
     private void WalkPath(List<Vector3> path, DateTime now)
