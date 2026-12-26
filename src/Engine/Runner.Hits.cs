@@ -20,6 +20,7 @@ public sealed unsafe partial class Runner
     private readonly List<(string Name, float HpBefore, DateTime At, bool OnUs)> pendingHits = [];
     private DateTime lastHitScan = DateTime.MinValue;
     private float lastScanHp = -1f;
+    private DateTime lastInTrapForm = DateTime.MinValue;
 
     /// <summary>Someone standing there is in what the monster is casting. False too when the game's data doesn't say.</summary>
     private static bool Reaches(IBattleNpc n, Vector3 spot)
@@ -35,6 +36,13 @@ public sealed unsafe partial class Runner
         var hp = GameActions.IsDead ? 0f : GameActions.HpRatio;
         // A hit can land in the same scan that sees its cast gone: the HP before it is the last scan's.
         var hpBefore = Math.Max(hp, lastScanHp);
+        // A trap's form shows more HP than we have: as it ends half of it goes (30% for a Toad), and nobody hit us.
+        if (GameActions.HasAnyStatus(Ids.TrapForms)) lastInTrapForm = now;
+        else if (now - lastInTrapForm < TimeSpan.FromSeconds(0.5) && !GameActions.IsDead)
+        {
+            pendingHits.Clear();
+            lastScanHp = hp;
+        }
         NoteSuddenDrop(hp);
 
         // Hits waiting to be measured: the damage lands within about a second of the cast ending.

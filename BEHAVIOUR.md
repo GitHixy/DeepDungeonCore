@@ -81,7 +81,7 @@ this file changes.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
 - Before a boss's push: near the middle, so it doesn't throw us into the edge.
 - Fights that drift towards sleeping monsters are moved to a quiet spot.
-- Turned into an owlet or toad with two or more on us: we run until it ends.
+- Turned into an owlet or toad with two or more on us: we run until it ends. The HP lost as it ends (half, 30% for a toad) is the game's doing: no monster is blamed for it.
 
 ## 7. Interrupts and stuns
 
