@@ -95,10 +95,30 @@ public sealed unsafe partial class Runner
         Halt("combat-walk", true);
         combatWalkUntil = now + TimeSpan.FromSeconds(8);
         combatWalkStarted = now;
-        if (SafeMoveTo(g, "away from where we're stuck", now))
+        if (SafeMoveTo(g, StuckWalk, now))
             Note($"Floor {floor}: stuck around the same spot for {(now - areaSince).TotalSeconds:F0}s, walking off with vnavmesh.");
         areaSince = now;
         areaAnchor = pos;
+        return true;
+    }
+
+    private const string StuckWalk = "away from where we're stuck";
+
+    /// <summary>
+    /// Every way out of where we're stuck passes possible traps. VBM is what got stuck there: handing back to it, its circles
+    /// still up, only starts the same steps back over.
+    /// </summary>
+    private bool OutPastTraps(DateTime now)
+    {
+        if (safeWhat != StuckWalk || pomanderTookEffect.Contains(Pomander.Sight)) return false;
+        if (TryUnblockTraps(now))
+        {
+            selfWalkBlockedUntil = now + TimeSpan.FromSeconds(12);
+            return true;
+        }
+        if (GameActions.HpRatio < 0.9f || bestPath is not { Count: > 0 }) return false;
+        Note($"Floor {floor}: still stuck here, taking the path past the fewest possible traps ({bestHits}).");
+        WalkBest();
         return true;
     }
 

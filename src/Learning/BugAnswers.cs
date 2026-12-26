@@ -19,7 +19,8 @@ public sealed record BugAnswer(long Id, DateTimeOffset SentAt, string Topic, str
 
 /// <summary>
 /// Asks the plugin site for answers to the reports sent from here: at the start and every half hour, and only for a
-/// while after a report. Nobody who never sent one asks anything.
+/// while after a report. Without one it asks once, at the start and only with the anonymous stats on: older versions
+/// didn't note when a report left.
 /// </summary>
 public sealed class BugAnswers : IDisposable
 {
@@ -28,12 +29,14 @@ public sealed class BugAnswers : IDisposable
 
     private readonly CancellationTokenSource cts = new();
     private readonly Func<DateTime?> lastReport;
+    private readonly Func<bool> sharing;
     private readonly string installId;
 
     public IReadOnlyList<BugAnswer> All { get; private set; } = [];
 
-    public BugAnswers(string installId, Func<DateTime?> lastReport)
+    public BugAnswers(string installId, Func<DateTime?> lastReport, Func<bool> sharing)
     {
+        this.sharing = sharing;
         this.installId = installId;
         this.lastReport = lastReport;
         _ = Task.Run(() => Loop(cts.Token));
@@ -51,6 +54,7 @@ public sealed class BugAnswers : IDisposable
     {
         try
         {
+            if (lastReport() == null && sharing()) await Ask(token);
             while (!token.IsCancellationRequested)
             {
                 if (Waiting(lastReport(), DateTime.UtcNow)) await Ask(token);

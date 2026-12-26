@@ -611,6 +611,8 @@ public sealed unsafe partial class Runner
             return;
         }
 
+        if (OutPastTraps(now)) return;
+
         // 3. VBM on its own for a while: it steers around the possible-trap circles.
         if (safeFallbackLevel == 3)
         {

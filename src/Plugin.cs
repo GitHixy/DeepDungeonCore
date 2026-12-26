@@ -73,7 +73,7 @@ public sealed class Plugin : IDalamudPlugin
             SetupWindow = new SetupWindow(this);
             BugReportWindow = new BugReportWindow(this);
             BugAnswersWindow = new BugAnswersWindow(this);
-            BugAnswers = new Learning.BugAnswers(Configuration.InstallId, () => Configuration.LastBugReport);
+            BugAnswers = new Learning.BugAnswers(Configuration.InstallId, () => Configuration.LastBugReport, () => Configuration.ShareAnonymousStats);
             Updates = new Services.UpdateCheck();
 
             CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
