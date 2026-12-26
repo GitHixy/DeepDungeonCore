@@ -45,7 +45,7 @@ public sealed partial class Runner
         if (now - lastOpeningCheck < TimeSpan.FromSeconds(0.5)) return;
         lastOpeningCheck = now;
         var player = GameActions.Player;
-        if (player == null) return;
+        if (player == null || GameActions.HasStatus(Ids.Anointed)) return;
 
         // Boss fights: the regen kept running, a new one when the last wears off (the potion's Rehabilitation, 648),
         // but only once the boss has taken a fifth off us: drunk at 86-97% it kept the potion on its recast the whole

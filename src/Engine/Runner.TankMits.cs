@@ -145,7 +145,7 @@ public sealed unsafe partial class Runner
     private int lastTankPull = -1;
 
     /// <summary>
-    /// A tank's pack size, pull by pull (four at most): one at a time under 60% HP or with Rampart and the big one
+    /// A tank's pack size, pull by pull (four at most, more under Anointed): one at a time under 60% HP or with Rampart and the big one
     /// both on cooldown; four on any floor when HP is 85%+ and both are ready; the set's own size
     /// (Brain.TankPackPull) otherwise.
     /// </summary>
@@ -174,11 +174,13 @@ public sealed unsafe partial class Runner
         // A Damage Up every monster of the floor has counts too: a pack of those hits too hard to take at once.
         var berserk = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0
                                                                                  && InFight(n) && n.StatusList.Any(st => st.StatusId != 0 && IsBerserkStatus(st.StatusId)));
-        if (hp < 0.6f) { pull = 0; why = $"HP {hp:P0}"; }
+        var anointed = GameActions.HasStatus(Ids.Anointed);
+        if (hp < (anointed ? AnointedRule.StopUnder : 0.6f)) { pull = 0; why = $"HP {hp:P0}"; }
         else if (danger != null) { pull = 0; why = $"{danger.En()} in the fight"; }
-        else if (GameActions.ItemsBlocked || GameActions.HasStatus(Ids.ItemPenalty)) { pull = 0; why = "Item Penalty: no potions"; }
+        else if (!anointed && (GameActions.ItemsBlocked || GameActions.HasStatus(Ids.ItemPenalty))) { pull = 0; why = "Item Penalty: no potions"; }
         else if (TwoToInterrupt()) { pull = 0; why = "two monsters whose blast needs the interrupt"; }
         else if (berserk != null) { pull = 0; why = $"{berserk.En()} hits harder (Berserk or Damage Up)"; }
+        else if (anointed) { pull = AnointedRule.Pack(floor); why = "Anointed fills our HP"; }
         // With only one of the two big defensives left, a pull on top only from high HP.
         else if (!(rampart && bigOne) && hp < (stocked ? 0.7f : 0.85f) && GameActions.InCombat) { pull = 0; why = $"HP {hp:P0} with a defensive on cooldown"; }
         else if (!rampart && !bigOne && GameActions.Unlocked(Rampart)) { pull = 0; why = "defensives on cooldown"; }
@@ -218,7 +220,7 @@ public sealed unsafe partial class Runner
         // Cairn open: more monsters only cost time (unless the plan clears the floor).
         if (HeadingOut) return;
         var retrying = gatherId != 0 && now < gatherUntil;
-        if ((!retrying && now - lastGather < TimeSpan.FromSeconds(6)) || dodgeHeld || lookingAway || Halted || GameActions.Transformed) return;
+        if ((!retrying && now - lastGather < TimeSpan.FromSeconds(GameActions.HasStatus(Ids.Anointed) ? 3 : 6)) || dodgeHeld || lookingAway || Halted || GameActions.Transformed) return;
         var player = GameActions.Player;
         if (player == null || GameActions.HpRatio < 0.75f) return;
         var want = TankPullNow();

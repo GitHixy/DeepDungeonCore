@@ -71,6 +71,9 @@ public static class Ids
 
     /// <summary>Pilgrim's Traverse: a Purification's barrier against the next ailment, and a Barkbalm's doubled HP.</summary>
     public const uint Pure = 4589, Balm = 4584;
+
+    /// <summary>Pilgrim's Traverse: a votive candelabra's regen for our whole HP (AnointedRule).</summary>
+    public const uint Anointed = 4587;
     public const uint Toad = 439;
     public const uint Frog = 1101;
     public const uint Chicken = 1102;

@@ -581,7 +581,7 @@ public sealed unsafe partial class Runner
         // Not once the way is open, nor late: the walk out and the clock come first. A fake exit can call monsters.
         // On its own, not after the HP check: where HP doesn't come back by waiting, that one ends with nothing to wait for.
         if (why == null && GameActions.Role == "Tank" && floor >= Dungeon.Current.HardAloneFrom && !Snap.IsBossFloor && (!Snap.PassageActive || UnsureExit) && !behindSchedule
-                 && RecoveryRule.WaitForDefensive(TankMitReadyIn()))
+                 && !GameActions.HasStatus(Ids.Anointed) && RecoveryRule.WaitForDefensive(TankMitReadyIn()))
             why = "Rampart and the big defensive on cooldown";
 
         // HP not coming back after 15s (a hidden penalty), or going down after 6s (a drain): waiting is pointless
