@@ -20,6 +20,7 @@ this file changes.
 - Every set has 60 minutes. Each floor has a time budget, tighter on deep floors and when the boss ahead usually takes long.
 - Behind the budget, or slower than other players' pace allows: only what opens the exit, then out.
 - Three minutes on one floor: only what opens the exit, then straight there.
+- Nothing left to fight and every way on passes possible traps: up to six at 90% HP or more. More than that, another room is tried a few seconds later, and then any way will do.
 - Two minutes around the same spot with every careful way refused: straight on, possible traps or not.
 - Sprint is used between fights.
 

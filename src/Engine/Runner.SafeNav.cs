@@ -529,7 +529,10 @@ public sealed unsafe partial class Runner
     private int BearableTraps => TrapRule.Bearable(floor >= Dungeon.Current.DeepFloor, GameActions.HpRatio, false);
 
     /// <summary>The same for the walk under way.</summary>
-    private int WalkTraps => TrapRule.Bearable(floor >= Dungeon.Current.DeepFloor, GameActions.HpRatio, safeNothingElse);
+    private int WalkTraps => TrapRule.Bearable(floor >= Dungeon.Current.DeepFloor, GameActions.HpRatio, safeNothingElse, roomRefusedFloor == floor);
+
+    /// <summary>The floor a walk to another room was refused on for its possible traps, with nothing left to do where we were.</summary>
+    private int roomRefusedFloor;
 
     private void SafeNavFallback(DateTime now)
     {
@@ -578,6 +581,16 @@ public sealed unsafe partial class Runner
         {
             Note($"Floor {floor}: nothing left here and no trap-free way to {safeWhat}; taking the path past the fewest possible traps ({bestHits}).");
             WalkBest();
+            return;
+        }
+
+        // Another room soon, not VBM for half a minute.
+        if (safeNothingElse && !pomanderTookEffect.Contains(Pomander.Sight) && GameActions.HpRatio >= 0.9f)
+        {
+            roomRefusedFloor = floor;
+            safeFallbackLevel = 3;
+            selfWalkBlockedUntil = now + TimeSpan.FromSeconds(3);
+            Note($"Floor {floor}: the way to {safeWhat} passes {bestHits} possible traps, trying another room.");
             return;
         }
 
