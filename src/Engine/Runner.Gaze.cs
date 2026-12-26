@@ -45,6 +45,10 @@ public sealed unsafe partial class Runner
     /// </summary>
     private const double TurnAwayAt = 1.5;
 
+    /// <summary>Kept looking away this long after the cast, for a slow connection; a quarter of a second with an area on us.</summary>
+    private const double GazeStays = 0.6;
+    private static readonly TimeSpan GazeOver = TimeSpan.FromSeconds(GazeStays - 0.25);
+
     private bool lookingAway;
     private DateTime lookAwayUntil = DateTime.MinValue;
     private ulong gazeCaster;
@@ -123,7 +127,10 @@ public sealed unsafe partial class Runner
         if (caster == null)
         {
             // Out of the cone, or a moment after the cast ends: give the fight back to VBM.
-            if (lookingAway && (coneExit != null || now >= lookAwayUntil)) EndLookAway();
+            // Sooner with a circle or a line on us: that half second is what it takes to get out of it.
+            if (lookingAway && (coneExit != null || now >= lookAwayUntil
+                                || (lookAwayUntil - now < GazeOver && Plugin.ObjectTable.OfType<IBattleNpc>().Any(n =>
+                                    GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && AreaOf(n) is { } area && !area.Safe(player.Position))))) EndLookAway();
             return;
         }
 
@@ -144,7 +151,7 @@ public sealed unsafe partial class Runner
             gazeCaster = caster.GameObjectId;
             areaExit = null;
             coneExit = side;
-            lookAwayUntil = coneNotedUntil = now + TimeSpan.FromSeconds(left + 0.6);
+            lookAwayUntil = coneNotedUntil = now + TimeSpan.FromSeconds(left + GazeStays);
             Halt("gaze", true);
             Navmesh.MoveTo(side);
             return;
@@ -155,7 +162,7 @@ public sealed unsafe partial class Runner
             if (lookingAway && now >= lookAwayUntil) EndLookAway();
             return;
         }
-        lookAwayUntil = now + TimeSpan.FromSeconds(left + 0.6);
+        lookAwayUntil = now + TimeSpan.FromSeconds(left + GazeStays);
         if (known)
         {
             LeaveAreas(caster, player.Position);

@@ -153,10 +153,12 @@ public sealed partial class Runner
             if (guards.Count >= CofferGuards)
             {
                 // Cairn open: no pull for a coffer, the floor is done.
-                if (!canLure || packedCoffersLeft.Contains(coffer.GameObjectId) || Snap.PassageActive)
+                // A tank under Amnesia has no defensive for the ones that come along.
+                var bare = GameActions.Role == "Tank" && GameActions.HasStatus(Ids.Amnesia) && guards.Count > CofferGuards;
+                if (!canLure || bare || packedCoffersLeft.Contains(coffer.GameObjectId) || Snap.PassageActive)
                 {
                     if (packedCoffersLeft.Add(coffer.GameObjectId))
-                        Note($"Floor {floor}: a coffer with {guards.Count} monsters asleep around it{(Snap.PassageActive ? " and the Cairn open" : "")}, leaving it.");
+                        Note($"Floor {floor}: a coffer with {guards.Count} monsters asleep around it{(Snap.PassageActive ? " and the Cairn open" : bare ? " and no defensives (Amnesia)" : "")}, leaving it.");
                     BlockChests(true);
                 }
                 else

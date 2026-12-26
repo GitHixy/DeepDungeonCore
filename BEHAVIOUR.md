@@ -76,7 +76,7 @@ this file changes.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
-- Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side.
+- Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze instead of half a second and more, to get out of it.
 - A cast slowed by Lethargy is answered late, so hits aren't lost.
 - Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body the moment it starts, all the way out of its reach or at least 11 yalms away.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
@@ -155,7 +155,7 @@ this file changes.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
 - A possible trap on every way there: tried again from other places, five times at most.
-- Monsters asleep around it: left, and taken once they're gone.
+- Monsters asleep around it: left, and taken once they're gone. A tank under Amnesia doesn't pull them out one by one when they are three or more.
 - Three of its pomander already held: one of ours is used first, if that isn't a waste, and the coffer is opened 2.5 seconds later. On floors without items it's left.
 
 ## 13. Accursed Hoard
@@ -188,6 +188,7 @@ this file changes.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
 - After a Concealment, used with the exit open and monsters asleep across the way, VBM is off and we walk straight onto the exit. Nothing is used on the way, because any action would show us.
 - A Safety or a Sight counts only once the game has confirmed it.
+- Nybeth Obdilord (Palace of the Dead, 100): a Resolution for each wave of Corses. With only one, it waits for the last wave, or for our HP to fall under 50%, and a Lust goes on the first.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, and the one for kills before a boss.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
 - Whoever a stone calls (magicite, demiclone, incense) is on our side: never counted among the monsters around us, and nothing is learned from its casts.
