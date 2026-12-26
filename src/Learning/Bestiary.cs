@@ -57,6 +57,8 @@ public sealed class BeastAbility
     public bool ThenBlast => GetIn && FollowedBy("pointblank");
     /// <summary>A circle on the ground, then right after a wider one around the same spot, with no marker (Moatmaker).</summary>
     public bool ThenWider => Note.Contains("followed by", StringComparison.OrdinalIgnoreCase) && Note.Contains("larger circle", StringComparison.OrdinalIgnoreCase);
+    /// <summary>A cone in front, then the same one out of its back with no marker (Creeping Combination, Poison Pollen Pair).</summary>
+    public bool ThenBehind => Directional && (FollowedBy("behind") || FollowedBy("backward")) && Note.Contains("in front", StringComparison.OrdinalIgnoreCase);
     private bool FollowedBy(string shape)
         => Note.IndexOf("followed by", StringComparison.OrdinalIgnoreCase) is >= 0 and var at && Note.IndexOf(shape, at, StringComparison.OrdinalIgnoreCase) >= 0;
     public bool Gaze => Warning.Equals("gaze", StringComparison.OrdinalIgnoreCase);

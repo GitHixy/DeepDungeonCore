@@ -11,7 +11,7 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// Attacks in two parts, the second with no marker: one half of the room and then the other, a charge that comes back
-/// along its own line, or a blast and then all around it. VBM leaves the first part and walks into the second: that one is ours.
+/// along its own line, a cone in front and then behind, or a blast and then all around it. VBM leaves the first part and walks into the second: that one is ours.
 /// </summary>
 public sealed unsafe partial class Runner
 {
@@ -23,6 +23,10 @@ public sealed unsafe partial class Runner
 
     /// <summary>Buster Knuckles, 15 y around where Moatmaker fell: hits 2.4 s after it.</summary>
     private const float WiderFor = 2.8f, WiderRadius = 15f;
+
+    /// <summary>The cone out of its back: hits 3.6 s after the front one, Poison Pollen Pair's 5.6 s after.</summary>
+    private const float BehindFor = 3.9f, PollenBehindFor = 5.9f;
+    private const uint PoisonPollenPair = 41344;
 
     /// <param name="Left">The first part's time left when last seen: an interrupted one brings no second.</param>
     private sealed record SecondPart(ulong Caster, uint Action, Func<float, DodgeSpot.Zone> Zone, float Left, DateTime Lands, float For);
@@ -51,6 +55,15 @@ public sealed unsafe partial class Runner
         if (CastRow(n) is not { } a) return;
         var (from, facing) = (n.Position, CastFacing(n));
         NoteSecondPart(n, spare => DodgeSpot.Zone.Line(from, facing, a.EffectRange, a.XAxisModifier, spare), WayBackFor, now);
+    }
+
+    /// <summary>The front cone turned round. Its flanks are out of both.</summary>
+    private void NoteBehind(IBattleNpc n, DateTime now)
+    {
+        var (from, facing, range) = (n.Position, CastFacing(n), CastRow(n)?.EffectRange ?? 12);
+        var degrees = DodgeSpot.FanDegrees(CastRow(n)?.Omen.ValueNullable?.Path.ExtractText()) ?? 180;
+        NoteSecondPart(n, spare => DodgeSpot.Zone.Cone(from, facing + MathF.PI, range, degrees, spare),
+            n.CastActionId == PoisonPollenPair ? PollenBehindFor : BehindFor, now);
     }
 
     /// <summary>The other part of a blast and donut pair, the same circle turned inside out.</summary>
