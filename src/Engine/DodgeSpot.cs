@@ -266,6 +266,18 @@ public static class DodgeSpot
     /// <summary>A place where something solid stopped a walk, and the way it was heading.</summary>
     public readonly record struct Bump(Vector3 At, Vector3 Heading);
 
+    /// <summary>
+    /// Two attacks, and no way out of the second that isn't also in the first: whether to stay clear of the first until it
+    /// lands, with the time to walk out of the second after it.
+    /// </summary>
+    /// <param name="exit">Yalms to the way out of the second, null when none was found.</param>
+    public static bool FirstLandsFirst(float firstLeft, float secondLeft, float? exit, float speed)
+        => firstLeft + Settle + (exit ?? UnknownExit) / speed + Settle < secondLeft;
+
+    /// <summary>Seconds a hit takes to count after its cast ends, and to spare at the end of a walk out.</summary>
+    private const float Settle = 0.4f;
+    private const float UnknownExit = 10f;
+
     /// <summary>A straight walk that passes a known bump going about the same way, and on past it.</summary>
     public static bool IntoBump(Vector3 from, Vector3 to, IEnumerable<Bump> bumps)
     {

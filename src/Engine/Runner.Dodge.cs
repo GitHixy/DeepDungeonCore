@@ -452,7 +452,16 @@ public sealed unsafe partial class Runner
             {
                 if (dodgeYielded && (yieldExit == null || (Navmesh.Busy && !stalled && !AreaCovers(circle, yieldExit.Value)))) return true;
                 if (now < noExitUntil) return false;
-                yieldExit = dodgeYielded && stalled ? null : AreaExit(dodged, circle, at);
+                var clear = false;
+                yieldExit = dodgeYielded && stalled ? null : AreaExit(dodged, circle, at, out clear);
+                // The way out leads back through the first one, about to land, and the second leaves the time to go after it.
+                if (!dodgeYielded && !clear && !(Bestiary.Ability(dodged.CastActionId)?.HideFrom ?? false)
+                    && DodgeSpot.FirstLandsFirst(CastLeft(dodged), CastLeft(circle), yieldExit is { } way ? GameActions.FlatDistance(at, way) : null, RunSpeed))
+                {
+                    yieldExit = null;
+                    noExitUntil = now + TimeSpan.FromSeconds(0.1);
+                    return false;
+                }
                 if (yieldExit == null && (Bestiary.Ability(dodged.CastActionId)?.HideFrom ?? false))
                 {
                     // Looked for again a few times a second, not every frame.
@@ -494,9 +503,9 @@ public sealed unsafe partial class Runner
 
     /// <summary>
     /// The nearest spot out of every other monster's area that we reach before <paramref name="area"/> lands: safe from the
-    /// dodged cast too, or, failing that, not (from a cast to hide from only with time to get back into cover).
+    /// dodged cast too (<paramref name="clear"/>), or, failing that, not (from a cast to hide from only with time to get back into cover).
     /// </summary>
-    private Vector3? AreaExit(IBattleNpc dodged, IBattleNpc area, Vector3 at)
+    private Vector3? AreaExit(IBattleNpc dodged, IBattleNpc area, Vector3 at, out bool clear)
     {
         var left = area.TotalCastTime - area.CurrentCastTime;
         var reach = left * RunSpeed;
@@ -512,6 +521,7 @@ public sealed unsafe partial class Runner
             zones = OtherAreas(dodged).ConvertAll(a => a.Zone);
             both = Both();
         }
+        clear = both != null;
         if (both != null || (hide && dodged.TotalCastTime - dodged.CurrentCastTime < left + 2f)) return both;
         return DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance, Walkable, sleepers, reach)
                ?? DodgeSpot.Among(at, zones, [], TrapClearance, Walkable);
