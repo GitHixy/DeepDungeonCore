@@ -32,6 +32,8 @@ public sealed unsafe partial class Runner
         CheckFed(now);
         if (!Config.AutoFood || now - lastFoodTry < TimeSpan.FromSeconds(20)) return;
         if (GameActions.InCombat || GameActions.IsDead || Unseen(now) || GameActions.ItemsBlocked || !GameActions.FreeToUseItem()) return;
+        // The meal takes a few seconds and the game drops a pomander used meanwhile: the coffer waiting for one goes first.
+        if (overcap != Pomander.None || OvercapPending) return;
         var player = GameActions.Player;
         if (player == null) return;
         var fed = player.StatusList.FirstOrDefault(s => s.StatusId == Ids.WellFed);
