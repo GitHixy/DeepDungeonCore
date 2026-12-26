@@ -121,6 +121,7 @@ public sealed unsafe partial class Runner
         Vbm.WalkOverCasts(dodgeHeld && Navmesh.Busy);
         StayInReachOfBoss();
         BurstForAdds();
+        NoLeapOverTraps();
         DungeonMobsFirst(now);
         KillBlowUpsInTime(now);
         FocusOneTarget(now);

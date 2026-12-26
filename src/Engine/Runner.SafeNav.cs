@@ -49,6 +49,23 @@ public sealed unsafe partial class Runner
 
     private bool SafeNavBusy => safeTask != null;
 
+    private bool leapForbidden;
+
+    /// <summary>
+    /// A Primal Rend about to run out goes at a target out of reach, straight over whatever trap lies between: VBM
+    /// keeps it while there may be one.
+    /// </summary>
+    private void NoLeapOverTraps()
+    {
+        var want = !GameActions.IsDead && !Snap.IsBossFloor && GameActions.Player is { ClassJob.RowId: 21 } player
+                   && Plugin.TargetManager.Target is { } target && TrapsMatter
+                   && DodgeSpot.Crosses(player.Position, target.Position, TrapSpots(), TrapClearance);
+        if (want == leapForbidden) return;
+        leapForbidden = want;
+        if (!Vbm.ForbidWarriorLeap(Config.VbmPreset, want))
+            Plugin.Log.Debug("Floor {Floor}: VBM didn't take the leap setting", floor);
+    }
+
     private List<Vector3> TrapSpots()
     {
         // After a Sight the real traps are on show: only those count. Palantir's possible spots would otherwise keep

@@ -229,6 +229,16 @@ public sealed class Vbm
         return ok;
     }
 
+    /// <summary>Primal Rend, the Warrior's leap at a target up to 20 y away: off, or back to VBM.</summary>
+    public bool ForbidWarriorLeap(string preset, bool on)
+    {
+        var ok = true;
+        foreach (var name in new[] { preset, FocusName(preset) })
+            if (on) ok &= SetTransient(name, WarriorModule, "PR", "Forbid");
+            else ClearTransient(name, WarriorModule, "PR");
+        return ok;
+    }
+
     private const string WarriorModule = "BossMod.Autorotation.VeynWAR";
 
     /// <summary>

@@ -137,6 +137,7 @@ this file changes.
 - Running into a wall is noticed in a second and a half, and the character steps to where the room is.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
 - Trap spots seen by players are added where Palantir knows few.
+- A Warrior keeps Primal Rend while a possible trap lies between us and the target: its leap sets off whatever it passes.
 
 ## 12. Coffers
 
