@@ -15,6 +15,12 @@ public static class InterruptRule
     /// <param name="keptForAnother">Another monster in the fight has a cast it's kept for.</param>
     public static bool MaySpend(bool worthIt, bool keptForThis, bool keptForAnother) => worthIt || keptForThis || !keptForAnother;
 
+    /// <summary>
+    /// A stun waits for an enrage that comes at low HP (the Traverse Queen's Final Sting follows us and can't be dodged):
+    /// it takes 25 s to be ready again, and a monster loses a quarter of its HP in about that.
+    /// </summary>
+    public static bool StunWaits(float hp, float enrageAt) => enrageAt > 0 && hp <= enrageAt + 0.25f;
+
     /// <param name="gap">Yalms to its reach, 0 or less once in it.</param>
     /// <param name="left">Seconds until the cast lands.</param>
     public static bool WorthAStep(float gap, float left, float runSpeed)

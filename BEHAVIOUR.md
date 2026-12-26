@@ -75,6 +75,7 @@ this file changes.
 
 - Interrupts are kept for casts that kill, take our actions away or cover the whole room. Others get one when nothing worse can come.
 - Tanks walk up to 6 yalms to interrupt a room-wide blast.
+- The stun is kept for an enrage that comes at low HP (Traverse Queen's Final Sting, 15%), from a quarter of its HP earlier. Only worse casts may use it meanwhile.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
 - Casters and healers have neither, and dodge.
 

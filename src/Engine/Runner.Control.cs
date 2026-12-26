@@ -164,7 +164,7 @@ public sealed unsafe partial class Runner
             // Roar, 51-54, most of our HP) leaves the interrupt and the stun for that.
             if (book?.Gaze == true && (beast?.Abilities.Any(a => a.KeepsInterrupt) ?? false)) continue;
             var hurts = Math.Max(Brain.ExpectedHit(name), book?.MaxHpShare ?? 0);
-            var dangerous = hurts >= 0.2 || KnownDeadly(name) || Config.DeadlyCasts.ContainsKey(n.CastActionId)
+            var dangerous = hurts >= 0.2 || book is { EnrageAt: > 0 } || KnownDeadly(name) || Config.DeadlyCasts.ContainsKey(n.CastActionId)
                             || (book?.Note.Contains("inflicts", StringComparison.OrdinalIgnoreCase) ?? false)
                             // Tailwind: another monster hits twice as hard for a minute.
                             || (book?.Note.Contains("grants damage up", StringComparison.OrdinalIgnoreCase) ?? false)
@@ -185,6 +185,7 @@ public sealed unsafe partial class Runner
             // the interrupt is on cooldown: if the stun doesn't take, 25s of Low Blow is all it cost.
             if (stun != 0 && (dangerous || lockdown) && ((beast?.Stun ?? false) || lockdown) && !stunProof.Contains(n.NameId)
                 && !InterruptUnderWay(n)
+                && (book is { EnrageAt: > 0 } || lockdown || hurts >= 0.5 || !EnrageSoon())
                 && TryControl(stun, n, name, "stun", now))
             {
                 stunTried = (n.GameObjectId, n.CastActionId, stun, now);
@@ -203,6 +204,12 @@ public sealed unsafe partial class Runner
     private static bool IsLockdown(string name, BeastAbility? book)
         => LockdownCasts.Any(c => name.Equals(c, StringComparison.OrdinalIgnoreCase))
            || (book?.Note.Contains("terror", StringComparison.OrdinalIgnoreCase) ?? false);
+
+    /// <summary>One in the fight that a stun works on is close to the HP its enrage comes at.</summary>
+    private bool EnrageSoon()
+        => Plugin.ObjectTable.OfType<IBattleNpc>().Any(m => GameActions.IsEnemy(m) && !m.IsDead && m.MaxHp > 0 && InFight(m) && !stunProof.Contains(m.NameId)
+            && Bestiary.Get(m.NameId, floor) is { Stun: true } b
+            && b.Abilities.Any(a => InterruptRule.StunWaits((float)m.CurrentHp / m.MaxHp, a.EnrageAt)));
 
     /// <summary>Another monster in the fight, within 30y, that can cast a lockdown (Wraiths' Scream).</summary>
     private bool LockdownInFight(IBattleNpc caster)
