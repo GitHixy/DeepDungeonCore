@@ -101,6 +101,7 @@ public sealed partial class MainWindow : Window
     {
         var running = Runner.Running;
         Theme.UpdateBanner(plugin.Updates.NewerVersion);
+        plugin.BugAnswersWindow.Badge();
 
         if (confirmSlots && !Config.SlotsConfirmed)
         {

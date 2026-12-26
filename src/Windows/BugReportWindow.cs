@@ -62,6 +62,7 @@ public sealed class BugReportWindow : Window
         Theme.WindowHeader(FontAwesomeIcon.Bug, "Report a bug", $"{Dungeon.Current.PluginName} {Changelog.CurrentVersion}{(floor > 0 ? $" · floor {floor}" : string.Empty)}{(job != "" ? $" · {job}" : string.Empty)}");
         if (sent) Thanks();
         else Form();
+        if (plugin.BugAnswers.All.Count > 0 && Theme.GhostButton($"Answers to your reports ({plugin.BugAnswers.All.Count})", tint: Theme.Good)) plugin.BugAnswersWindow.Show();
         Theme.Rule();
         Support();
     }
@@ -69,7 +70,7 @@ public sealed class BugReportWindow : Window
     private static void Thanks()
     {
         Theme.Callout(FontAwesomeIcon.CheckCircle, "Sent, thank you!",
-            "Your report will be read and considered. If you left your Discord name, we may contact you for a detail.", Theme.Good);
+            "Your report will be read and considered. When there's an answer, a badge in the overlay and in the main window opens it.", Theme.Good);
         ImGui.Spacing();
     }
 
@@ -90,7 +91,7 @@ public sealed class BugReportWindow : Window
         ImGui.InputTextMultiline("##bugText", ref text, BugReport.MaxText, new Vector2(Wide, ImGui.GetTextLineHeight() * 8f));
         ImGui.Spacing();
 
-        ImGui.TextColored(Theme.TextMuted, "Your Discord name, if you'd like an answer (optional)");
+        ImGui.TextColored(Theme.TextMuted, "Your Discord name, in case we need a detail (optional)");
         ImGui.SetNextItemWidth(Wide * 0.6f);
         ImGui.InputText("##bugContact", ref contact, BugReport.MaxContact);
         ImGui.Spacing();
@@ -123,6 +124,8 @@ public sealed class BugReportWindow : Window
             error = problem;
             if (problem == null)
             {
+                plugin.Configuration.LastBugReport = DateTime.UtcNow;
+                plugin.ConfigService.Save();
                 sent = true;
                 text = string.Empty;
             }

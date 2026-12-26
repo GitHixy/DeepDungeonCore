@@ -126,6 +126,7 @@ public sealed class StatusOverlay
             // time, the pomanders, NOW and the badges that come and go, the buffs, the dangerous moves, LEARNING.
             Header(runner);
             Theme.UpdateBanner(plugin.Updates.NewerVersion, compact: true);
+            plugin.BugAnswersWindow.Badge();
             if (runner.Snap.InPalace)
             {
                 SetClock(runner);

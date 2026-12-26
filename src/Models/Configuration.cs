@@ -179,6 +179,10 @@ public sealed class Configuration
     public bool ShareFights { get; set; } = true;
     /// <summary>Random, made on first run: tells installations apart on the site without saying whose they are.</summary>
     public string InstallId { get; set; } = string.Empty;
+    /// <summary>When the last bug report left (UTC): answers are only asked for after one.</summary>
+    public DateTime? LastBugReport { get; set; }
+    /// <summary>The newest answer already read.</summary>
+    public DateTimeOffset BugAnswersSeen { get; set; }
 
     // ---------------------------------------------------------------- bosses
     /// <summary>Boss floors (10, 20 ... 200) the player fights by hand: the bot buffs up, then hands over. Empty: the bot fights them all.</summary>
