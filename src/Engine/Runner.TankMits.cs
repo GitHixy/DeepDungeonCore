@@ -164,7 +164,8 @@ public sealed unsafe partial class Runner
         var bigOne = Ready(bigMit, bigStatus);
         var hp = GameActions.HpRatio;
         // Plenty of instant potions make up for a defensive on cooldown: the packs go on with one of the two ready.
-        var stocked = InstantPotions.Count >= InstantPotionRule.Plenty;
+        // Not where one monster alone is hard: a potion a minute is far less than a pack takes there.
+        var stocked = InstantPotions.Count >= InstantPotionRule.Plenty && floor < Dungeon.Current.HardAloneFrom;
         var why = "";
         // A dangerous monster already on us (an Ahriman's gazes keep us turned away while anything else pulled in hits
         // freely): that one alone, nothing more pulled in until it's dead.
@@ -190,7 +191,7 @@ public sealed unsafe partial class Runner
         if (pull == 2)
         {
             pull = rampart && bigOne || (stocked && (rampart || bigOne)) ? 3 : 0;
-            why = pull == 0 ? "careful set, a defensive on cooldown" : rampart && bigOne ? "careful set, defensives ready" : "careful set, one defensive ready and potions to spare";
+            why = pull == 0 ? "careful floors, a defensive on cooldown" : rampart && bigOne ? "careful floors, defensives ready" : "careful floors, one defensive ready and potions to spare";
         }
         if (pull != lastTankPull)
         {

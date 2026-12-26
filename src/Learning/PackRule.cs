@@ -10,6 +10,12 @@ public static class PackRule
     public static int AfterSetBefore(int pull, double floors, int setBefore) => floors < Enough ? System.Math.Min(pull, setBefore) : pull;
 
     /// <summary>
+    /// Where one monster alone already takes half our HP between two heals (Heaven-on-High and Pilgrim's Traverse from 61,
+    /// plain attacks twice the floor before's): never the full size, however well it went so far.
+    /// </summary>
+    public static int WhereOneIsHard(int pull, bool hard) => hard ? System.Math.Min(pull, 2) : pull;
+
+    /// <summary>
     /// By the share of floors died on, not the number: two deaths over dozens of floors are no worse than one at a time
     /// does, and a count only ever grows.
     /// </summary>

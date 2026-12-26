@@ -429,6 +429,7 @@ public sealed class Brain
             if (floor >= Dungeon.Current.DeepFloor) othersRate = c.DeathRate;
         }
         var pull = PackRule.Pull(n, deaths, n > 0 ? sumMinHp / n : 1, othersRate);
+        pull = PackRule.WhereOneIsHard(pull, floor >= Dungeon.Current.HardAloneFrom);
         return bracket == 0 ? pull : PackRule.AfterSetBefore(pull, n, TankPackPull(floor - 10));
     }
 

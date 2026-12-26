@@ -40,6 +40,7 @@ this file changes.
 - One at a time when: HP is under 60%, both big defensives are on cooldown, items are blocked, a monster has Berserk or Damage Up, a dangerous monster is in the fight, or two monsters need the same interrupt.
 - With one big defensive on cooldown, nothing is added to a fight under 85% HP (70% with ten instant potions or more).
 - Anointed (a votive candelabra of Pilgrim's Traverse, a regen that fills our HP every few seconds): packs of six up to floor 60 and of four after, whatever the defensives and with items blocked too. The other reasons for one at a time still count, and under 35% HP nothing is added. No regen potion is opened with.
+- Heaven-on-High and Pilgrim's Traverse from 61, where plain attacks double: never four, and three only with both big defensives ready, else one at a time.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
 
@@ -111,7 +112,7 @@ this file changes.
 - Poison, Silence and other short debuffs are waited out, or cured with Echo Drops when it's Silence.
 - Where HP doesn't come back by itself, a regen potion that's only bought is drunk under 60% HP when no instant one is about to be ready.
 - With items blocked, fights start from 85% HP or more. Tanks and healers only from floor 51.
-- From floor 61 in Heaven-on-High, tanks wait for a big defensive that is 15 seconds away or less.
+- From floor 61 in Heaven-on-High and Pilgrim's Traverse, tanks wait for a big defensive that is 15 seconds away or less.
 - After a Raising: up to 90% first. Never more than 75 seconds in a row, and not again on a floor where HP doesn't come back.
 
 ## 11. Traps and walls
