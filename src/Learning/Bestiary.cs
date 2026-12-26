@@ -55,6 +55,8 @@ public sealed class BeastAbility
     public bool ThenDonut => GetOut && FollowedBy("donut");
     /// <summary>A donut, then right after, with no cast, a blast over its safe middle (Shrinking Circles of Ablution).</summary>
     public bool ThenBlast => GetIn && FollowedBy("pointblank");
+    /// <summary>A circle on the ground, then right after a wider one around the same spot, with no marker (Moatmaker).</summary>
+    public bool ThenWider => Note.Contains("followed by", StringComparison.OrdinalIgnoreCase) && Note.Contains("larger circle", StringComparison.OrdinalIgnoreCase);
     private bool FollowedBy(string shape)
         => Note.IndexOf("followed by", StringComparison.OrdinalIgnoreCase) is >= 0 and var at && Note.IndexOf(shape, at, StringComparison.OrdinalIgnoreCase) >= 0;
     public bool Gaze => Warning.Equals("gaze", StringComparison.OrdinalIgnoreCase);

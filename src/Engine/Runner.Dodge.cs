@@ -53,6 +53,13 @@ public sealed unsafe partial class Runner
             if (Snap.IsBossFloor && !n.IsTargetable && (bossCovered ??= BossHasModule())) continue;
             if (Bestiary.Ability(n.CastActionId) is not { } a) continue;
             if (a.ThenDonut || a.ThenBlast) NoteTurnedOut(n, a.ThenDonut, now);
+            // Falls on a spot, not around the caster: running from the caster can end up inside it. VBM leaves that circle.
+            if (a.GetOut && !a.HideFrom && CastRow(n) is { TargetArea: true } && AreaOf(n) is { StayIn: false } fallsAt)
+            {
+                zones.Add(fallsAt);
+                if (a.ThenWider) NoteWider(n, fallsAt.Center, now);
+                continue;
+            }
             if (!(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             if (a.HideFrom ? CastLeft(n) > CoverLead : !CastDue(n)) continue;
             if (KeptAtRange(n) && CastLeft(n) > KeptAtRangeLeave) continue;

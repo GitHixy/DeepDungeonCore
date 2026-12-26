@@ -21,6 +21,9 @@ public sealed unsafe partial class Runner
     /// <summary>A blast and donut pair: the second hits 3.3 s after the first, on the same circle of 10 y.</summary>
     private const float TurnedOutFor = 3.6f, PairRadius = 10f;
 
+    /// <summary>Buster Knuckles, 15 y around where Moatmaker fell: hits 2.4 s after it.</summary>
+    private const float WiderFor = 2.8f, WiderRadius = 15f;
+
     /// <param name="Left">The first part's time left when last seen: an interrupted one brings no second.</param>
     private sealed record SecondPart(ulong Caster, uint Action, Func<float, DodgeSpot.Zone> Zone, float Left, DateTime Lands, float For);
 
@@ -58,6 +61,10 @@ public sealed unsafe partial class Runner
         var radius = donut && BlastRadius(n, 0f) is > 0f and var known ? known : PairRadius;
         NoteSecondPart(n, spare => new(from, donut ? radius - spare : radius + spare, StayIn: donut), TurnedOutFor, now);
     }
+
+    /// <summary>The wider circle that follows one on the ground, around the same spot.</summary>
+    private void NoteWider(IBattleNpc n, Vector3 middle, DateTime now)
+        => NoteSecondPart(n, spare => new(middle, WiderRadius + spare, StayIn: false), WiderFor, now);
 
     private void NoteSecondPart(IBattleNpc n, Func<float, DodgeSpot.Zone> zone, float lasts, DateTime now)
     {

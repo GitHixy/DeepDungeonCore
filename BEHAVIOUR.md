@@ -71,6 +71,7 @@ this file changes.
 - An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers, 40 yalms): nobody runs. We stay on the monster and kill it.
 - Already clear of a cone, even in front of it: we stay there until it lands instead of going round behind the monster.
 - Behind a monster can be inside another one's attack: when both are on the way, we go to the nearest spot out of both.
+- A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side.
