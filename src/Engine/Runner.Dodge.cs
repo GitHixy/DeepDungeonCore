@@ -41,6 +41,7 @@ public sealed unsafe partial class Runner
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n)) continue;
             if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             if (a.HideFrom ? CastLeft(n) > CoverLead : !CastDue(n)) continue;
+            if (KeptAtRange(n) && CastLeft(n) > KeptAtRangeLeave) continue;
             // One to hide from reaches across the room.
             if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : n.HitboxRadius + 15f)) continue;
             if (a.GetOut && !a.HideFrom && !ConeAfterAll(n, a)) zones.Add(new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
@@ -283,6 +284,14 @@ public sealed unsafe partial class Runner
            && Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is { CastType: 3 or 13 };
 
     private static bool CastSideways(IBattleNpc n) => DodgeSpot.Sideways(CastFacing(n), n.Rotation);
+
+    /// <summary>
+    /// One VBM fights from out of its reach, going in to hit only while it casts. Standing off isn't being stuck, and its
+    /// cast is left at the end: leaving at the start gives up the only time to hit it.
+    /// </summary>
+    private static bool KeptAtRange(IBattleNpc n) => n.NameId == Ids.Tolba;
+
+    private const float KeptAtRangeLeave = 2f;
 
     /// <summary>Time to answer a cast. Only one slowed by Lethargy waits, and bosses aren't slowed.</summary>
     private bool CastDue(IBattleNpc n)

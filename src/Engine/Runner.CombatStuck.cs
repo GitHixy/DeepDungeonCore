@@ -302,7 +302,7 @@ public sealed unsafe partial class Runner
         // Standing still with a target in reach is just fighting, and with none there's nowhere to be stuck from: none of
         // that time counts, or the next target far off would look stuck the moment this one dies.
         var melee = GameActions.Role is "Tank" or "Melee";
-        if (Plugin.TargetManager.Target is not IBattleNpc target || target.IsDead || !GameActions.IsEnemy(target)
+        if (Plugin.TargetManager.Target is not IBattleNpc target || (inCombat && KeptAtRange(target)) || target.IsDead || !GameActions.IsEnemy(target)
             || Vector3.Distance(player.Position, target.Position)
                <= target.HitboxRadius + player.HitboxRadius + (!inCombat ? 6f : melee ? 3.5f : 24f))
         {

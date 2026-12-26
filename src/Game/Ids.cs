@@ -74,6 +74,8 @@ public static class Ids
 
     /// <summary>Pilgrim's Traverse: a votive candelabra's regen for our whole HP (AnointedRule).</summary>
     public const uint Anointed = 4587;
+    /// <summary>The Traverse Tolba's name (43-46): slow, with attacks far heavier than its floor's. VBM keeps out of its reach.</summary>
+    public const uint Tolba = 14153;
     public const uint Toad = 439;
     public const uint Frog = 1101;
     public const uint Chicken = 1102;
