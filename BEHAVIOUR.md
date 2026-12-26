@@ -101,6 +101,7 @@ this file changes.
 - Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more.
 - Dark Knight: Abyssal Drain is kept as a heal.
 - Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
+- Raw Intuition, Sheltron and the big defensives are also used under the names they take from level 82 and 92 (Bloodwhetting, Holy Sheltron, Damnation, Guardian, Shadowed Vigil, Great Nebula).
 - Ornamental Leafman (Pilgrim's Traverse, floor 10): a tank keeps Rampart, the big defensive and Reprisal for the moment its shrublets enrage, just after Leafmash. None ready with two or more alive: the invulnerability.
 - Bard, Machinist, Dancer: Second Wind under 50%. Dancer: Curing Waltz under 65%. Tactician and Shield Samba on packs, big casts and hard boss fights.
 - Arm's Length, Feint and Dismantle take the edge off plain attacks, one at a time.

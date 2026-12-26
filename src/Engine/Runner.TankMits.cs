@@ -30,8 +30,13 @@ public sealed unsafe partial class Runner
     private const uint ThrillOfBattle = 40;
 
     /// <summary>Short cooldown, then the job's big one, with the big one's status, by job or base class.</summary>
-    private static (uint Short, uint Big, uint BigStatus) TankKit(uint job) => job switch
+    private static (uint Short, uint Big, uint BigStatus) TankKit(uint job, int level) => job switch
     {
+        // At 92 the big one becomes another action, with a status of its own.
+        21 when level >= 92 => (3551, 44, 3832),     // Damnation
+        19 when level >= 92 => (3542, 17, 3829),     // Guardian
+        32 when level >= 92 => (3634, 3636, 3835),   // Shadowed Vigil
+        37 when level >= 92 => (16140, 16148, 3838), // Great Nebula
         3 or 21 => (3551, 44, 89),          // Marauder/Warrior: Raw Intuition, Vengeance
         1 or 19 => (3542, 17, 74),          // Gladiator/Paladin: Sheltron, Sentinel
         32 => (3634, 3636, 747),            // Dark Knight: Dark Mind, Shadow Wall
@@ -44,6 +49,7 @@ public sealed unsafe partial class Runner
     {
         var am = ActionManager.Instance();
         if (am == null) return 999f;
+        actionId = am->GetAdjustedActionId(actionId);
         var total = am->GetRecastTime(ActionType.Action, actionId);
         var done = am->GetRecastTimeElapsed(ActionType.Action, actionId);
         return total <= 0 ? 0f : Math.Max(0f, total - done);
@@ -54,7 +60,7 @@ public sealed unsafe partial class Runner
     {
         var player = GameActions.Player;
         if (player == null) return 0f;
-        var (_, bigMit, _) = TankKit(player.ClassJob.RowId);
+        var (_, bigMit, _) = TankKit(player.ClassJob.RowId, player.Level);
         return bigMit == 0 ? RecastLeft(Rampart) : Math.Min(RecastLeft(Rampart), RecastLeft(bigMit));
     }
 
@@ -63,7 +69,7 @@ public sealed unsafe partial class Runner
         if (!GameActions.InCombat || GameActions.IsDead || now - lastTankMitTry < TimeSpan.FromSeconds(0.5)) return;
         var player = GameActions.Player;
         if (player == null || player.ClassJob.Value.Role != 1 || GameActions.Transformed) return;
-        var (shortMit, bigMit, bigStatus) = TankKit(player.ClassJob.RowId);
+        var (shortMit, bigMit, bigStatus) = TankKit(player.ClassJob.RowId, player.Level);
         if (shortMit == 0) return;
         lastTankMitTry = now;
 
@@ -166,11 +172,11 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         var am = ActionManager.Instance();
         if (pull == 0 || player == null || am == null) return pull;
-        var (_, bigMit, bigStatus) = TankKit(player.ClassJob.RowId);
+        var (_, bigMit, bigStatus) = TankKit(player.ClassJob.RowId, player.Level);
         bool Ready(uint action, uint status) => action != 0 && GameActions.Unlocked(action)
             // The cooldown itself, not GetActionStatus: that one says "no" during every GCD and animation lock, and the
             // pull flapped between three and one every few seconds.
-            && (GameActions.HasStatus(status) || !am->IsRecastTimerActive(ActionType.Action, action));
+            && (GameActions.HasStatus(status) || !am->IsRecastTimerActive(ActionType.Action, am->GetAdjustedActionId(action)));
         var rampart = Ready(Rampart, RampartStatus);
         var bigOne = Ready(bigMit, bigStatus);
         var hp = GameActions.HpRatio;
@@ -288,6 +294,10 @@ public sealed unsafe partial class Runner
             Plugin.Log.Debug("Floor {Floor}: couldn't pull {Name} into the pack (status {Status})", floor, next.En(), status);
     }
 
+    /// <summary>Asked for by the name it has at this level: the game turns down Vengeance once it's Damnation.</summary>
     private static bool TryTankAction(ActionManager* am, uint action, ulong target)
-        => am->GetActionStatus(ActionType.Action, action, target) == 0 && am->UseAction(ActionType.Action, action, target);
+    {
+        action = am->GetAdjustedActionId(action);
+        return am->GetActionStatus(ActionType.Action, action, target) == 0 && am->UseAction(ActionType.Action, action, target);
+    }
 }

@@ -77,7 +77,7 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player != null && player.ClassJob.Value.Role == 1)
         {
-            var (_, _, bigStatus) = TankKit(player.ClassJob.RowId);
+            var (_, _, bigStatus) = TankKit(player.ClassJob.RowId, player.Level);
             if (GameActions.HasStatus(RampartStatus)) share *= 0.8;
             if (bigStatus != 0 && GameActions.HasStatus(bigStatus)) share *= 0.7;
         }
