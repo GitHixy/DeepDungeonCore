@@ -34,6 +34,8 @@ public sealed class BeastAbility
     /// <summary>"enrage; used at 15% HP": the share of its HP it comes at, 0 for none.</summary>
     public float EnrageAt { get; init; }
     public string Note { get; init; } = string.Empty;
+    /// <summary>An enrage on one target that running doesn't escape (Final Sting in Pilgrim's Traverse): dead or stunned first, or it kills.</summary>
+    public bool Inescapable => EnrageAt > 0 && Note.Contains("cannot be outranged", StringComparison.OrdinalIgnoreCase);
     /// <summary>The community's warning tag: directional, gaze, pointblank, donut, explosion, movement, idle...</summary>
     public string Warning { get; init; } = string.Empty;
     /// <summary>"untelegraphed conal AoE - don't stand in front": a move to dodge by getting behind the caster.</summary>
@@ -332,6 +334,19 @@ public static class Bestiary
         }
     }
 
+    /// <summary>
+    /// This monster's own entry for a cast. Two monsters can share a move under one id with different notes: Unfinal Sting
+    /// poisons on Pilgrim's floors 1-10, the Traverse Queen's (65-68) is only a line to step out of.
+    /// </summary>
+    public static BeastAbility? Ability(Beast? beast, uint actionId)
+    {
+        if (beast == null || beast.Abilities.Count == 0) return Ability(actionId);
+        var own = beast.Abilities.FirstOrDefault(a => a.ActionId == actionId);
+        if (own == null && ActionName(actionId) is { Length: > 0 } name)
+            own = beast.Abilities.FirstOrDefault(a => name.Equals(ActionName(a.ActionId), StringComparison.OrdinalIgnoreCase));
+        return own ?? Ability(actionId);
+    }
+
     private static Dictionary<string, BeastAbility>? abilityByName;
     private static readonly Dictionary<uint, BeastAbility?> byCastId = [];
 
@@ -339,6 +354,6 @@ public static class Bestiary
         => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>(Dalamud.Game.ClientLanguage.English)
                .GetRowOrDefault(id)?.Name.ExtractText() ?? string.Empty;
 
-    /// <summary>Share of max HP a move takes by the book ("70% of max HP"), 0 when unknown.</summary>
-    public static double ExpectedShare(uint actionId) => Ability(actionId)?.MaxHpShare ?? 0;
+    /// <summary>Share of max HP a move takes by the book ("70% of max HP"), all of it for an inescapable enrage, 0 when unknown.</summary>
+    public static double ExpectedShare(uint actionId) => Ability(actionId) is { } a ? a.Inescapable ? 1 : a.MaxHpShare : 0;
 }

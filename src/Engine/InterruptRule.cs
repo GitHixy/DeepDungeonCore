@@ -21,8 +21,12 @@ public static class InterruptRule
     /// </summary>
     public static bool StunWaits(float hp, float enrageAt) => enrageAt > 0 && hp <= enrageAt + 0.25f;
 
-    /// <summary>At or under the HP its enrage comes at.</summary>
-    public static bool Enraged(float hp, float enrageAt) => enrageAt > 0 && hp <= enrageAt;
+    /// <summary>
+    /// First to be killed: at or under the HP its enrage comes at, and from as early as the stun is kept for one that can't
+    /// be escaped, to have it dead before the cast ends.
+    /// </summary>
+    public static bool KillFirst(float hp, float enrageAt, bool inescapable)
+        => inescapable ? StunWaits(hp, enrageAt) : enrageAt > 0 && hp <= enrageAt;
 
     /// <param name="gap">Yalms to its reach, 0 or less once in it.</param>
     /// <param name="left">Seconds until the cast lands.</param>

@@ -84,6 +84,8 @@ this file changes.
 - Temporary Misdirection (Saichania) counts as one that takes our movement away.
 - Tanks walk up to 6 yalms to interrupt a room-wide blast.
 - The stun is kept for an enrage that comes at low HP (Traverse Queen's Final Sting, 15%), from a quarter of its HP earlier. Only worse casts may use it meanwhile.
+- An enrage nobody can run from (Final Sting on Pilgrim's Traverse 65-68): from that same moment its monster is killed first, and a tank's invulnerability goes up if the cast is about to land.
+- Each monster's cast is judged by its own entry in the guide, not by another monster's move of the same name: Traverse Queen's Unfinal Sting is dodged, never stunned.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
 - Casters and healers have neither, and dodge.
 
