@@ -26,7 +26,9 @@ public sealed class BeastAbility
     /// </summary>
     public bool KeepsInterrupt => Interruptible && (MaxHpShare >= 0.5 || HideFrom
                                                     || Note.Contains("enrage", StringComparison.OrdinalIgnoreCase)
-                                                    || Note.Contains("paralysis", StringComparison.OrdinalIgnoreCase));
+                                                    || Note.Contains("paralysis", StringComparison.OrdinalIgnoreCase)
+                                                    // Under it our walk stands still, and its caster's next blast lands.
+                                                    || Note.Contains("misdirection", StringComparison.OrdinalIgnoreCase));
     /// <summary>"used 37 seconds after pull": an enrage on a timer.</summary>
     public int AfterPullSeconds { get; init; }
     /// <summary>"enrage; used at 15% HP": the share of its HP it comes at, 0 for none.</summary>

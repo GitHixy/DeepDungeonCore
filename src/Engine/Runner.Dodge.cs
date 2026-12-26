@@ -24,6 +24,12 @@ public sealed unsafe partial class Runner
     private Vector3 dodgeGoal;
 
     /// <summary>
+    /// VBM has a module for the boss here. What the boss has others cast is a mechanic only that module knows: the
+    /// Maliktender's cacti (Pilgrim 60) walk to another tile before they burst, behind them is no safer.
+    /// </summary>
+    private bool BossHasModule() => Plugin.ObjectTable.OfType<IBattleNpc>().Any(n => GameActions.IsEnemy(n) && n.IsTargetable && Vbm.HasBossModule(n.BaseId));
+
+    /// <summary>
     /// Moves the bestiary says to dodge, while the cast lasts: an untelegraphed cone aimed at us (get behind
     /// the caster), an AoE around the caster (get out: 100-tonze Swing, the Ram's Voice, Tremblor, Cry) or a
     /// donut (get in: the Dragon's Voice, Death Spiral).
@@ -37,9 +43,11 @@ public sealed unsafe partial class Runner
         Learning.BeastAbility? move = null;
         List<DodgeSpot.Zone> zones = [];
         HashSet<ulong> zoned = [];
+        bool? bossCovered = null;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n) || IsSecondPart(n, now)) continue;
+            if (Snap.IsBossFloor && !n.IsTargetable && (bossCovered ??= BossHasModule())) continue;
             if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             if (a.HideFrom ? CastLeft(n) > CoverLead : !CastDue(n)) continue;
             if (KeptAtRange(n) && CastLeft(n) > KeptAtRangeLeave) continue;

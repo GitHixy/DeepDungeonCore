@@ -202,6 +202,14 @@ public static unsafe class GameActions
         return am != null && am->AnimationLock <= 0.05f;
     }
 
+    /// <summary>In reach and in sight for this action. Facing the wrong way is fine: the game turns us.</summary>
+    public static bool Reaches(uint action, IGameObject target)
+    {
+        const uint outOfSight = 562, outOfRange = 566;
+        if (Player is not { } me) return false;
+        return ActionManager.GetActionInRangeOrLoS(action, (CsGameObject*)me.Address, (CsGameObject*)target.Address) is not (outOfSight or outOfRange);
+    }
+
     public static bool CanTeleport()
         => ActionManager.Instance()->GetActionStatus(ActionType.GeneralAction, 7) == 0;
 

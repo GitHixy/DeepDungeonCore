@@ -106,8 +106,13 @@ public sealed unsafe partial class Runner
         controlAsked = null;
         if (ActionManager.Instance()->IsRecastTimerActive(ActionType.Action, asked.Action)) return;
         lastControl = DateTime.MinValue;
+        var target = lastControlledId;
         lastControlledId = 0;
-        Plugin.Log.Info("Floor {Floor}: the game dropped {Action} on {Cast}, asking again.", floor, ActionName(asked.Action), asked.Cast);
+        var am = ActionManager.Instance();
+        Plugin.Log.Info("Floor {Floor}: the game dropped {Action} on {Cast}, asking again (status {Status}, {Dist:F1} y, queued {Queued} {QueuedId}, animation lock {Lock:F2}).",
+            floor, ActionName(asked.Action), asked.Cast, am->GetActionStatus(ActionType.Action, asked.Action, target),
+            Plugin.ObjectTable.SearchById(target) is { } t && GameActions.Player is { } me ? GameActions.FlatDistance(t.Position, me.Position) - t.HitboxRadius : -1f,
+            am->ActionQueued, am->QueuedActionId, am->AnimationLock);
     }
 
     private void CheckStun(DateTime now)
@@ -231,11 +236,14 @@ public sealed unsafe partial class Runner
     {
         if (!GameActions.Unlocked(action)) return false;
         var am = ActionManager.Instance();
-        // During another action's animation the game takes the call, says yes, and never does it.
-        if (am == null || am->AnimationLock > 0.05f) return false;
-        // 0 = ready, in range, in sight. Cooldown, range or level: not this time.
-        if (am->GetActionStatus(ActionType.Action, action, target.GameObjectId) != 0) return false;
+        // During another action's animation, its last instant included, the game only puts the call in its queue, says yes,
+        // and VBM's next action takes its place there.
+        if (am == null || am->AnimationLock > 0f) return false;
+        // 0 = ready. It says nothing of the distance: from too far the call is taken and nothing goes out.
+        if (am->GetActionStatus(ActionType.Action, action, target.GameObjectId) != 0 || !GameActions.Reaches(action, target)) return false;
         if (!am->UseAction(ActionType.Action, action, target.GameObjectId)) return false;
+        if (am->ActionQueued && am->QueuedActionId == action)
+            Plugin.Log.Debug("Floor {Floor}: {Action} went into the game's queue", floor, ActionName(action));
         lastControl = now;
         lastControlledId = target.GameObjectId;
         controlAsked = (action, castName, now);

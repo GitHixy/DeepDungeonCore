@@ -74,6 +74,8 @@ this file changes.
 ## 7. Interrupts and stuns
 
 - Interrupts are kept for casts that kill, take our actions away or cover the whole room. Others get one when nothing worse can come.
+- They are asked for only with the monster in reach and in sight (3 yalms for tanks and melee, 25 for ranged).
+- Temporary Misdirection (Saichania) counts as one that takes our movement away.
 - Tanks walk up to 6 yalms to interrupt a room-wide blast.
 - The stun is kept for an enrage that comes at low HP (Traverse Queen's Final Sting, 15%), from a quarter of its HP earlier. Only worse casts may use it meanwhile.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
@@ -154,6 +156,7 @@ this file changes.
 - The Final Verse and its Quantum are separate duties, not part of the climb. The solo title doesn't need them, and we never enter them.
 - Palace of the Dead with floor 100 as the goal: the game gives Lonely Explorer for a score past 100, so the run goes on after its boss until it ends. Then no new attempt starts.
 - Bosses are fought by VBM with the plugin's help. You can choose to fight one yourself.
+- Attacks cast by the boss's helpers that can't be targeted are dodged by VBM alone.
 
 ## 15. Pomanders and stones
 
