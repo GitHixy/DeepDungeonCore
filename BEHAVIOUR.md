@@ -57,7 +57,7 @@ this file changes.
 - Moves VBM doesn't know are dodged from the bestiary: get behind, get out, get in, or hide behind a wall.
 - An attack on one half of the room, at the monster's left or right: to the free side, never behind it. When the other half comes right after, we cross over as the first one lands.
 - An attack the guides call a blast all around, but a cone in the game's own data: we go behind the monster instead of running out of reach.
-- Traverse Tolba (Pilgrim's Traverse, 43-46): slow, but its normal attacks are very heavy. We stay out of its reach and go in to hit while it casts, leaving two seconds before the cast ends.
+- Traverse Tolba (Pilgrim's Traverse, 43-46): slow, but its normal attacks are very heavy. We stay out of its reach and go in to hit while it casts, leaving two seconds before the cast ends. It is never pulled in as an extra, and nothing is pulled in while it is on us. With two of them, the one in reach of our ranged attack is the target.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.

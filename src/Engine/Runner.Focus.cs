@@ -155,6 +155,12 @@ public sealed partial class Runner
             if (beast.Dangerous) s += 10;
         }
         if (Brain.IsDangerous(n.BaseId)) s += 25;
+        if (KeptAtRange(n))
+        {
+            // Anything else on us first, and of two the one our ranged attack reaches: held on the far one we hit neither.
+            s -= 20;
+            if (Vector3.Distance(n.Position, player.Position) - n.HitboxRadius > 19f) s -= 40;
+        }
         if (MustDie(n)) s += 40;   // blow-ups, healers, KO hitters first
 
         var hp = n.MaxHp > 0 ? (float)n.CurrentHp / n.MaxHp : 1f;
