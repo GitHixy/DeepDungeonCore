@@ -24,6 +24,9 @@ public sealed unsafe partial class Runner
 {
     private DateTime lastTankMitTry = DateTime.MinValue;
 
+    /// <summary>When Rampart or the big defensive last went up.</summary>
+    private DateTime bigPressed = DateTime.MinValue;
+
     private const uint Rampart = 7531;
     private const uint RampartStatus = 1191;
     private const uint Reprisal = 7535;
@@ -114,7 +117,8 @@ public sealed unsafe partial class Runner
 
         var am = ActionManager.Instance();
         if (am == null) return;
-        var bigUp = GameActions.HasStatus(RampartStatus) || GameActions.HasStatus(bigStatus);
+        // One just pressed counts as up: its status takes most of a second to show, and the next one went after it for nothing.
+        var bigUp = GameActions.HasStatus(RampartStatus) || GameActions.HasStatus(bigStatus) || now - bigPressed < TimeSpan.FromSeconds(2);
         var big = biggest >= 0.25 ? $"{biggestName} hits for about {biggest:P0}" : null;
 
         // The short one (Raw Intuition, Sheltron...: from level 56 and on): any big hit, a pack, or HP going.
@@ -133,9 +137,15 @@ public sealed unsafe partial class Runner
             if (why != null)
             {
                 if (TryTankAction(am, Rampart, player.GameObjectId))
+                {
+                    bigPressed = now;
                     Note($"Floor {floor}: Rampart ({why}).");
+                }
                 else if ((biggest >= 0.4 || onUs >= 3 || (onUs >= 2 && hp < 0.75f) || hp < 0.5f) && TryTankAction(am, bigMit, player.GameObjectId))
+                {
+                    bigPressed = now;
                     Note($"Floor {floor}: {ActionName(bigMit)} ({why}).");
+                }
                 else if (brace && onUs >= 2 && RecastLeft(Rampart) > 1f && RecastLeft(bigMit) > 1f && RaiseInvuln(now))
                     Note($"Floor {floor}: the adds are about to enrage with no defensive left: invulnerability up.");
             }
