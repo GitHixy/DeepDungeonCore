@@ -1,0 +1,68 @@
+using System;
+using System.Linq;
+using System.Numerics;
+using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Types;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// A monster VBM fights from out of its reach is harmless while witched, and VBM stands off all the same: the time to hit
+/// it for free goes by. We walk up to the target ourselves until it turns back.
+/// </summary>
+public sealed unsafe partial class Runner
+{
+    /// <summary>What VBM keeps clear of around such a monster, past its hitbox.</summary>
+    private const float StandOff = 5.5f;
+
+    private bool closingIn;
+    private Vector3 closeInGoal;
+
+    private void CloseInOnWitched()
+    {
+        if (CloseInSpot() is not { } goal)
+        {
+            if (!closingIn) return;
+            closingIn = false;
+            // A dodge or a halt that took over sets VBM's walking as it needs it.
+            if (dodgeHeld || Halted) return;
+            Navmesh.Stop();
+            Vbm.Set("AIConfig", "ForbidMovement", "false");
+            return;
+        }
+        var at = GameActions.Player!.Position;
+        if (!closingIn) Note($"Floor {floor}: {(Plugin.TargetManager.Target as IBattleNpc)?.En()} can be hit safely while the witching lasts, going in.");
+        closingIn = true;
+        Vbm.Set("AIConfig", "ForbidMovement", "true");
+        if (GameActions.FlatDistance(at, goal) < 0.5f)
+        {
+            if (Navmesh.Busy) Navmesh.Stop();
+            return;
+        }
+        if (Navmesh.Busy && GameActions.FlatDistance(goal, closeInGoal) < 1.5f) return;
+        closeInGoal = goal;
+        Navmesh.MoveTo(goal);
+    }
+
+    /// <summary>Where to stand to hit the target, or null when VBM's own walking will do or it isn't safe.</summary>
+    private Vector3? CloseInSpot()
+    {
+        var player = GameActions.Player;
+        if (player == null || !GameActions.InCombat || GameActions.IsDead || GameActions.Transformed || Snap.IsBossFloor || dodgeHeld || lookingAway
+            || Halted || dragHeld || passageHold || GameActions.Role is not ("Tank" or "Melee") || DungeonMovementHold() != null) return null;
+        if (Plugin.TargetManager.Target is not IBattleNpc target || target.IsDead || !GameActions.IsEnemy(target) || !InFight(target)) return null;
+
+        var at = player.Position;
+        var away = at - target.Position;
+        away.Y = 0;
+        var distance = away.Length();
+        var reach = target.HitboxRadius + player.HitboxRadius + 2f;
+        var spot = distance <= reach || distance < 0.1f ? at : target.Position + away * (reach / distance);
+        var slow = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => KeptAtRange(n) && !n.IsDead && Vector3.Distance(n.Position, spot) < n.HitboxRadius + StandOff).ToList();
+        // None there: VBM walks up by itself. One back to its own shape: its attacks are why VBM stands off.
+        if (slow.Count == 0 || !slow.All(n => n.StatusList.Any(s => Ids.Disabling.Contains(s.StatusId) && s.RemainingTime > 1.5f))) return null;
+        if (AreasBeingCast().Any(a => !a.Zone.Safe(spot) || !a.Zone.Safe(at))) return null;
+        return Walls.Clear(at, spot) ? spot : null;
+    }
+}

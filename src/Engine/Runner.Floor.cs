@@ -119,6 +119,7 @@ public sealed unsafe partial class Runner
         DungeonMobsFirst(now);
         KillBlowUpsInTime(now);
         FocusOneTarget(now);
+        CloseInOnWitched();
         WatchWitchedFight(now);
         HealWithAoE(now);
         TransformForKills();
