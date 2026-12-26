@@ -10,8 +10,12 @@ public static class PyreticRule
     public const float ToShow = 1f;
 
     /// <param name="castLeft">Seconds left on the cast, null when nothing is casting it.</param>
-    /// <param name="sinceHeld">Seconds since such a cast last had us standing still, null when none did.</param>
+    /// <param name="sinceDue">Seconds since such a cast was last seen about to land, null when none was.</param>
     /// <param name="debuffed">The debuff is on us.</param>
-    public static bool StandStill(float? castLeft, float? sinceHeld, bool debuffed)
-        => debuffed || castLeft <= StopAt || sinceHeld <= ToShow;
+    /// <param name="leavingArea">
+    /// Walking out of another monster's area: on until the cast is over, as the debuff shows 0.6 s after it. Stopped sooner
+    /// we stood in a Humbaba's Bellows, 111% of a tank's HP.
+    /// </param>
+    public static bool StandStill(float? castLeft, float? sinceDue, bool debuffed, bool leavingArea = false)
+        => debuffed || (castLeft <= StopAt ? !leavingArea || castLeft <= 0f : sinceDue <= ToShow);
 }

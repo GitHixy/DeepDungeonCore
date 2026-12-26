@@ -43,7 +43,7 @@ this file changes.
 - Anointed (a votive candelabra of Pilgrim's Traverse, a regen that fills our HP every few seconds): packs of six up to floor 60 and of four after, whatever the defensives and with items blocked too. The other reasons for one at a time still count, and under 35% HP nothing is added. No regen potion is opened with.
 - Heaven-on-High and Pilgrim's Traverse from 61, where plain attacks double: never four, and three only with both big defensives ready, else one at a time.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
-- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles, and for Traverse Rider (81-85), whose knockbacks throw us into the others' attacks.
+- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles, for Traverse Rider (81-85), whose knockbacks throw us into the others' attacks, and for Invoked Succubus and Humbaba (84-89).
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
 
 ## 5. Who dies first
@@ -193,6 +193,7 @@ this file changes.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
 - After a Concealment, used with the exit open and monsters asleep across the way, VBM is off and we walk straight onto the exit. Nothing is used on the way, because any action would show us.
+- Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, where almost every run ends. HP running low still uses one.
 - A Safety or a Sight counts only once the game has confirmed it.
 - Flight (fewer monsters on the next floor) saves the most time on the deep floors, so two are saved up for them: before floor 101 of the Palace, 70 of Heaven-on-High and 70 of Pilgrim's Traverse one is used only with three in the bag, or when the set runs late. In Eureka Orthos it saves the same everywhere: there only one is kept, up to floor 30.
 - Nybeth Obdilord (Palace of the Dead, 100): a Resolution for each wave of Corses. With only one, it waits for the last wave, or for our HP to fall under 50%, and a Lust goes on the first.

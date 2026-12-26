@@ -35,8 +35,9 @@ public sealed partial class Runner
             .MinBy(CastLeft);
         float? left = caster == null ? null : CastLeft(caster);
         if (left <= PyreticRule.StopAt) pyreticCastSeen = now;
-        float? since = pyreticHeld ? (float)(now - pyreticCastSeen).TotalSeconds : null;
-        if (!PyreticRule.StandStill(left, since, PyreticStatuses.Any(GameActions.HasStatus)))
+        var since = (float)(now - pyreticCastSeen).TotalSeconds;
+        var leaving = !pyreticHeld && dodgeHeld && Navmesh.Busy && dodgeCaster != caster?.GameObjectId;
+        if (!PyreticRule.StandStill(left, since, PyreticStatuses.Any(GameActions.HasStatus), leaving))
         {
             EndPyretic();
             return false;
