@@ -120,6 +120,7 @@ public sealed unsafe partial class Runner
         // Casting on, we'd stand in what we're running from.
         Vbm.WalkOverCasts(dodgeHeld && Navmesh.Busy);
         StayInReachOfBoss();
+        BurstForAdds();
         DungeonMobsFirst(now);
         KillBlowUpsInTime(now);
         FocusOneTarget(now);

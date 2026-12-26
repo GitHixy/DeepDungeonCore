@@ -211,6 +211,26 @@ public sealed class Vbm
         return ok;
     }
 
+    /// <summary>The Warrior's Inner Release and gauge wait (true) or go out (false); null gives them back to VBM.</summary>
+    public bool HoldWarriorBurst(string preset, bool? hold)
+    {
+        var ok = true;
+        foreach (var name in new[] { preset, FocusName(preset) })
+        {
+            if (hold is { } wait)
+            {
+                ok &= SetTransient(name, WarriorModule, "IR", wait ? "Delay" : "Automatic");
+                ok &= SetTransient(name, WarriorModule, "Burst", wait ? "Conserve" : "Spend");
+                continue;
+            }
+            ClearTransient(name, WarriorModule, "IR");
+            ClearTransient(name, WarriorModule, "Burst");
+        }
+        return ok;
+    }
+
+    private const string WarriorModule = "BossMod.Autorotation.VeynWAR";
+
     /// <summary>
     /// VBM can hold the character still until its cast is over (a setting of its own). For a walk that can't wait it's
     /// off, so that moving breaks the cast; then back to what the user had. Never saved to VBM's file.

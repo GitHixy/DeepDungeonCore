@@ -102,7 +102,7 @@ this file changes.
 - Dark Knight: Abyssal Drain is kept as a heal.
 - Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
 - Raw Intuition, Sheltron and the big defensives are also used under the names they take from level 82 and 92 (Bloodwhetting, Holy Sheltron, Damnation, Guardian, Shadowed Vigil, Great Nebula).
-- Ornamental Leafman (Pilgrim's Traverse, floor 10): a tank keeps Rampart, the big defensive and Reprisal for the moment its shrublets enrage, just after Leafmash. None ready with two or more alive: the invulnerability.
+- Ornamental Leafman (Pilgrim's Traverse, floor 10): a tank keeps Rampart, the big defensive and Reprisal for the moment its shrublets enrage, just after Leafmash. None ready with two or more alive: the invulnerability. A Warrior also keeps Inner Release and its gauge for the shrublets, and any Barkbalm held is burnt here, the last one too.
 - Bard, Machinist, Dancer: Second Wind under 50%. Dancer: Curing Waltz under 65%. Tactician and Shield Samba on packs, big casts and hard boss fights.
 - Arm's Length, Feint and Dismantle take the edge off plain attacks, one at a time.
 
@@ -176,6 +176,7 @@ this file changes.
 
 - Each plugin has its own rules for what to use and when. The core asks the game, checks that it went through and tries again if not.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
+- Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
 - After a Concealment, used with the exit open and monsters asleep across the way, VBM is off and we walk straight onto the exit. Nothing is used on the way, because any action would show us.
 - A Safety or a Sight counts only once the game has confirmed it.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, and the one for kills before a boss.
