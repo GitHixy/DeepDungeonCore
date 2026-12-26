@@ -24,6 +24,7 @@ public sealed unsafe partial class Runner
         {
             if (!closingIn) return;
             closingIn = false;
+            if (!coverHeld) Vbm.LetWalk();
             // A dodge or a halt that took over sets VBM's walking as it needs it.
             if (dodgeHeld || Halted) return;
             Navmesh.Stop();
@@ -34,6 +35,8 @@ public sealed unsafe partial class Runner
         if (!closingIn) Note($"Floor {floor}: {(Plugin.TargetManager.Target as IBattleNpc)?.En()} can be hit safely for now, going in.");
         closingIn = true;
         Vbm.Set("AIConfig", "ForbidMovement", "true");
+        // Its rotation walks too, to where it thinks we should stand.
+        Vbm.HoldStill(Config.VbmPreset);
         if (GameActions.FlatDistance(at, goal) < 0.5f)
         {
             if (Navmesh.Busy) Navmesh.Stop();
@@ -64,7 +67,8 @@ public sealed unsafe partial class Runner
         away.Y = 0;
         var distance = away.Length();
         var reach = target.HitboxRadius + player.HitboxRadius + 2f;
-        var spot = distance <= reach || distance < 0.1f ? at : target.Position + away * (reach / distance);
+        // Once there, anywhere we can still hit from is fine: a walk ends a little short of its goal.
+        var spot = distance <= (closingIn ? reach + 0.8f : reach) || distance < 0.1f ? at : target.Position + away * (reach / distance);
         var slow = Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => KeptAtRange(n) && !n.IsDead && Vector3.Distance(n.Position, spot) < n.HitboxRadius + StandOff).ToList();
         // None there: VBM walks up by itself. One back to its own shape: its attacks are why VBM stands off.
