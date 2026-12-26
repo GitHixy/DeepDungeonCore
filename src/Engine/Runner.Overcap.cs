@@ -23,7 +23,12 @@ public sealed partial class Runner
     private DateTime overcapAt = DateTime.MinValue;
     private int overcapFloor;
     /// <summary>One of the stack is about to be used: a moment's wait before trying a coffer. Not longer, or every other coffer waits too.</summary>
-    private bool OvercapPending => overcap != Pomander.None && DateTime.UtcNow - overcapAt < TimeSpan.FromSeconds(6);
+    private bool OvercapPending => overcap != Pomander.None && DateTime.UtcNow - overcapAt < TimeSpan.FromSeconds(6)
+                                   || DateTime.UtcNow - overcapUsedAt < CofferAfterPomander;
+    /// <summary>When one of the stack was used for the coffer in front of us.</summary>
+    private DateTime overcapUsedAt = DateTime.MinValue;
+    /// <summary>While the pomander's animation plays the game drops the opening: none before 2.1 s ever worked.</summary>
+    private static readonly TimeSpan CofferAfterPomander = TimeSpan.FromSeconds(2.5);
     /// <summary>When a full stack was left in its coffer (nothing gained by using one): stop going back to it.</summary>
     private DateTime overcapLeftAt = DateTime.MinValue;
 
@@ -89,6 +94,8 @@ public sealed partial class Runner
         {
             Note($"Floor {floor}: {Palace.Name(p)} used to take the coffer's one (we had 3).");
             overcap = Pomander.None;
+            overcapUsedAt = now;
+            dropInteracts = 0;
         }
     }
 }

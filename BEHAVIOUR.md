@@ -123,7 +123,7 @@ this file changes.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
 - A possible trap on every way there: tried again from other places, five times at most.
 - Monsters asleep around it: left, and taken once they're gone.
-- Three of its pomander already held: one of ours is used first, if that isn't a waste. On floors without items it's left.
+- Three of its pomander already held: one of ours is used first, if that isn't a waste, and the coffer is opened 2.5 seconds later. On floors without items it's left.
 
 ## 13. Accursed Hoard
 
