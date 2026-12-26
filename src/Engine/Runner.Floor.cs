@@ -1714,6 +1714,7 @@ public sealed unsafe partial class Runner
             return;
         }
         if (now - watchSince >= TimeSpan.FromSeconds(5) && LeaveEmptyRoom(now, player.Position)) return;
+        if (now - watchSince >= TimeSpan.FromSeconds(5) && ThroughDoorway(now, player.Position)) return;
         // Running in place against a wall or a corner: step back first, quickly.
         if (now - watchSince >= TimeSpan.FromSeconds(5) && !GameActions.InCombat && TryBackOff(now, player))
             return;

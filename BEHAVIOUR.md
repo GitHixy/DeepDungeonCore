@@ -137,6 +137,8 @@ this file changes.
 ## 11. Traps and walls
 
 - Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones.
+- Standing still for 5 seconds in the opening between two rooms, out of combat: we walk 14 yalms on into the room we were coming to, when there is a way clear of possible traps. Once per opening, then the rules below.
+- After getting stuck, coffers are left alone for the rest of the floor only if one is within 45 yalms: it may be what we couldn't get to.
 - Stuck with possible traps next to us: a Safety with three or more around, else a Sight, else they are ignored for 12 seconds. With none next to us nothing is spent, and after 20 seconds we walk to another monster (or to the open way out) ourselves.
 - No clean way: another way round, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP. To an open exit, up to six from 90% HP once VBM has had half a minute.
 - Stuck in one spot for 20 seconds with possible traps on every way out: the same Safety, Sight or 12 seconds of ignoring them, at once. After two of those on a floor, from 90% HP, the way past the fewest spots.

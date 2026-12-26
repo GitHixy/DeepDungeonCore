@@ -124,9 +124,13 @@ public sealed unsafe partial class Runner
         return true;
     }
 
-    /// <summary>Often it's VBM going for a coffer it can't reach: VBM opens no more on this floor, we none around here.</summary>
+    /// <summary>
+    /// Often it's VBM going for a coffer it can't reach: VBM opens no more on this floor, we none around here. With none in
+    /// sight that isn't it, and the floor's coffers stay wanted.
+    /// </summary>
     private void LeaveCoffersAround(Vector3 pos)
     {
+        if (!Plugin.ObjectTable.Any(o => IsCoffer(o) && o.IsTargetable && Vector3.Distance(o.Position, pos) < SilverRule.Reach)) return;
         coffersGivenUp.Add(pos);
         if (Plan is not { OpenChests: true }) return;
         Plan = Plan with { OpenChests = false };
@@ -151,6 +155,34 @@ public sealed unsafe partial class Runner
         LeaveCoffersAround(pos);
         areaWalkAt = areaSince = now;
         areaAnchor = pos;
+        return true;
+    }
+
+    /// <summary>
+    /// Standing still in the opening between two rooms: on into the one we were coming to, before any step back, which only
+    /// ends in the same opening.
+    /// </summary>
+    private bool ThroughDoorway(DateTime now, Vector3 pos)
+    {
+        if (GameActions.InCombat || holdingForRecovery || pinnedOnCairn || Snap.IsBossFloor || SafeNavBusy || backingOff
+            || now < selfWalkBlockedUntil) return false;
+        if (mapRecorder.Doorway.Onward(new Vector2(pos.X, pos.Z)) is not { } room || mapRecorder.Middle(room) is not { } middle) return false;
+        var way = new Vector3(middle.X - pos.X, 0, middle.Y - pos.Z);
+        if (way.Length() < 3f) return false;
+        var inside = pos + Vector3.Normalize(way) * Math.Min(DoorwayRule.Inside, way.Length());
+        if (Navmesh.Near(inside, 6f) is not { } goal) return false;
+        Halt("combat-walk", true);
+        combatWalkUntil = now + TimeSpan.FromSeconds(8);
+        combatWalkStarted = now;
+        escapeWalk = true;
+        if (!SafeMoveTo(goal, "through the doorway", now, optional: true))
+        {
+            combatWalkUntil = DateTime.MinValue;
+            escapeWalk = false;
+            Halt("combat-walk", false);
+            return false;
+        }
+        Note($"Floor {floor}: standing still in the doorway to room {room}, walking on into it.");
         return true;
     }
 

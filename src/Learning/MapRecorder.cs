@@ -73,6 +73,7 @@ public sealed unsafe class MapRecorder
         map = new FloorMap { T = GameActions.Territory, K = [.. snap.Pomanders], Q = [.. snap.Stones.Select(s => (int)s)] };
         start = DateTime.UtcNow;
         lastRoom = -1;
+        Doorway.Reset();
         Array.Clear(flags);
         boxes.Clear();
         mobs.Clear();
@@ -89,6 +90,9 @@ public sealed unsafe class MapRecorder
 
     /// <summary>The 25 rooms' flags as seen so far.</summary>
     public IReadOnlyList<int> Rooms => flags;
+
+    /// <summary>The opening between two rooms we crossed last.</summary>
+    public Engine.DoorwayRule Doorway { get; } = new();
 
     /// <summary>The room we're in, -1 when unknown.</summary>
     public int Room => lastRoom;
@@ -154,6 +158,7 @@ public sealed unsafe class MapRecorder
             {
                 if (room != lastRoom)
                 {
+                    if (lastRoom >= 0) Doorway.Crossed(room, new Vector2(player.Position.X, player.Position.Z), DateTime.UtcNow);
                     if (lastRoom >= 0)
                         Plugin.Log.Debug("Floor graph: into room {Room} at {X:F0},{Z:F0} ({Sec:F0}s)", room, player.Position.X, player.Position.Z, sec);
                     lastRoom = room;
