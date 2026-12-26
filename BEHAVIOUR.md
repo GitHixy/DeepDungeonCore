@@ -176,7 +176,8 @@ this file changes.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, and the one for kills before a boss.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
 - Floors that forbid stones: none is tried.
-- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Taking long on a floor doesn't matter: only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit. Their bad effects are few, and a Serenity, a Sight or a Mazeroot takes most of them away.
+- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Taking long on a floor doesn't matter: only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit.
+- On a floor with a hidden map, VBM can't tell which room we're in and stands still. We walk ourselves: to the closest monsters, then from room to room until the way out is in sight. Their bad effects are few, and a Serenity, a Sight or a Mazeroot takes most of them away.
 - Outside a fight, magicite, demiclones and incense wait for the character to stand still.
 - In Heaven-on-High, Komainu, Inugami and Senri are visited for their buff when one is within 45 yalms and the way is safe.
 

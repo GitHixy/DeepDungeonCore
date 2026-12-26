@@ -199,7 +199,7 @@ public sealed unsafe partial class Runner
     /// </summary>
     private bool WalkToAnotherRoom(DateTime now, Vector3 pos)
     {
-        if (Snap.PassageActive || mapRecorder.Room is not (>= 0 and < 25 and var mine)) return false;
+        if ((Snap.PassageActive && !mapRecorder.RoomHidden) || mapRecorder.Room is not (>= 0 and < 25 and var mine)) return false;
         if (roomsTriedFloor != floor) { roomsTriedFloor = floor; roomsTried.Clear(); }
         if (CairnGrid.NextRoom(mapRecorder.Rooms, mine, roomsTried) is not { } room)
         {
@@ -219,7 +219,7 @@ public sealed unsafe partial class Runner
             Halt("combat-walk", false);
             return false;
         }
-        Note($"Floor {floor}: nothing left to fight here and the {Dungeon.Current.PassageName} still closed, on to room {room}, {CairnGrid.Describe(room, mine)}.");
+        Note($"Floor {floor}: nothing left to fight here and the {Dungeon.Current.PassageName} {(Snap.PassageActive ? "not in sight" : "still closed")}, on to room {room}, {CairnGrid.Describe(room, mine)}.");
         return true;
     }
 

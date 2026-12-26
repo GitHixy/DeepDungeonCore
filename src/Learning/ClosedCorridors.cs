@@ -34,6 +34,21 @@ public static class ClosedCorridors
     /// <summary>The middle of a room of the floor we're on, from where its doors stand. Null where the data doesn't cover it.</summary>
     public static Vector2? Middle(int room) => room is >= 0 and < 25 ? middles[room] : null;
 
+    /// <summary>The room whose middle is nearest, for when the director doesn't say. Null past half a room from all of them.</summary>
+    public static int? RoomAt(Vector2 at, IReadOnlyList<Vector2?> middles, IReadOnlyList<int> rooms)
+    {
+        var (best, gap) = (-1, 60f);
+        for (var r = 0; r < middles.Count && r < rooms.Count; r++)
+        {
+            if (rooms[r] == 0 || middles[r] is not { } m || Vector2.Distance(m, at) is var d && d >= gap) continue;
+            (best, gap) = (r, d);
+        }
+        return best < 0 ? null : best;
+    }
+
+    /// <summary>The same on the floor we're on.</summary>
+    public static int? RoomAt(Vector2 at, IReadOnlyList<int> rooms) => RoomAt(at, middles, rooms);
+
     /// <summary>Each tick, from the director: works the walls out again when the floor or its rooms change.</summary>
     public static void Update(int dungeon, int floor, int layout, ReadOnlySpan<int> rooms)
     {

@@ -93,6 +93,9 @@ public sealed unsafe class MapRecorder
     /// <summary>The room we're in, -1 when unknown.</summary>
     public int Room => lastRoom;
 
+    /// <summary>The director doesn't say which room we're in: the floor's map is hidden.</summary>
+    public bool RoomHidden { get; private set; }
+
     /// <summary>The middle of a room, or roughly, measured from where the floor began. Null in the first seconds.</summary>
     public Vector2? Middle(int room) => ClosedCorridors.Middle(room) is { } exact ? exact : home is { } h ? CairnGrid.Estimate(h.At, room, h.Room) : null;
 
@@ -136,6 +139,9 @@ public sealed unsafe class MapRecorder
             var room = -1;
             foreach (var m in dd->Party)
                 if (m.EntityId == player.EntityId) room = m.RoomIndex;
+            // Hidden map: the director gives no room for the whole floor, where we stand does.
+            RoomHidden = room is < 0 or >= 25 && sec > 3f && flags.Any(f => f != 0);
+            if (RoomHidden) room = ClosedCorridors.RoomAt(new Vector2(player.Position.X, player.Position.Z), flags) ?? -1;
             if (!graphLogged && sec > 2f && flags.Any(f => f != 0))
             {
                 graphLogged = true;
