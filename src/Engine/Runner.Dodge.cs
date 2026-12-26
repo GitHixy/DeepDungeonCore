@@ -36,16 +36,18 @@ public sealed unsafe partial class Runner
         IBattleNpc? caster = null;
         Learning.BeastAbility? move = null;
         List<DodgeSpot.Zone> zones = [];
+        HashSet<ulong> zoned = [];
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n) || IsSecondPart(n, now)) continue;
             if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             if (a.HideFrom ? CastLeft(n) > CoverLead : !CastDue(n)) continue;
             if (KeptAtRange(n) && CastLeft(n) > KeptAtRangeLeave) continue;
-            // One to hide from reaches across the room.
-            if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : n.HitboxRadius + 15f)) continue;
-            if (a.GetOut && !a.HideFrom && !ConeAfterAll(n, a)) zones.Add(new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
-            else if (a.GetIn) zones.Add(new(n.Position, DonutMiddle - 1f, StayIn: true));
+            // One to hide from reaches across the room. A wide blast counts until we're out of it: let go of earlier, the
+            // next cast turned us round inside it.
+            if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : Math.Max(n.HitboxRadius + 15f, BlastRadius(n, 0f) + 2f))) continue;
+            if (a.GetOut && !a.HideFrom && !ConeAfterAll(n, a)) Zoned(n, new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
+            else if (a.GetIn) Zoned(n, new(n.Position, DonutMiddle - 1f, StayIn: true));
             // One to hide from comes before the rest: stepping out of a smaller blast gives up the cover it needs. Of two,
             // the one that lands first. The others' areas are YieldToArea's.
             // At its flank: VBM steps to the free side by itself, "behind" would hold us on the edge of it.
@@ -55,6 +57,8 @@ public sealed unsafe partial class Runner
                 NoteSideCast(n, a, now);
                 continue;
             }
+            // Only a cone the game's sheet gives the width of.
+            if ((a.Directional && !a.Backward || ConeAfterAll(n, a)) && AreaOf(n) is { } ahead) Zoned(n, ahead);
             if (caster != null && !(a.HideFrom && (!move!.HideFrom || CastLeft(n) < CastLeft(caster)))) continue;
             caster = n;
             move = a;
@@ -82,7 +86,7 @@ public sealed unsafe partial class Runner
         // Two at once (a pair of chimeras: one to get away from, one to stay close to): a spot safe from both, not from
         // the first one found. When there's none, that first one as usual.
         var cone = ConeAfterAll(caster, move);
-        if (zones.Count >= 2 && (move.GetOut || move.GetIn) && !move.HideFrom && !cone && SafeFromAll() is { } both)
+        if (zones.Count >= 2 && !move.HideFrom && zoned.Contains(caster.GameObjectId) && SafeFromAll() is { } both)
         {
             goal = both;
             how = $"with {zones.Count - 1} more at the same time, {(goal == player.Position ? "safe from all where we are" : "to a spot safe from all")}";
@@ -174,6 +178,12 @@ public sealed unsafe partial class Runner
             BossMoveTo(goal, 2f);
         }
 
+        void Zoned(IBattleNpc n, DodgeSpot.Zone zone)
+        {
+            zones.Add(zone);
+            zoned.Add(n.GameObjectId);
+        }
+
         // The only walk crosses a trap a Sight has shown, a sure hit of up to 80% of max HP: a cast known to take less
         // than half is taken standing.
         bool BetterTaken(Vector3 to)
@@ -203,7 +213,7 @@ public sealed unsafe partial class Runner
 
         // The spot we're already walking to stays the goal while it's still safe from all of them.
         Vector3? SafeFromAll()
-            => dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal)) ? dodgeGoal
+            => dodgeHeld && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal)) ? dodgeGoal
                 : DodgeSpot.AmongQuiet(player.Position, zones, TrapsMatter ? TrapSpots() : [], TrapClearance, spot => Walls.Clear(player.Position, spot),
                     Sleepers(player.Position), CastLeft(caster) * RunSpeed);
 
