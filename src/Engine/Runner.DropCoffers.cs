@@ -194,6 +194,8 @@ public sealed partial class Runner
         Navmesh.Stop();
         safeTask = null;
         roundWalls = null;
+        // Left over from the coffer before, it would turn this one down before any path was looked for.
+        safeOptionalFailed = false;
         return true;
 
         // Too long on this floor is no hurry while the set has minutes to spare, as for the other coffers.
