@@ -1,0 +1,18 @@
+using System;
+
+namespace AutoPalace.Engine;
+
+/// <summary>
+/// Pilgrim's Traverse's votive candelabras: a quarter of a minute's walk for an effect on the whole next floor. Only the
+/// set's own hour turns one down, neither a floor that takes long nor a deep one.
+/// </summary>
+public static class VotiveRule
+{
+    /// <summary>What a floor and the boss take at the least, on a tank from 61 to 70 (219 to 360 s, 446 s).</summary>
+    private const int AFloor = 220, ABoss = 480;
+
+    /// <param name="setTime">Since the set began.</param>
+    /// <param name="floorsAfter">Floors between this one and the boss's.</param>
+    public static bool Late(TimeSpan setTime, int floorsAfter)
+        => TimeSpan.FromMinutes(59) - setTime < TimeSpan.FromSeconds(floorsAfter * AFloor + ABoss);
+}

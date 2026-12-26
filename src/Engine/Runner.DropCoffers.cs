@@ -66,10 +66,12 @@ public sealed partial class Runner
         // Late: VBM opens none any more. We take the ones right next to us or to the way out, or with time to spare on
         // the set the ones a short walk off as well.
         var hurry = CofferDetour.Hurry(DeepTitleFloor && !SteelWanted, floorOverdue || behindSchedule, setToSpare);
+        var votivesOnly = behindSchedule && hurry;
+        var lateForVotive = Dungeon.Current.VotiveObject == 0 || VotiveRule.Late(SetTime, 8 - (floor - 1) % 10);
         var player = GameActions.Player;
         if (player == null || Snap.IsBossFloor || GameActions.InCombat || GameActions.IsDead
             || GameActions.Transformed || !GameActions.Ready
-            || (behindSchedule && hurry) || !(floorOverdue || behindSchedule || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
+            || (votivesOnly && lateForVotive) || !(floorOverdue || behindSchedule || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
         {
             // Cut short (a monster jumped us on the way): not a try, it's gone back for after the fight.
             EndDrop(retry: true);
@@ -99,9 +101,9 @@ public sealed partial class Runner
         }
         ForgetGuardsGone();
         silverWaits = false;
-        if (HuntingSilver) LookAtSilver();
+        LookAround();
         var coffers = Plugin.ObjectTable
-            .Where(o => IsCoffer(o) && !SilverUseless(o)
+            .Where(o => IsCoffer(o) && !SilverUseless(o) && (!votivesOnly || IsVotive(o))
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
                         && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) || FetchVotive(o) || Wanted(o) ? SilverRule.Reach : reach)
                         && (o.GameObjectId == dropGoing || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o)
@@ -201,29 +203,30 @@ public sealed partial class Runner
         // Too long on this floor is no hurry while the set has minutes to spare, as for the other coffers.
         bool LateForSilver() => behindSchedule || (floorOverdue && hurry);
 
-        // Why each silver coffer in reach is or isn't fetched, once per reason: the log is all there is to judge the rule
-        // by. Where only HP is missing, a few seconds of rest first.
-        void LookAtSilver()
+        // Why each silver coffer and votive in reach is or isn't fetched, once per reason: the log is all there is to judge
+        // the rules by. Where only HP is missing for a silver one, a few seconds of rest first.
+        void LookAround()
         {
             foreach (var o in Plugin.ObjectTable)
             {
-                if (o.BaseId != Dungeon.Current.SilverCoffer || !o.IsTargetable || o.GameObjectId == dropGoing) continue;
+                var votive = IsVotive(o);
+                if (!(votive || (HuntingSilver && o.BaseId == Dungeon.Current.SilverCoffer)) || !o.IsTargetable || o.GameObjectId == dropGoing) continue;
                 var d = Vector3.Distance(o.Position, player.Position);
                 if (d >= SilverRule.Reach) continue;
-                var why = SilverUseless(o) ? "the aetherpool is full"
+                var why = !votive && SilverUseless(o) ? "the aetherpool is full"
                     : dropTried.Contains(o.GameObjectId) ? "tried already"
                     : packedCoffersLeft.Contains(o.GameObjectId) ? "left for its guards"
                     : coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround) ? "given up around there"
-                    : LateForSilver() ? "late"
+                    : (votive ? lateForVotive : LateForSilver()) ? "late"
                     : now - onCairnAt <= TimeSpan.FromSeconds(10) ? "on the way out already"
                     : SleepersAround(o.Position, GuardRadius).Count is > 0 and var guards ? $"{guards} asleep next to it"
                     : SleeperOnTheWay(player.Position, o.Position) ? "one asleep on the way"
-                    : player.CurrentHp < player.MaxHp * SilverRule.OpenFrom(true) ? "HP too low"
+                    : !votive && player.CurrentHp < player.MaxHp * SilverRule.OpenFrom(true) ? "HP too low"
                     : "free to fetch";
                 if (why == "HP too low" && d < SilverRule.RestFor) silverWaits = true;
                 if (silverWhy.TryGetValue(o.GameObjectId, out var last) && last == why) continue;
                 silverWhy[o.GameObjectId] = why;
-                Plugin.Log.Debug("Floor {Floor}: silver coffer at {X:F0},{Z:F0}, {D:F0} y: {Why}", floor, o.Position.X, o.Position.Z, d, why);
+                Plugin.Log.Debug("Floor {Floor}: {What} at {X:F0},{Z:F0}, {D:F0} y: {Why}", floor, votive ? "votive candelabra" : "silver coffer", o.Position.X, o.Position.Z, d, why);
             }
         }
 
@@ -234,7 +237,7 @@ public sealed partial class Runner
                    (float)player.CurrentHp / player.MaxHp, LateForSilver());
 
         // VBM lights one only when the walk happens to end next to it.
-        bool FetchVotive(IGameObject o) => IsVotive(o) && !LateForSilver() && now - onCairnAt > TimeSpan.FromSeconds(10);
+        bool FetchVotive(IGameObject o) => IsVotive(o) && !lateForVotive && now - onCairnAt > TimeSpan.FromSeconds(10);
 
         bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && SteelWanted;
 
