@@ -239,6 +239,16 @@ public sealed class Vbm
         return ok;
     }
 
+    /// <summary>The Warrior's Tomahawk whenever its target is out of melee reach, ahead of the gauge; or back to VBM.</summary>
+    public bool ThrowOutOfReach(string preset, bool on)
+    {
+        var ok = true;
+        foreach (var name in new[] { preset, FocusName(preset) })
+            if (on) ok &= SetTransient(name, WarriorModule, "Tomahawk", "Ranged");
+            else ClearTransient(name, WarriorModule, "Tomahawk");
+        return ok;
+    }
+
     private const string WarriorModule = "BossMod.Autorotation.VeynWAR";
 
     /// <summary>

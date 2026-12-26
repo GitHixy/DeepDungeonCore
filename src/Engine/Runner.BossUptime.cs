@@ -43,6 +43,25 @@ public sealed unsafe partial class Runner
         Plugin.Log.Debug("Floor {Floor}: burst {Burst}: {Ok}", floor, want switch { true => "kept", false => "now", _ => "back to VBM" }, ok);
     }
 
+    private const uint InnerReleaseStatus = 1177;
+
+    private bool throwingUnderBurst;
+
+    /// <summary>
+    /// Out of reach of a boss under Inner Release, VBM keeps a Fell Cleave next, ranks its Tomahawk below it and ends up
+    /// doing neither. Only then: the rest of the time it throws by itself, and off the boss floors a throw could wake a
+    /// monster.
+    /// </summary>
+    private void ThrowUnderBurst()
+    {
+        var want = Snap.IsBossFloor && GameActions.InCombat && !GameActions.IsDead
+                   && GameActions.Player is { } player && player.ClassJob.RowId == 21 && player.StatusList.Any(s => s.StatusId == InnerReleaseStatus);
+        if (want == throwingUnderBurst) return;
+        throwingUnderBurst = want;
+        var ok = Vbm.ThrowOutOfReach(Config.VbmPreset, want);
+        if (want) Plugin.Log.Debug("Floor {Floor}: Inner Release on a boss, Tomahawk while out of reach: {Ok}", floor, ok);
+    }
+
     /// <summary>The boss's adds are about to enrage.</summary>
     private bool AddsAboutToEnrage()
     {

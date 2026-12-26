@@ -43,7 +43,7 @@ this file changes.
 - Anointed (a votive candelabra of Pilgrim's Traverse, a regen that fills our HP every few seconds): packs of six up to floor 60 and of four after, whatever the defensives and with items blocked too. The other reasons for one at a time still count, and under 35% HP nothing is added. No regen potion is opened with.
 - Heaven-on-High and Pilgrim's Traverse from 61, where plain attacks double: never four, and three only with both big defensives ready, else one at a time.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
-- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight.
+- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles.
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
 
 ## 5. Who dies first
@@ -105,7 +105,7 @@ this file changes.
 - Caught inside an area as it lands, on the deep floors (Palace from 101, Heaven-on-High and Pilgrim's Traverse from 71, Orthos from 31): the invulnerability goes up in the last second, whatever HP is left. Not on boss floors.
 - Gudanna and Dendainsonne (Palace of the Dead, 80 and 180): the invulnerability is kept for Ecliptic Meteor once it wouldn't be back in time for it, and goes up 1.5 seconds before the hit, only under 85% HP. Under 20% HP it still goes up at any time. On 180 a Warrior also keeps Inner Release and its gauge from 25% of the boss's HP and spends them as the meteors begin.
 - How hard each cast hits is measured, and shared between players. Before one that would leave us under 20%, a potion goes in.
-- Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more.
+- Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more. On a boss it also throws its axe under Inner Release, while out of reach.
 - Dark Knight: Abyssal Drain is kept as a heal.
 - Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
 - Raw Intuition, Sheltron and the big defensives are also used under the names they take from level 82 and 92 (Bloodwhetting, Holy Sheltron, Damnation, Guardian, Shadowed Vigil, Great Nebula).
