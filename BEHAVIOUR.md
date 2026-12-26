@@ -172,7 +172,8 @@ this file changes.
 - The Final Verse and its Quantum are separate duties, not part of the climb. The solo title doesn't need them, and we never enter them.
 - Palace of the Dead with floor 100 as the goal: the game gives Lonely Explorer for a score past 100, so the run goes on after its boss until it ends. Then no new attempt starts.
 - Bosses are fought by VBM with the plugin's help. You can choose to fight one yourself.
-- Boss floors up to 50, where one area doesn't kill (so not Eureka Orthos past 30): tanks and melee stay in reach of the boss until the last safe moment of an attack, instead of walking out as soon as it's announced.
+- Ornamental Leafman (Pilgrim's Traverse, floor 10), whose shrublets enrage: tanks and melee stay in reach of the boss until the last safe moment of an attack. Every other boss: we walk out as soon as the attack is announced.
+- Ogbunabali (Pilgrim's Traverse, floor 50): four seconds in the quicksand kill, whatever our HP. When what is left is just enough to reach the nearest rock, we go straight there and nothing else counts, not even an attack that lands on it.
 - Attacks cast by the boss's helpers that can't be targeted are dodged by VBM alone.
 
 ## 15. Pomanders and stones
@@ -184,6 +185,7 @@ this file changes.
 - A Safety or a Sight counts only once the game has confirmed it.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, and the one for kills before a boss.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
+- Whoever a stone calls (magicite, demiclone, incense) is on our side: never counted among the monsters around us, and nothing is learned from its casts.
 - Floors that forbid stones: none is tried.
 - Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Taking long on a floor doesn't matter: only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit.
 - On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either, VBM can't tell which room we're in and stands still. We walk ourselves: to the closest monsters, then from room to room until the way out is in sight. Their bad effects are few, and a Serenity, a Sight or a Mazeroot takes most of them away.

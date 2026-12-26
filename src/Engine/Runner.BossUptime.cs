@@ -17,7 +17,7 @@ public sealed unsafe partial class Runner
     private void StayInReachOfBoss()
     {
         var want = Snap.IsBossFloor && GameActions.InCombat && !GameActions.IsDead
-                   && BossRule.StaysInReach(floor, Dungeon.Current.AreasKillFrom, GameActions.Role);
+                   && BossRule.StaysInReach(Dungeon.Current.AddsEnrageAfter(floor) > 0, GameActions.Role);
         if (want == stayingInReach) return;
         stayingInReach = want;
         var ok = Vbm.LeaveLate(Config.VbmPreset, want);

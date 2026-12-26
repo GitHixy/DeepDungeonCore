@@ -200,6 +200,9 @@ public interface IDungeonProfile
     /// </summary>
     System.Collections.Generic.IReadOnlyDictionary<uint, uint> Auspices => System.Collections.Immutable.ImmutableDictionary<uint, uint>.Empty;
 
+    /// <summary>The BNpcName of whoever a stone calls to our side: monsters to the game, and their casts aren't aimed at us.</summary>
+    uint[] Allies => [];
+
     /// <summary>Duties that only look like the dungeon: a copy of its last boss, with nothing to win. We leave them at once.</summary>
     uint[] Trials => [];
 
