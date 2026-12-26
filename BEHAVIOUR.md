@@ -66,7 +66,7 @@ this file changes.
 - A cone in front followed by one behind, the second with no marker (Creeping Combination and Poison Pollen Pair in Pilgrim's Traverse, Sewer Water in Eureka Orthos): once the first has landed we leave its back for a flank or the front, until the second one has come.
 - A blast followed by a ring around it, or a ring followed by a blast, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between them, and every other dodge in that time keeps out of the second part too.
 - On the floors where any area kills (Pilgrim's Traverse and Heaven-on-High from 51, Eureka Orthos from 31), a tank or melee stuns a monster whose area comes on top of another one.
-- Several attacks at the same time, cones included: one spot safe from all of them, not each in turn. With no such spot, we stay clear of the first until it lands when there is time to leave the second after it. A wide blast counts until we are really out of it.
+- Several attacks at the same time, cones included: one spot safe from all of them, not each in turn. With no such spot, clear of the first until it lands, if there is time to leave the second after. Thrown by a knockback: a new way out from where we land. A wide blast counts until we are really out of it.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
 - A cross-shaped attack (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms: one of them runs behind the monster.

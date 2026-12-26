@@ -39,6 +39,15 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player == null || GameActions.IsDead || GameActions.Transformed) { EndDodge(); return; }
 
+        // Wherever a knockback leaves us, the way out starts from there.
+        if (thrown.Landed(new(player.Position.X, player.Position.Z), now) && dodgeHeld)
+        {
+            Navmesh.Stop();
+            ForgetWayRound();
+            yieldExit = null;
+            Plugin.Log.Debug("Floor {Floor}: thrown to {X:F1}, {Z:F1}, a new way out from here", floor, player.Position.X, player.Position.Z);
+        }
+
         if (RunFromTheDead(now, player)) { steppingOut = running = false; return; }
 
         IBattleNpc? caster = null;
@@ -387,6 +396,7 @@ public sealed unsafe partial class Runner
     private bool CastDue(IBattleNpc n)
         => Snap.IsBossFloor || SlowCastRule.Due(n.TotalCastTime, CastLeft(n), Bestiary.Ability(n.CastActionId) is { } a && HugeGetOut(n, a));
 
+    private readonly ThrownRule thrown = new();
     private Vector3 dodgeMovedFrom;
     private DateTime dodgeMovedAt;
     private bool dodgeYielded;
