@@ -51,6 +51,12 @@ public sealed class BeastAbility
     public bool BothSides => Directional && Note.Contains("both sides", StringComparison.OrdinalIgnoreCase);
     /// <summary>A charge that returns down its own line right after, with no marker (One-two March).</summary>
     public bool ComesBack => Note.Contains("back to the original position", StringComparison.OrdinalIgnoreCase);
+    /// <summary>A blast around it, then right after, with no cast, everything but that same circle (Growing Circles of Ablution).</summary>
+    public bool ThenDonut => GetOut && FollowedBy("donut");
+    /// <summary>A donut, then right after, with no cast, a blast over its safe middle (Shrinking Circles of Ablution).</summary>
+    public bool ThenBlast => GetIn && FollowedBy("pointblank");
+    private bool FollowedBy(string shape)
+        => Note.IndexOf("followed by", StringComparison.OrdinalIgnoreCase) is >= 0 and var at && Note.IndexOf(shape, at, StringComparison.OrdinalIgnoreCase) >= 0;
     public bool Gaze => Warning.Equals("gaze", StringComparison.OrdinalIgnoreCase);
     /// <summary>An AoE around the caster to get out of ("get away", "get OUT", Tremblor after the draw-in).</summary>
     public bool GetOut => Warning.Equals("pointblank", StringComparison.OrdinalIgnoreCase)

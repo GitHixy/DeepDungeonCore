@@ -51,7 +51,9 @@ public sealed unsafe partial class Runner
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n) || IsSecondPart(n, now)) continue;
             if (Snap.IsBossFloor && !n.IsTargetable && (bossCovered ??= BossHasModule())) continue;
-            if (Bestiary.Ability(n.CastActionId) is not { } a || !(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
+            if (Bestiary.Ability(n.CastActionId) is not { } a) continue;
+            if (a.ThenDonut || a.ThenBlast) NoteTurnedOut(n, a.ThenDonut, now);
+            if (!(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
             if (a.HideFrom ? CastLeft(n) > CoverLead : !CastDue(n)) continue;
             if (KeptAtRange(n) && CastLeft(n) > KeptAtRangeLeave) continue;
             // One to hide from reaches across the room. A wide blast counts until we're out of it: let go of earlier, the
@@ -81,6 +83,8 @@ public sealed unsafe partial class Runner
             caster = n;
             move = a;
         }
+        var coming = ComingSecondParts(now);
+        zones.AddRange(coming.Select(c => c.Part.Zone(1f)));
         if (caster == null || move == null)
         {
             if (RunInTrapForm(now, player) || RunFromTimedBlast(now, player)) { steppingOut = false; return; }
@@ -254,10 +258,15 @@ public sealed unsafe partial class Runner
         }
 
         // The spot we're already walking to stays the goal while it's still safe from all of them.
+        // With a second part to come, a narrow one is better than none: each of the two kills on the deep floors.
         Vector3? SafeFromAll()
-            => dodgeHeld && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal)) ? dodgeGoal
-                : DodgeSpot.AmongQuiet(player.Position, zones, TrapsMatter ? TrapSpots() : [], TrapClearance, spot => Walls.Clear(player.Position, spot),
-                    Sleepers(player.Position), CastLeft(caster) * RunSpeed);
+        {
+            if (dodgeHeld && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal))) return dodgeGoal;
+            return Spot(zones) ?? (coming.Count > 0 ? Spot([.. CastAreas(0, 0.5f), .. zones[..^coming.Count].Where(z => z.StayIn), .. coming.Select(c => c.Part.Zone(0.5f))]) : null);
+
+            Vector3? Spot(List<DodgeSpot.Zone> areas) => DodgeSpot.AmongQuiet(player.Position, areas, TrapsMatter ? TrapSpots() : [], TrapClearance,
+                spot => Walls.Clear(player.Position, spot), Sleepers(player.Position), CastLeft(caster) * RunSpeed);
+        }
 
         // The nearest spot out of the circle in any direction, past the caster if a wall is behind us. The one we're
         // walking to stays the goal while it holds: a new one each tick slid us along the wall inside the circle.
@@ -467,16 +476,23 @@ public sealed unsafe partial class Runner
     {
         var left = area.TotalCastTime - area.CurrentCastTime;
         var reach = left * RunSpeed;
-        var zones = OtherAreas(dodged).ConvertAll(a => a.Zone);
         var traps = TrapsMatter ? TrapSpots() : [];
         var hide = Bestiary.Ability(dodged.CastActionId)?.HideFrom ?? false;
         var blast = hide ? 0f : BlastRadius(dodged, 0f);
         var sleepers = Sleepers(at);
-        var both = DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance, s => Walkable(s) && SafeFromDodged(s), sleepers, reach);
+        // A walk ends up to a yalm short of its goal: it aims farther out than what counts as out, where there's room for it.
+        var zones = AreasBeingCast(dodged.GameObjectId, 1.5f).ConvertAll(a => a.Zone);
+        var both = Both();
+        if (both == null)
+        {
+            zones = OtherAreas(dodged).ConvertAll(a => a.Zone);
+            both = Both();
+        }
         if (both != null || (hide && dodged.TotalCastTime - dodged.CurrentCastTime < left + 2f)) return both;
         return DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance, Walkable, sleepers, reach)
                ?? DodgeSpot.Among(at, zones, [], TrapClearance, Walkable);
 
+        Vector3? Both() => DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance, s => Walkable(s) && SafeFromDodged(s), sleepers, reach);
         bool Walkable(Vector3 s) => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s);
         bool SafeFromDodged(Vector3 s) => hide ? OutOfItsWay(dodged.Position, s, dodged.CastActionId)
             : GameActions.FlatDistance(s, dodged.Position) >= blast && (blast > 0f || AreaOf(dodged) is not { } own || (own.Safe(s) && !own.Crosses(at, s)));
@@ -492,20 +508,20 @@ public sealed unsafe partial class Runner
     private bool KnownMild(IBattleNpc n)
         => GameActions.Role == "Tank" && floor < Dungeon.Current.AreasKillFrom && Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15;
 
-    /// <summary>The circle, line or cone a monster is casting, with half a yalm to spare. Null when it casts none.</summary>
-    private static DodgeSpot.Zone? AreaOf(IBattleNpc n)
+    /// <summary>The circle, line or cone a monster is casting, with <paramref name="spare"/> yalms around it. Null when it casts none.</summary>
+    private static DodgeSpot.Zone? AreaOf(IBattleNpc n, float spare = 0.5f)
     {
         if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is not { EffectRange: > 0 } a) return null;
         // Types 3 and 4 start at the hitbox's edge, 12 and 13 at the caster's middle.
         var length = a.EffectRange + (a.CastType is 3 or 4 ? n.HitboxRadius : 0f);
         var facing = CastFacing(n);
-        if (a is { CastType: 11, XAxisModifier: > 0 }) return DodgeSpot.Zone.Cross(n.Position, facing, length, a.XAxisModifier, 0.5f);
-        if (a.CastType is 4 or 12 && a.XAxisModifier > 0) return DodgeSpot.Zone.Line(n.Position, facing, length, a.XAxisModifier, 0.5f);
+        if (a is { CastType: 11, XAxisModifier: > 0 }) return DodgeSpot.Zone.Cross(n.Position, facing, length, a.XAxisModifier, spare);
+        if (a.CastType is 4 or 12 && a.XAxisModifier > 0) return DodgeSpot.Zone.Line(n.Position, facing, length, a.XAxisModifier, spare);
         // The width of a cone is only in the name of its marker on the ground ("gl_fan120_1bxf"). One at a flank with no
         // marker is half the room.
         if (a.CastType is 3 or 13)
             return (DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText()) ?? (CastSideways(n) ? 180 : null)) is { } degrees
-                ? DodgeSpot.Zone.Cone(n.Position, facing, length, degrees, 0.5f) : null;
+                ? DodgeSpot.Zone.Cone(n.Position, facing, length, degrees, spare) : null;
         if (a is not { CastType: 2, EffectRange: <= 15 }) return null;
         var center = n.Position;
         if (a.Range != 0)
@@ -514,7 +530,7 @@ public sealed unsafe partial class Runner
             if (cast == null) return null;
             center = cast->TargetLocation;
         }
-        return new(center, a.EffectRange + 0.5f, StayIn: false);
+        return new(center, a.EffectRange + spare, StayIn: false);
     }
 
     /// <summary>The navmesh's own path to the way out just chosen, to check that it is one.</summary>

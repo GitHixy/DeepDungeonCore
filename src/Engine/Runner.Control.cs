@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using AutoPalace.Learning;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -188,7 +189,10 @@ public sealed unsafe partial class Runner
 
             // A dangerous cast of a monster that can be stunned: a stun ends it. Scream also gets the stun when
             // the interrupt is on cooldown: if the stun doesn't take, 25s of Low Blow is all it cost.
-            if (stun != 0 && (dangerous || lockdown) && ((beast?.Stun ?? false) || lockdown) && !stunProof.Contains(n.NameId)
+            // Where every area kills, so does one that leaves no room next to another.
+            var oneTooMany = floor >= Dungeon.Current.AreasKillFrom && book is { GetOut: true } or { GetIn: true } or { Directional: true }
+                             && AreasBeingCast(n.GameObjectId).Count > 0;
+            if (stun != 0 && (dangerous || lockdown || oneTooMany) && ((beast?.Stun ?? false) || lockdown) && !stunProof.Contains(n.NameId)
                 && !InterruptUnderWay(n)
                 && (book is { EnrageAt: > 0 } || lockdown || hurts >= 0.5 || !EnrageSoon())
                 && TryControl(stun, n, name, "stun", now))

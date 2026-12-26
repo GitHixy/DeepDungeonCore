@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AutoPalace.Game;
@@ -9,16 +10,21 @@ using Dalamud.Game.ClientState.Objects.Types;
 namespace AutoPalace.Engine;
 
 /// <summary>
-/// Attacks in two parts, the second with no marker: one half of the room and then the other, or a charge that comes back
-/// along its own line. VBM leaves the first part and walks into the second: that one is ours.
+/// Attacks in two parts, the second with no marker: one half of the room and then the other, a charge that comes back
+/// along its own line, or a blast and then all around it. VBM leaves the first part and walks into the second: that one is ours.
 /// </summary>
 public sealed unsafe partial class Runner
 {
     /// <summary>How long after the first part the second can still come: measured for the charge, which hits 3.6 s later.</summary>
     private const float OtherHalfFor = 2.5f, WayBackFor = 3.9f;
 
-    /// <summary>The first part's time left when last seen: an interrupted one brings no second.</summary>
-    private (ulong Caster, uint Action, Func<float, DodgeSpot.Zone> Zone, float Left, DateTime Lands, float For)? secondPart;
+    /// <summary>A blast and donut pair: the second hits 3.3 s after the first, on the same circle of 10 y.</summary>
+    private const float TurnedOutFor = 3.6f, PairRadius = 10f;
+
+    /// <param name="Left">The first part's time left when last seen: an interrupted one brings no second.</param>
+    private sealed record SecondPart(ulong Caster, uint Action, Func<float, DodgeSpot.Zone> Zone, float Left, DateTime Lands, float For);
+
+    private readonly List<SecondPart> secondParts = [];
     private bool secondPartNoted;
     private (ulong Caster, uint Action) sideCastNoted;
 
@@ -44,16 +50,39 @@ public sealed unsafe partial class Runner
         NoteSecondPart(n, spare => DodgeSpot.Zone.Line(from, facing, a.EffectRange, a.XAxisModifier, spare), WayBackFor, now);
     }
 
+    /// <summary>The other part of a blast and donut pair, the same circle turned inside out.</summary>
+    private void NoteTurnedOut(IBattleNpc n, bool donut, DateTime now)
+    {
+        var from = n.Position;
+        // A donut's row has no size for its middle, only the marker's name does: the pair's own second row says 10.
+        var radius = donut && BlastRadius(n, 0f) is > 0f and var known ? known : PairRadius;
+        NoteSecondPart(n, spare => new(from, donut ? radius - spare : radius + spare, StayIn: donut), TurnedOutFor, now);
+    }
+
     private void NoteSecondPart(IBattleNpc n, Func<float, DodgeSpot.Zone> zone, float lasts, DateTime now)
     {
-        secondPartNoted = false;
-        secondPart = (n.GameObjectId, n.CastActionId, zone, CastLeft(n), now.AddSeconds(CastLeft(n)), lasts);
+        if (secondParts.RemoveAll(p => p.Caster == n.GameObjectId) == 0) secondPartNoted = false;
+        secondParts.Add(new(n.GameObjectId, n.CastActionId, zone, CastLeft(n), now.AddSeconds(CastLeft(n)), lasts));
     }
 
     /// <summary>The second part itself being cast: it's dodged as the second part, not as a new attack to get behind.</summary>
     private bool IsSecondPart(IBattleNpc n, DateTime now)
-        => secondPart is { } part && part.Caster == n.GameObjectId && part.Action != n.CastActionId
-           && now >= part.Lands && now <= part.Lands.AddSeconds(part.For);
+        => secondParts.Any(p => p.Caster == n.GameObjectId && p.Action != n.CastActionId && now >= p.Lands && now <= p.Lands.AddSeconds(p.For));
+
+    /// <summary>The second parts still to land, their first ones over.</summary>
+    private List<(IBattleNpc Caster, SecondPart Part)> ComingSecondParts(DateTime now)
+    {
+        List<(IBattleNpc, SecondPart)> coming = [];
+        secondParts.RemoveAll(p =>
+        {
+            if (now < p.Lands) return false;
+            if (p.Left > 0.4f || now > p.Lands.AddSeconds(p.For)
+                || Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId == p.Caster) is not { IsDead: false } caster) return true;
+            coming.Add((caster, p));
+            return false;
+        });
+        return coming;
+    }
 
     private static Lumina.Excel.Sheets.Action? CastRow(IBattleNpc n)
         => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId);
@@ -61,31 +90,34 @@ public sealed unsafe partial class Runner
     /// <summary>True while the movement is ours to be out of the second part.</summary>
     private bool OutOfSecondPart(DateTime now, IPlayerCharacter player)
     {
-        if (secondPart is not { } part || now < part.Lands) return false;
-        var caster = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId == part.Caster);
-        if (caster == null || caster.IsDead || part.Left > 0.4f || now > part.Lands.AddSeconds(part.For))
-        {
-            secondPart = null;
-            return false;
-        }
-
+        var coming = ComingSecondParts(now);
+        if (coming.Count == 0) return false;
+        var (caster, part) = coming[0];
         var at = player.Position;
         var held = dodgeHeld && dodgeCaster == part.Caster;
+        // What else is being cast, on the guides' list or not: out of that too when a spot allows it.
+        var others = CastAreas(0, 1f);
         // A walk ends up to a yalm short of its goal: it aims farther out than what counts as out.
-        var (area, aim) = (part.Zone(1f), part.Zone(2.5f));
-        if (area.Safe(at) && !(held && Navmesh.Busy && !aim.Safe(at)))
+        List<DodgeSpot.Zone> areas = [.. coming.Select(c => c.Part.Zone(1f)), .. others], aims = [.. coming.Select(c => c.Part.Zone(2.5f)), .. others];
+        if (areas.All(a => a.Safe(at)) && !(held && Navmesh.Busy && !aims.All(a => a.Safe(at))))
         {
             if (held && Navmesh.Busy) Navmesh.Stop();
             HoldFor(caster, at, now);
             return true;
         }
-        if (held && Navmesh.Busy && aim.Safe(dodgeGoal)) return true;
-        if (DodgeSpot.Among(at, [aim], TrapsMatter ? TrapSpots() : [], TrapClearance, s => Walls.Clear(at, s) && Navmesh.OnMesh(s)) is not { } exit) return false;
-        if (!held || !secondPartNoted) Note($"Floor {floor}: the second part of {ActionName(part.Action)} from the {caster.En()} comes next, out of its way ({GameActions.FlatDistance(at, exit):F0} y).");
+        if (held && Navmesh.Busy && aims.All(a => a.Safe(dodgeGoal))) return true;
+        var exit = Spot(aims) ?? (others.Count > 0 ? Spot(areas) : null);
+        // No spot out of everything: out of the second part at least. Out of that already, VBM steps out of the rest.
+        if (exit == null && coming.Any(c => !c.Part.Zone(1f).Safe(at))) exit = Spot([.. coming.Select(c => c.Part.Zone(2.5f))]);
+        if (exit is not { } goal) return false;
+        if (!held || !secondPartNoted) Note($"Floor {floor}: the second part of {ActionName(part.Action)} from the {caster.En()} comes next, out of its way ({GameActions.FlatDistance(at, goal):F0} y).");
         secondPartNoted = true;
         HoldFor(caster, at, now);
-        dodgeGoal = exit;
-        Navmesh.MoveTo(exit);
+        dodgeGoal = goal;
+        Navmesh.MoveTo(goal);
         return true;
+
+        Vector3? Spot(List<DodgeSpot.Zone> zones)
+            => DodgeSpot.Among(at, zones, TrapsMatter ? TrapSpots() : [], TrapClearance, s => Walls.Clear(at, s) && Navmesh.OnMesh(s));
     }
 }

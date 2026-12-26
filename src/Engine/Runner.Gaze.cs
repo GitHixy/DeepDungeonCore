@@ -236,10 +236,16 @@ public sealed unsafe partial class Runner
     private List<(IBattleNpc Caster, DodgeSpot.Zone Zone)> OtherAreas(IBattleNpc gazer)
         => AreasBeingCast(gazer.GameObjectId);
 
-    private List<(IBattleNpc Caster, DodgeSpot.Zone Zone)> AreasBeingCast(ulong except = 0)
+    /// <summary>What's being cast, and the second parts still to land.</summary>
+    private List<(IBattleNpc Caster, DodgeSpot.Zone Zone)> AreasBeingCast(ulong except = 0, float spare = 0.5f)
+        => [.. CastsOnTheGround(except, spare), .. ComingSecondParts(DateTime.UtcNow).Select(c => (c.Caster, c.Part.Zone(spare)))];
+
+    private List<DodgeSpot.Zone> CastAreas(ulong except, float spare) => CastsOnTheGround(except, spare).ConvertAll(c => c.Zone);
+
+    private List<(IBattleNpc Caster, DodgeSpot.Zone Zone)> CastsOnTheGround(ulong except, float spare)
         => Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => n.GameObjectId != except && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && CastDue(n) && !KnownMild(n))
-            .Select(n => (Caster: n, Zone: AreaOf(n))).Where(c => c.Zone != null).Select(c => (c.Caster, c.Zone!.Value)).ToList();
+            .Select(n => (Caster: n, Zone: AreaOf(n, spare))).Where(c => c.Zone != null).Select(c => (c.Caster, c.Zone!.Value)).ToList();
 
     /// <summary>
     /// A circle, line or cone cast on us while we look away: out of it at once, only in directions that keep our back to

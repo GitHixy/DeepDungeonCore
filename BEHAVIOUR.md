@@ -62,6 +62,8 @@ this file changes.
 - An attack the guides call a blast all around, but a cone in the game's own data: we go behind the monster instead of running out of reach.
 - Traverse Tolba (Pilgrim's Traverse, 43-46): slow, but its normal attacks are very heavy. We stay out of its reach and go in to hit while it casts, leaving two seconds before the cast ends. It is never pulled in as an extra, and nothing is pulled in while it is on us. With two of them, the one in reach of our ranged attack is the target. While witched it is harmless, so tanks and melee go right up to it.
 - A charge that comes back along its own line (Traverse Antlion's One-two March): we stay behind where it started until it has come back, instead of following it.
+- A blast followed by a ring around it, or a ring followed by a blast, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between them, and every other dodge in that time keeps out of the second part too.
+- On the floors where any area kills (Pilgrim's Traverse and Heaven-on-High from 51, Eureka Orthos from 31), a tank or melee stuns a monster whose area comes on top of another one.
 - Several attacks at the same time, cones included: one spot safe from all of them, not each in turn. A wide blast counts until we are really out of it.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
