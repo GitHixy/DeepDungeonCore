@@ -21,6 +21,11 @@ public sealed partial class Runner
     private const float ExitAround = 45f;
 
     private DateTime lastFloorLoggedAt = DateTime.MinValue;
+    private DateTime noExitSince = DateTime.MinValue;
+    private bool lastFloorTold;
+
+    /// <summary>The last floor's exit was used: with no boss there, that's what clears its set.</summary>
+    private bool lastExitUsed;
 
     private void UpdateLastFloor(DateTime now)
     {
@@ -44,7 +49,9 @@ public sealed partial class Runner
         if (exit != null && dist < 6f && (dist < 3f || !Navmesh.Busy))
         {
             if (Navmesh.Busy) Navmesh.Stop();
-            if (ActionReady(3)) GameActions.Interact(exit);
+            if (!ActionReady(3)) return;
+            GameActions.Interact(exit);
+            lastExitUsed = true;
             return;
         }
         if (dist > 3f)
@@ -52,8 +59,14 @@ public sealed partial class Runner
             if (!Navmesh.Busy && ActionReady(2)) Navmesh.MoveTo(target);
             return;
         }
+        if (noExitSince == DateTime.MinValue) noExitSince = now;
         if (now - lastFloorLoggedAt < TimeSpan.FromSeconds(15)) return;
         lastFloorLoggedAt = now;
+        if (!lastFloorTold && now - noExitSince > TimeSpan.FromSeconds(10))
+        {
+            lastFloorTold = true;
+            Say($"Floor {floor}: I can't find the way out. Use it yourself, and don't leave the duty: the run only counts once it's used.", error: true);
+        }
         Plugin.Log.Warning("Floor {Floor}: at the end of the way and no exit to use. Objects: {Objects}", floor,
             string.Join(", ", EventObjects().Select(o => $"{o.En()}#{o.BaseId} {Vector3.Distance(o.Position, player.Position):F0} y")));
     }
@@ -65,6 +78,15 @@ public sealed partial class Runner
         return EventObjects().Where(o => o.IsTargetable && Vector3.Distance(o.Position, end) < ExitAround)
             .OrderByDescending(o => o.BaseId == d.BossExitObject || o.BaseId == d.PassageObject || o.BaseId == d.LobbyExitObject)
             .ThenBy(o => Vector3.DistanceSquared(o.Position, end)).FirstOrDefault();
+    }
+
+    /// <summary>After the boss of 99, when no exit we know shows up: the nearest object to use that isn't a coffer.</summary>
+    private static IGameObject? AnyWayOn()
+    {
+        var d = Dungeon.Current;
+        return GameActions.Player is not { } player ? null : EventObjects()
+            .Where(o => o.IsTargetable && o.BaseId != d.SilverCoffer && o.BaseId != d.GoldCoffer && o.BaseId != d.HoardObject)
+            .MinBy(o => Vector3.DistanceSquared(o.Position, player.Position));
     }
 
     private static IEnumerable<IGameObject> EventObjects() => Plugin.ObjectTable.Where(o => o.ObjectKind == ObjectKind.EventObj);

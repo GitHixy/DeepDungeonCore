@@ -25,6 +25,11 @@ public sealed partial class Runner
     /// <summary>The jobs that can enter the Palace, as ClassJob ids.</summary>
     public static readonly uint[] PalaceJobs = [19, 21, 32, 37, 24, 28, 33, 40, 20, 22, 30, 34, 39, 41, 23, 31, 38, 25, 27, 35, 42];
 
+    /// <summary>The run that just ended got far enough for its title: no new attempt.</summary>
+    private bool titleEarned;
+
+    private string CampaignTitle => Configuration.GoalOf(Config.Goal).Title;
+
     /// <summary>Called from RecordDeath on a title run.</summary>
     private void OnTitleLost()
     {
@@ -94,6 +99,15 @@ public sealed partial class Runner
     private bool UpdateAfterDeath(DateTime now)
     {
         if (!titleLostPending) return false;
+        var earned = titleEarned;
+        titleEarned = false;
+        if (earned && Config.AfterDeath is not (AfterDeathAction.CloseGame or AfterDeathAction.ShutDownPc or AfterDeathAction.FollowPlan))
+        {
+            titleLostPending = false;
+            Say($"Campaign complete: the run ended past floor {Config.GoalFloor}.");
+            Stop("campaign complete", quiet: true);
+            return true;
+        }
         switch (Config.AfterDeath)
         {
             case AfterDeathAction.StayOutside:

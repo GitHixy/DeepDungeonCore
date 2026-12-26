@@ -146,6 +146,10 @@ this file changes.
 - Attacked on the exit with the transfer nearly done: we stay and fight there.
 - Fake exits (Heaven-on-High): a Safety disarms them. Without one, rest to 90-95% HP before stepping on. One that does nothing is left for the other.
 - The last floor has no monsters: we walk to its exit and use it, because the climb only counts then.
+- The last boss of Eureka Orthos and Pilgrim's Traverse is on 99. We never leave from there: the way on to 100 is walked, and its exit used.
+- Between two floors that take long to load, we wait a minute before thinking of leaving the duty.
+- The Final Verse and its Quantum are separate duties, not part of the climb. The solo title doesn't need them, and we never enter them.
+- Palace of the Dead with floor 100 as the goal: the game gives Lonely Explorer for a score past 100, so the run goes on after its boss until it ends. Then no new attempt starts.
 - Bosses are fought by VBM with the plugin's help. You can choose to fight one yourself.
 
 ## 15. Pomanders and stones

@@ -73,6 +73,9 @@ public sealed unsafe partial class Runner
     // ---------------------------------------------------------------- exits
     private DateTime exitSince = DateTime.MinValue;
 
+    /// <summary>The floor we just came off kept nothing: neither a set cleared nor a run lost.</summary>
+    private bool nothingKept;
+
     public int Floor => floor;
     public bool Caution => caution;
     public TimeSpan FloorTime => floor == 0 ? TimeSpan.Zero : DateTime.UtcNow - floorStart;
@@ -1475,11 +1478,10 @@ public sealed unsafe partial class Runner
             t.NextFloor = bossFloor + 1;
             t.BestFloor = Math.Max(t.BestFloor, bossFloor);
             plugin.ConfigService.Save();
-            if (bossFloor >= Config.GoalFloor)
-            {
+            if (bossFloor >= Dungeon.Current.LastFloor)
                 Say($"Floor {bossFloor} cleared solo. The title is yours!");
-                return;
-            }
+            else if (bossFloor == Config.GoalFloor)
+                Say($"Floor {bossFloor} cleared solo. The game gives the title for a score past it, so the run goes on until it ends.");
         }
         else
         {
@@ -1494,7 +1496,7 @@ public sealed unsafe partial class Runner
         if (stopWhenOutside || Config.StopAfterSet) return true;
         if (Run?.Kind != RunKind.Title) return true;
         var t = Config.TitleRun;
-        return t.NextFloor > Config.GoalFloor;
+        return t.NextFloor > Dungeon.Current.LastFloor;
     }
 
     // ------------------------------------------------------------------ exploring
@@ -1965,6 +1967,8 @@ public sealed unsafe partial class Runner
         }
 
         var exit = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) ?? GameActions.Nearest(Dungeon.Current.BossExitObject);
+        // From 99 there's only the way on, and staying loses the set to the clock: whatever stands there to be used.
+        if (exit == null && !banked && bossDefeated && now - exitSince > TimeSpan.FromSeconds(20)) exit = AnyWayOn();
         if (exit == null)
         {
             SetStep(Phase.Exiting, $"Floor {floor}: waiting for the exit to appear");
@@ -2142,6 +2146,11 @@ public sealed unsafe partial class Runner
         {
             var t = Config.TitleRun;
             Say($"The title run ended on floor {floor}{(killer != null ? $" ({killer})" : string.Empty)}. Learning from it.", error: true);
+            if (SetEnd.EarnedByEnding(floor, Config.GoalFloor, Dungeon.Current.LastFloor))
+            {
+                titleEarned = true;
+                Say($"It got past floor {Config.GoalFloor}: that's what the {CampaignTitle} title asks for.");
+            }
             t.Active = false;
             t.NextFloor = 1;
             t.JobId = 0;
@@ -2160,13 +2169,16 @@ public sealed unsafe partial class Runner
         if (record != null)
         {
             // Left a boss floor whose boss we beat: the set is banked even without a floor change.
-            if (SetEnd.Banks(floor) && bossDefeated && !setCleared)
+            if (SetEnd.Banks(floor) && (bossDefeated || lastExitUsed && !deathRecorded) && !setCleared)
                 OnSetCleared(floor);
             // Left with the boss still up: not a floor done, and kept without a KO it would read as a kill.
             if (Dungeon.Current.IsBossFloor(floor) && !bossDefeated && !setCleared && !deathRecorded) record = null;
             FinishFloor(died: deathRecorded);
         }
 
+        nothingKept = floor > 0 && !setCleared && !deathRecorded;
+        lastExitUsed = lastFloorTold = false;
+        noExitSince = DateTime.MinValue;
         floor = 0;
         setStart = DateTime.MinValue;
         setCleared = false;
@@ -2212,7 +2224,8 @@ public sealed unsafe partial class Runner
         // After any boss, leave the duty instead of walking to the exit (on 100 it's far away). The set is banked
         // once the boss is down, so leaving loses nothing: a few seconds for the result window and any question,
         // then out.
-        if (now - exitSince > TimeSpan.FromSeconds(4) && GameActions.CanLeaveDuty() && !GameActions.InCombat && ActionReady(10))
+        if (now - exitSince > TimeSpan.FromSeconds(SetEnd.LeaveAfter(nothingKept)) && GameActions.Ready && GameActions.CanLeaveDuty()
+            && !GameActions.InCombat && ActionReady(10))
         {
             Note("Taking the quick way out.");
             GameActions.LeaveDuty();

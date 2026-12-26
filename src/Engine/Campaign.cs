@@ -1,4 +1,5 @@
 using System;
+using AutoPalace.Dungeons;
 using AutoPalace.Learning;
 using AutoPalace.Models;
 
@@ -73,7 +74,7 @@ public static class Campaign
     public static PlannedRun? Next(Configuration c)
     {
         var title = c.TitleRun;
-        if (title.Active && title.NextFloor > c.GoalFloor)
+        if (title.Active && title.NextFloor > Dungeon.Current.LastFloor)
             return null;
 
         // Only the title run: no warm-up sets, no aetherpool or potsherd farming. The aetherpool grows on the way.

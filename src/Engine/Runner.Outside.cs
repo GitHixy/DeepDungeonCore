@@ -66,8 +66,8 @@ public sealed unsafe partial class Runner
             Run = Campaign.Next(Config);
             if (Run == null)
             {
-                SetStep(Phase.Finished, $"Floor {Config.GoalFloor} reached. Enjoy the title!");
-                Say($"Campaign complete: floors 1-{Config.GoalFloor} cleared solo.");
+                SetStep(Phase.Finished, $"Floor {Dungeon.Current.LastFloor} reached. Enjoy the title!");
+                Say($"Campaign complete: floors 1-{Dungeon.Current.LastFloor} cleared solo.");
                 Stop("campaign complete", quiet: true);
                 Phase = Phase.Finished;
                 return;
