@@ -14,11 +14,11 @@ public static class Family
     [
         new("AutoPalace", "autopalace", "Palace of the Dead", "Floors 1-200",
             "The first one: solo to The Necromancer, with thousands of floors played and learned from.", true),
-        new("AutoOrthos", "autoorthos", "Eureka Orthos", "Floors 1-100",
-            "Solo to Excalibur on floor 99, with its own protomander rules and Dread Beasts.", true),
         new("AutoHeaven", "autoheaven", "Heaven-on-High", "Floors 1-100",
             "Magicites and Heaven-on-High's own bosses, on the same engine.", true),
+        new("AutoOrthos", "autoorthos", "Eureka Orthos", "Floors 1-100",
+            "Solo to Excalibur on floor 99, with its own protomander rules and Dread Beasts.", true),
         new("AutoPilgrim", "autopilgrim", "Pilgrim's Traverse", "Floors 1-100",
-            "No public trap map exists yet: it will build its own from what players report.", false),
+            "Incense, votives and Pilgrim's Traverse's own bosses, on the same engine.", true),
     ];
 }

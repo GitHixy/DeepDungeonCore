@@ -749,12 +749,31 @@ public sealed class StatusOverlay
         else if (Theme.GhostButton("After this set")) runner.StopAfterSet();
         ImGui.SameLine();
         if (Theme.GhostButton("Settings")) plugin.MainWindow.IsOpen = true;
-        // Bottom right: each job's three best runs (plugin only, not on the site).
-        const string lb = "Leaderboards";
-        var lbWidth = ImGui.CalcTextSize(lb).X + ImGui.GetStyle().FramePadding.X * 2f;
+        // Bottom right: each job's three best runs (plugin only, not on the site) and the bug form, one under the other
+        // when the overlay is too narrow for both.
+        const string lb = "Leaderboards", bug = "Report a bug";
         ImGui.SameLine();
-        var right = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - lbWidth;
-        if (right > ImGui.GetCursorPosX()) ImGui.SetCursorPosX(right);
-        if (Theme.GhostButton(lb, tint: Theme.Gold)) plugin.LeaderboardWindow.Show();
+        if (ImGui.GetContentRegionAvail().X >= Wide(lb) + Wide(bug) + ImGui.GetStyle().ItemSpacing.X)
+        {
+            ToTheRight(Wide(lb) + Wide(bug) + ImGui.GetStyle().ItemSpacing.X);
+            if (Theme.GhostButton(bug, tint: Theme.Warn)) plugin.BugReportWindow.Show();
+            ImGui.SameLine();
+            if (Theme.GhostButton(lb, tint: Theme.Gold)) plugin.LeaderboardWindow.Show();
+        }
+        else
+        {
+            ToTheRight(Wide(lb));
+            if (Theme.GhostButton(lb, tint: Theme.Gold)) plugin.LeaderboardWindow.Show();
+            ToTheRight(Wide(bug));
+            if (Theme.GhostButton(bug, tint: Theme.Warn)) plugin.BugReportWindow.Show();
+        }
+
+        static float Wide(string label) => ImGui.CalcTextSize(label).X + ImGui.GetStyle().FramePadding.X * 2f;
+
+        static void ToTheRight(float width)
+        {
+            var x = ImGui.GetCursorPosX() + ImGui.GetContentRegionAvail().X - width;
+            if (x > ImGui.GetCursorPosX()) ImGui.SetCursorPosX(x);
+        }
     }
 }

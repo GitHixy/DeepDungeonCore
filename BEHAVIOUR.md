@@ -168,4 +168,5 @@ this file changes.
 - On your PC: how each play style goes per role and set, how hard casts hit, which monsters are dangerous, and the HP at which emergency pomanders go up.
 - From other players, once enough of them agree: the same things, used as a warning. What your own runs show always counts more.
 - Shared, unless you turn it off: floors, maps, fights and that a run is going on, under a random id. No character name, world or chat.
+- "Report a bug", in the overlay and in Diagnostics, sends what you write and, if you leave it on, the plugin's log. Only when you press Send, and without your character name or Windows user name.
 - EchoAI looks at every fight once a second and says how likely HP is to fall under 30% within ten seconds. It only watches: nothing acts on it.

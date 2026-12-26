@@ -14,6 +14,11 @@ internal static class FamilyPage
 {
     private const string EngineRepo = "https://github.com/GitHixy/DeepDungeonCore";
 
+    internal const string Free = "Free and open source, every feature for everyone.";
+    internal const string Costs = "Behind the plugins there's a database with every floor players share, the site with its records and live counter, "
+        + "and many hours of test runs. Donations go towards the upkeep of all that and towards further development: "
+        + "more floors learned, better boss fights, the next dungeons.";
+
     public static void Draw()
     {
         Theme.Callout(FontAwesomeIcon.Cogs, "DeepDungeonCore: one engine, every deep dungeon",
@@ -37,11 +42,9 @@ internal static class FamilyPage
     private static void DrawSupport()
     {
         Theme.SectionHeader("Keeping it going", FontAwesomeIcon.Heart);
-        ImGui.TextColored(Theme.Text, "Free and open source, every feature for everyone.");
+        ImGui.TextColored(Theme.Text, Free);
         ImGui.PushStyleColor(ImGuiCol.Text, Theme.TextMuted);
-        ImGui.TextWrapped("Behind the plugins there's a database with every floor players share, the site with its records and live counter, "
-            + "and many hours of test runs. Donations go towards the upkeep of all that and towards further development: "
-            + "more floors learned, better boss fights, the next dungeons.");
+        ImGui.TextWrapped(Costs);
         ImGui.TextWrapped("Every bit helps, and so does sharing your anonymous stats, reporting a bug or telling a friend. Thank you!");
         ImGui.PopStyleColor();
         ImGui.Spacing();

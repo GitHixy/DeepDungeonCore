@@ -49,6 +49,7 @@ public sealed class Plugin : IDalamudPlugin
     public ChangelogWindow ChangelogWindow { get; }
     public LeaderboardWindow LeaderboardWindow { get; }
     public SetupWindow SetupWindow { get; }
+    public BugReportWindow BugReportWindow { get; }
 
     public Configuration Configuration => ConfigService.Configuration;
 
@@ -68,6 +69,7 @@ public sealed class Plugin : IDalamudPlugin
             ChangelogWindow = new ChangelogWindow(this);
             LeaderboardWindow = new LeaderboardWindow(this);
             SetupWindow = new SetupWindow(this);
+            BugReportWindow = new BugReportWindow(this);
             Updates = new Services.UpdateCheck();
 
             CommandManager.AddHandler(CommandName, new CommandInfo(OnCommand)
@@ -108,6 +110,7 @@ public sealed class Plugin : IDalamudPlugin
             ChangelogWindow?.Dispose();
             LeaderboardWindow?.Dispose();
             SetupWindow?.Dispose();
+            BugReportWindow?.Dispose();
             Updates?.Dispose();
             ConfigService?.Dispose();
 
@@ -192,6 +195,7 @@ public sealed class Plugin : IDalamudPlugin
             ChangelogWindow.Draw();
             LeaderboardWindow.Draw();
             SetupWindow.Draw();
+            BugReportWindow.Draw();
         }
         catch (Exception ex)
         {

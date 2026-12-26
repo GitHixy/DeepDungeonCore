@@ -758,6 +758,9 @@ public sealed partial class MainWindow : Window
         if (Theme.GhostButton("Copy report"))
             ImGui.SetClipboardText(BuildReport());
         ImGui.SameLine();
+        if (Theme.GhostButton("Report a bug", tint: Theme.Warn))
+            plugin.BugReportWindow.Show();
+        ImGui.SameLine();
         if (Theme.GhostButton("Clear log"))
             Plugin.Log.Clear();
         ImGui.SameLine();
@@ -780,6 +783,15 @@ public sealed partial class MainWindow : Window
 
     private string BuildReport()
     {
+        var sb = new StringBuilder(StateReport());
+        sb.AppendLine("--- log ---");
+        foreach (var e in Plugin.Log.Snapshot().TakeLast(300)) sb.AppendLine(e.Format());
+        return sb.ToString();
+    }
+
+    /// <summary>Where the plugin and the run are: the head of a report.</summary>
+    internal string StateReport()
+    {
         var sb = new StringBuilder();
         sb.AppendLine($"{Dungeon.Current.PluginName} {Changelog.CurrentVersion}");
         sb.AppendLine($"Job {GameActions.JobAbbreviation} ({GameActions.Role}) · territory {GameActions.Territory}");
@@ -790,8 +802,6 @@ public sealed partial class MainWindow : Window
         foreach (var d in Runner.Deps.All) sb.AppendLine($"{d.Name}: {d.State} {d.LoadedAs} {d.Version}");
         foreach (var c in Runner.Deps.ActiveConflicts) sb.AppendLine($"Conflict loaded: {c.Name}");
         if (PotionShop.Offer is { } offer) sb.AppendLine($"Potions: {GameActions.ItemCount(Dungeon.Current.PotionItem)} · {offer.CostItemName}: {PotionShop.Currency(offer)} · shop {offer.ShopName} ({offer.ShopId})");
-        sb.AppendLine("--- log ---");
-        foreach (var e in Plugin.Log.Snapshot().TakeLast(300)) sb.AppendLine(e.Format());
         return sb.ToString();
     }
 }
