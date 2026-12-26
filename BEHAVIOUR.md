@@ -60,8 +60,8 @@ this file changes.
 
 - Moves VBM doesn't know are dodged from the bestiary: get behind, get out, get in, or hide behind a wall.
 - An attack on one half of the room, at the monster's left or right: to the free side, never behind it. When the other half comes right after, we cross over as the first one lands.
-- An attack the guides call a blast all around, but a cone in the game's own data: we go behind the monster instead of running out of reach.
-- Traverse Tolba (Pilgrim's Traverse, 43-46): slow, but its normal attacks are very heavy. We stay out of its reach and go in to hit while it casts, leaving two seconds before the cast ends. It is never pulled in as an extra, and nothing is pulled in while it is on us. With two of them, the one in reach of our ranged attack is the target. While witched it is harmless, so tanks and melee go right up to it.
+- Called a blast by the guides but a cone in the game's data: we go behind the monster instead of running out of reach.
+- Traverse Tolba (Pilgrim's Traverse, 43-46): slow, but its normal attacks are very heavy. We go in to hit only while it casts, and leave two seconds before the cast ends. It is never pulled in as an extra, and nothing is pulled in while it is on us. With two of them, the target is the one our ranged attack reaches. Witched, it is harmless: tanks and melee go right up to it.
 - A charge that comes back along its own line (Traverse Antlion's One-two March): we stay behind where it started until it has come back, instead of following it.
 - A cone in front followed by one behind, the second with no marker (Creeping Combination and Poison Pollen Pair in Pilgrim's Traverse, Sewer Water in Eureka Orthos): once the first has landed we leave its back for a flank or the front, until the second one has come.
 - A blast followed by a ring around it, or a ring followed by a blast, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between them, and every other dodge in that time keeps out of the second part too.
@@ -71,18 +71,17 @@ this file changes.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
 - A cross-shaped attack (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms: one of them runs behind the monster.
 - An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers, 40 yalms): nobody runs. We stay on the monster and kill it.
-- Already clear of a cone, even in front of it: we stay there until it lands instead of going round behind the monster.
-- Behind a monster can be inside another one's attack: when both are on the way, we go to the nearest spot out of both.
+- Already clear of a cone: we stay there until it lands. If behind the monster is inside another one's attack, we go to the nearest spot out of both.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. One aimed at us alone (Maul) gets it behind a wall too.
-- Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze instead of half a second and more, to get out of it.
+- Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze.
 - A cast slowed by Lethargy is answered late, so hits aren't lost.
 - Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body the moment it starts, all the way out of its reach or at least 11 yalms away.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
 - Before a boss's push: near the middle, so it doesn't throw us into the edge.
 - Fights that drift towards sleeping monsters are moved to a quiet spot.
-- Turned into an owlet or toad with two or more on us: we run until it ends. The HP lost as it ends (half, 30% for a toad) is the game's doing: no monster is blamed for it.
+- Turned into an owlet or toad with two or more on us: we run until it ends. The HP lost as it ends (half, 30% for a toad) is blamed on no monster.
 
 ## 7. Interrupts and stuns
 
