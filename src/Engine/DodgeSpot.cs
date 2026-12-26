@@ -76,6 +76,15 @@ public static class DodgeSpot
                 { Facing = facing, HalfAngle = half };
         }
 
+        /// <summary>A straight walk from outside it back through it.</summary>
+        public bool Crosses(Vector3 from, Vector3 to)
+        {
+            if (!Safe(from)) return false;
+            for (var i = 1; i < 10; i++)
+                if (!Safe(Vector3.Lerp(from, to, i / 10f))) return true;
+            return false;
+        }
+
         public bool Safe(Vector3 p)
         {
             var distance = Flat(Center, p);
@@ -89,6 +98,13 @@ public static class DodgeSpot
                 : MathF.Atan2(aside, ahead) >= HalfAngle;
         }
     }
+
+    /// <summary>
+    /// What a dodge under way keeps to: the spot it's walking to when that's out of the area, else where we stand when that
+    /// is. Null when neither is: a new spot is needed.
+    /// </summary>
+    public static Vector3? KeepTo(Zone area, Vector3 at, Vector3? walkingTo)
+        => walkingTo is { } goal && area.Safe(goal) && !area.Crosses(at, goal) ? goal : area.Safe(at) ? at : null;
 
     /// <summary>
     /// The nearest spot that is safe from every one of several casts at once, reachable in a straight walk past no trap:

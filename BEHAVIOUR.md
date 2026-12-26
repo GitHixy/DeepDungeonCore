@@ -64,6 +64,7 @@ this file changes.
 - Several attacks at the same time, cones included: one spot safe from all of them, not each in turn. A wide blast counts until we are really out of it.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
+- Already clear of a cone, even in front of it: we stay there until it lands instead of going round behind the monster.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side.

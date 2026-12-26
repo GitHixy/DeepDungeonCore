@@ -112,6 +112,16 @@ public sealed unsafe partial class Runner
             var facing = new Vector3(MathF.Sin(turned), 0, MathF.Cos(turned)) * (move.Backward ? -1f : 1f);
             // Already well out of it (more than 75° off its middle): stay and keep hitting.
             if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
+            // Clear of it in front too, past its reach, or on the way to such a spot (from a dodge of two at once): the way
+            // round to its back would run through the cone just before it lands.
+            var walkingTo = dodgeHeld && Navmesh.Busy ? dodgeGoal : (Vector3?)null;
+            if (!move.Backward && AreaOf(caster) is { } reached && DodgeSpot.KeepTo(reached, player.Position, walkingTo) is { } kept)
+            {
+                if (!dodgeHeld || dodgeCaster != caster.GameObjectId) HoldFor(caster, player.Position, now);
+                dodgeGoal = kept;
+                if (kept != walkingTo) HoldStill();
+                return;
+            }
             goal = PastTraps(-facing) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
             if (BetterTaken(goal)) { TakeIt(); return; }
             how = move.Backward ? "getting in front of it" : "getting behind it";
