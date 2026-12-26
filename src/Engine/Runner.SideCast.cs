@@ -11,7 +11,7 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// Attacks in two parts, the second with no marker: one half of the room and then the other, a charge that comes back
-/// along its own line, a cone in front and then behind, or a blast and then all around it. VBM leaves the first part and walks into the second: that one is ours.
+/// along its own line, a cone in front and then behind, the same cone again, or a blast and then all around it. VBM leaves the first part and walks into the second: that one is ours.
 /// </summary>
 public sealed unsafe partial class Runner
 {
@@ -27,6 +27,13 @@ public sealed unsafe partial class Runner
     /// <summary>The cone out of its back: hits 3.6 s after the front one, Poison Pollen Pair's 5.6 s after.</summary>
     private const float BehindFor = 3.9f, PollenBehindFor = 5.9f;
     private const uint PoisonPollenPair = 41344;
+
+    /// <summary>
+    /// Hail of Heels (Forgiven Arrogance) lands three more times where the first did, with no cast: the last one hit
+    /// 6.2 s after it, the monster's next move comes 8.6 s after.
+    /// </summary>
+    private const uint HailOfHeels = 44759;
+    private const float RepeatsFor = 6.7f;
 
     /// <param name="Left">The first part's time left when last seen: an interrupted one brings no second.</param>
     private sealed record SecondPart(ulong Caster, uint Action, Func<float, DodgeSpot.Zone> Zone, float Left, DateTime Lands, float For);
@@ -64,6 +71,13 @@ public sealed unsafe partial class Runner
         var degrees = DodgeSpot.FanDegrees(CastRow(n)?.Omen.ValueNullable?.Path.ExtractText()) ?? 180;
         NoteSecondPart(n, spare => DodgeSpot.Zone.Cone(from, facing + MathF.PI, range, degrees, spare),
             n.CastActionId == PoisonPollenPair ? PollenBehindFor : BehindFor, now);
+    }
+
+    /// <summary>The same cone again: its back stays the place to be.</summary>
+    private void NoteRepeats(IBattleNpc n, DateTime now)
+    {
+        var (from, facing, range) = (n.Position, CastFacing(n), CastRow(n)?.EffectRange ?? 8);
+        NoteSecondPart(n, spare => DodgeSpot.Zone.Cone(from, facing, range, 180, spare), RepeatsFor, now);
     }
 
     /// <summary>The other part of a blast and donut pair, the same circle turned inside out.</summary>

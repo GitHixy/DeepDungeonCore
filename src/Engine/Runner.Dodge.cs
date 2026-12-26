@@ -88,6 +88,7 @@ public sealed unsafe partial class Runner
             }
             // At its flank: VBM steps to the free side by itself, "behind" would hold us on the edge of it.
             if (a.ThenBehind) NoteBehind(n, now);
+            if (n.CastActionId == HailOfHeels) NoteRepeats(n, now);
             if (a.ComesBack) NoteWayBack(n, now);
             else if ((a.Directional || ConeAfterAll(n, a)) && CastSideways(n))
             {
