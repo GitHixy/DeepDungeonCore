@@ -379,6 +379,8 @@ public sealed unsafe partial class Runner
     /// </summary>
     private static bool KeptAtRange(IBattleNpc n) => n.NameId == Ids.Tolba;
 
+    private static bool FoughtAlone(IBattleNpc n) => Dungeon.Current.FoughtAlone.Contains(n.NameId);
+
     private const float KeptAtRangeLeave = 2f;
 
     /// <summary>Time to answer a cast. Only one slowed by Lethargy waits, and bosses aren't slowed.</summary>
@@ -598,7 +600,7 @@ public sealed unsafe partial class Runner
         => GameActions.FlatDistance(caster, spot) >= HideRadius(castId) + 0.5f || Covered(caster, spot);
 
     /// <summary>One we don't pull in as an extra: it hurt us before, or the bestiary flags it (enrages, huge hits).</summary>
-    private bool Feared(IBattleNpc n) => NeverWake(n) || KeptAtRange(n) || Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor);
+    private bool Feared(IBattleNpc n) => NeverWake(n) || KeptAtRange(n) || FoughtAlone(n) || Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor);
 
     /// <summary>Yalms a second on foot, without Sprint.</summary>
     private const float RunSpeed = 6f;

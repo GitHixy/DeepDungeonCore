@@ -158,6 +158,7 @@ public sealed unsafe partial class Runner
         SneakPastSoundAggro(now);
         if (GameActions.InCombat && !Snap.IsBossFloor) BraceForLearnedHits(now);
         InstantPotion(now);
+        EmergencyPotion(now);
         LastDitchPotion(now);
         KeepFed(now);
         CloseLeftoverWindows(now);
@@ -295,7 +296,7 @@ public sealed unsafe partial class Runner
         ResetStones();
         floorStartDone = bossBuffsDone = dangerBuffsDone = false;
         bossBuffSince = DateTime.MinValue;
-        bossEngaged = bossDefeated = false;
+        bossEngaged = bossDefeated = lastPhaseBegun = false;
         Halt("manual boss", false); // never carry the player's fight into the next floor
         manualBossHanded = false;
         bossActorId = 0;
@@ -721,12 +722,24 @@ public sealed unsafe partial class Runner
 
     private DateTime lastInstantLog = DateTime.MinValue;
 
-    /// <summary>Drinks the instant potion if there is one and the game takes it.</summary>
-    private bool DrinkInstant(DateTime now, string why)
+    private void EmergencyPotion(DateTime now)
     {
-        var (item, name) = InstantPotions.Next;
+        if (!GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= InstantPotionRule.Emergency) return;
+        foreach (var potion in Dungeon.Current.EmergencyPotions)
+            if (GameActions.ItemCount(potion.Id) is > 0 and var bag)
+            {
+                DrinkInstant(now, "nearly down", potion, bag);
+                return;
+            }
+    }
+
+    /// <summary>Drinks the instant potion if there is one and the game takes it.</summary>
+    private bool DrinkInstant(DateTime now, string why) => DrinkInstant(now, why, InstantPotions.Next, InstantPotions.Count);
+
+    private bool DrinkInstant(DateTime now, string why, (uint Id, string Name) potion, int bag)
+    {
+        var (item, name) = potion;
         if (item == 0 || now - lastInstantPotion < TimeSpan.FromSeconds(3) || GameActions.ItemsBlocked) return false;
-        var bag = InstantPotions.Count;
         if (bag <= 0 || GameActions.ItemStatus(item) != 0 || !GameActions.FreeToUseItem()) return false;
         var hp = GameActions.HpRatio;
         // Queued during an animation the call answers false, though the potion goes in (as in TryPotion).
@@ -1755,6 +1768,7 @@ public sealed unsafe partial class Runner
         ReleaseExploringHalts("boss floor");
         if (GameActions.InCombat)
         {
+            if (!bossEngaged) bossEngagedAt = now;
             bossEngaged = true;
             if (ManualBoss)
             {

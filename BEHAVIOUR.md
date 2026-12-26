@@ -43,6 +43,7 @@ this file changes.
 - Anointed (a votive candelabra of Pilgrim's Traverse, a regen that fills our HP every few seconds): packs of six up to floor 60 and of four after, whatever the defensives and with items blocked too. The other reasons for one at a time still count, and under 35% HP nothing is added. No regen potion is opened with.
 - Heaven-on-High and Pilgrim's Traverse from 61, where plain attacks double: never four, and three only with both big defensives ready, else one at a time.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
+- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight.
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
 
 ## 5. Who dies first
@@ -100,6 +101,7 @@ this file changes.
 - Tanks: the short defensive before a big hit, with two or more on us, or under 80% HP. Then Rampart, then the big one, never both at once.
 - Reprisal with two or more in reach. Thrill of Battle under 50%.
 - Invulnerability under 20% HP, or right before a cast that would kill.
+- Gudanna and Dendainsonne (Palace of the Dead, 80 and 180): the invulnerability is kept for Ecliptic Meteor once it wouldn't be back in time for it, and goes up 1.5 seconds before the hit, only under 85% HP. Under 20% HP it still goes up at any time. On 180 a Warrior also keeps Inner Release and its gauge from 25% of the boss's HP and spends them as the meteors begin.
 - How hard each cast hits is measured, and shared between players. Before one that would leave us under 20%, a potion goes in.
 - Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more.
 - Dark Knight: Abyssal Drain is kept as a heal.
@@ -116,6 +118,7 @@ this file changes.
 - A new one never goes over a regen with more than 3 seconds left.
 - Instant potions (Hyper, Super, Max): with ten or more, under 80% HP in a fight. With fewer, later. The last two wait for 50%.
 - Resting with a regen running: no instant potion on top. Where HP doesn't come back by itself, an instant one ready within 15 seconds is waited for.
+- Palace of the Dead: a Super-Potion or Max-Potion you brought is drunk under 30% HP in a fight, when its cooldown allows. Main-stat potions share that cooldown and come first on bosses.
 - Main-stat potions: on bosses, on three or more past floor 50, or when the clock runs late. Not while you hold instant potions, which share the cooldown.
 - Food is eaten when Well Fed has under five minutes left: the one you picked, or the best Vitality food in the bag. A coffer waiting for a pomander to be used goes first.
 

@@ -28,17 +28,19 @@ public sealed unsafe partial class Runner
 
     /// <summary>
     /// Where a boss's adds have to die in time, a Warrior's burst waits for them: every minute VBM spends it on the boss
-    /// just before they can be hit.
+    /// just before they can be hit. The same before a last phase that only ends with the boss dead.
     /// </summary>
     private void BurstForAdds()
     {
         bool? want = null;
         if (Snap.IsBossFloor && GameActions.InCombat && !GameActions.IsDead && Dungeon.Current.AddsEnrageAfter(floor) > 0 && GameActions.Player?.ClassJob.RowId == 21)
             want = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable) < 2;
+        else if (BossLastPhase is { } phase && GameActions.InCombat && !GameActions.IsDead && GameActions.Player?.ClassJob.RowId == 21)
+            want = LastPhaseRule.HoldBurst(phase, BossHpLeft(), lastPhaseBegun);
         if (want == burstHeld) return;
         burstHeld = want;
         var ok = Vbm.HoldWarriorBurst(Config.VbmPreset, want);
-        Plugin.Log.Debug("Floor {Floor}: burst {Burst}: {Ok}", floor, want switch { true => "kept for the adds", false => "on the adds", _ => "back to VBM" }, ok);
+        Plugin.Log.Debug("Floor {Floor}: burst {Burst}: {Ok}", floor, want switch { true => "kept", false => "now", _ => "back to VBM" }, ok);
     }
 
     /// <summary>The boss's adds are about to enrage.</summary>

@@ -3,6 +3,9 @@ namespace AutoPalace.Engine;
 /// <summary>When to drink the dungeon's instant potion in and between fights, by how many are in the bag.</summary>
 public static class InstantPotionRule
 {
+    /// <summary>One brought along to a dungeon that doesn't give them goes in under this.</summary>
+    public const float Emergency = 0.3f;
+
     /// <summary>At rest one ready within this many seconds is waited for, and the dungeon's own potion kept.</summary>
     public const float WorthWaiting = 15f;
 

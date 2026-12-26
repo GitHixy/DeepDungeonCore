@@ -91,6 +91,8 @@ public sealed unsafe partial class Runner
         if (player0 == null) return;
 
         IBattleNpc? deadly = null;
+        var phase = BossLastPhase;
+        var kept = phase != null && KeepInvulnFor(phase);
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == player0.GameObjectId);
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
@@ -104,6 +106,13 @@ public sealed unsafe partial class Runner
             lastEnemyCastLeft = CastLeft(n);
             if (lastEnemyCastName.Length == 0 || !lastEnemyCastName.Equals(ActionName(n.CastActionId)))
                 lastEnemyCastName = ActionName(n.CastActionId);
+            if (phase != null && lastEnemyCastName.Equals(phase.Cast, StringComparison.OrdinalIgnoreCase))
+            {
+                lastPhaseBegun = true;
+                if (LastPhaseRule.Braces(lastEnemyCastLeft, GameActions.HpRatio)) deadly = n;
+                continue;
+            }
+            if (kept) continue;
             // One to hide from counts whatever its average says: WorthInvuln asks for its worst.
             if (((Config.DeadlyCasts.ContainsKey(n.CastActionId) && !IsGaze(n.CastActionId) && !Brain.NeverHurt(lastEnemyCastName)) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
                  || Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true }

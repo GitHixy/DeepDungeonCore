@@ -63,6 +63,12 @@ public interface IDungeonProfile
     /// </summary>
     uint AddsEnrageAfter(int floor) => 0;
 
+    /// <summary>The boss's last phase, when it has one a tank's invulnerability and burst should be kept for.</summary>
+    Engine.LastPhase? LastPhaseOf(int floor) => null;
+
+    /// <summary>Monsters (BNpcName) a tank fights with nothing else around: never pulled as an extra, nothing pulled in while one is on us.</summary>
+    uint[] FoughtAlone => [];
+
     /// <summary>The level the dungeon syncs to at most.</summary>
     int LevelCap { get; }
 
@@ -166,6 +172,12 @@ public interface IDungeonProfile
     /// <summary>Every instant potion worth drinking there, the strongest first: they share one recast.</summary>
     System.Collections.Generic.IReadOnlyList<(uint Id, string Name)> InstantPotions
         => InstantPotionItem == 0 ? [] : [(InstantPotionItem, InstantPotionName)];
+
+    /// <summary>
+    /// Instant potions the dungeon doesn't give, brought along: drunk only when a fight is nearly lost, best first. They
+    /// share the main-stat potions' cooldown, which come first otherwise.
+    /// </summary>
+    System.Collections.Generic.IReadOnlyList<(uint Id, string Name)> EmergencyPotions => [];
 
     /// <summary>Potions turn up in the dungeon's coffers (the Palace's); false: only bought (Eureka Orthos's).</summary>
     bool PotionsDrop => true;
