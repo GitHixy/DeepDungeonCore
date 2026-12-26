@@ -104,7 +104,7 @@ this file changes.
 ## 9. Potions and food
 
 - Regen potions that drop (Palace of the Dead) are drunk freely: at the start of dangerous fights, and again when the regen ends.
-- Regen potions that are mostly bought (the other dungeons) wait until the fight has really hurt. In Heaven-on-High and Pilgrim's Traverse they're drunk freely from floor 71.
+- Regen potions that are mostly bought (the other dungeons) wait until the fight has really hurt. In Heaven-on-High and Pilgrim's Traverse, from floor 71, a little sooner: under 75% HP with three or more on us, about 67% with two or on a boss. Back to half HP when too few are left to last to the boss.
 - A new one never goes over a regen with more than 3 seconds left.
 - Instant potions (Hyper, Super, Max): with ten or more, under 80% HP in a fight. With fewer, later. The last two wait for 50%.
 - Resting with a regen running: no instant potion on top. Where HP doesn't come back by itself, an instant one ready within 15 seconds is waited for.

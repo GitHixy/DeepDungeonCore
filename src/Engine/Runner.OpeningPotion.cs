@@ -30,12 +30,21 @@ public sealed partial class Runner
     /// <summary>
     /// Potions that only come from the vendor (Eureka Orthos: 20 a fragment, none in coffers): the optional ones,
     /// opening a fight and keeping a regen up, wait until the fight has really hurt. The last ditch and the brace
-    /// before a known big hit don't change.
+    /// before a known big hit don't change. On the deep floors, when too few are left to last to the boss.
     /// </summary>
-    private bool ScarcePotions => !Dungeon.Current.PotionsDrop && floor < Dungeon.Current.PotionsFreelyFrom;
+    private bool ScarcePotions => !Dungeon.Current.PotionsDrop
+                                  && (floor < Dungeon.Current.PotionsSoonerFrom || !PotionRule.Enough(PotionsLeft, FloorsToBoss));
 
-    /// <summary>The HP line under which an optional potion goes in: the Palace's, or the scarce one.</summary>
-    private float PotionLine(float palace, float scarce) => ScarcePotions ? scarce : palace;
+    private static int PotionsLeft => GameActions.ItemCount(Dungeon.Current.PotionItem);
+
+    /// <summary>Floors of this set before its boss, this one included.</summary>
+    private int FloorsToBoss => (10 - floor % 10) % 10;
+
+    /// <summary>The HP line under which an optional potion goes in: the Palace's, the scarce one, or what the ones left allow.</summary>
+    private float PotionLine(float palace, float scarce)
+        => Dungeon.Current.PotionsDrop ? palace
+            : floor < Dungeon.Current.PotionsSoonerFrom ? scarce
+            : PotionRule.Line(palace, scarce, PotionsLeft, FloorsToBoss);
     private readonly HashSet<ulong> openedWithPotion = [];
     private DateTime lastOpeningCheck = DateTime.MinValue;
 

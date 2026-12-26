@@ -171,10 +171,10 @@ public interface IDungeonProfile
     bool KeepInterrupt => false;
 
     /// <summary>
-    /// Where potions are only bought: from this floor they're drunk as freely as the Palace's, because the monsters'
+    /// Where potions are only bought: from this floor they're drunk a little sooner, because the monsters'
     /// plain attacks outpace everything else (Heaven-on-High from 71).
     /// </summary>
-    int PotionsFreelyFrom => int.MaxValue;
+    int PotionsSoonerFrom => int.MaxValue;
 
     /// <summary>
     /// From this floor one monster alone takes half our HP between two heals. Where potions are only bought, one goes in as

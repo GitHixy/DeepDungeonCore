@@ -51,7 +51,7 @@ public sealed unsafe partial class Runner
     /// <summary>How many potions to stop buying at.</summary>
     private int PotionTarget => Math.Max(PotionsWanted,
         PotionRule.BuyUpTo(Config.TitleRun.Active ? Config.TitleRun.NextFloor : 1,
-            Dungeon.Current.PotionsDrop, Dungeon.Current.PotionsFreelyFrom, Config.PotionTarget));
+            Dungeon.Current.PotionsDrop, Dungeon.Current.PotionsSoonerFrom, Config.PotionTarget));
 
     private int PotionsWanted => PotionRule.BuyUnder(Config.MinSustainingPotions);
 
