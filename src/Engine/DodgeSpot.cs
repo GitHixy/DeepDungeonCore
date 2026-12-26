@@ -61,10 +61,15 @@ public static class DodgeSpot
         private float HalfWidth { get; init; }
         private float HalfAngle { get; init; }
         private float Behind { get; init; }
+        public bool FourWays { get; init; }
 
         /// <summary>A straight line forward from the caster, <paramref name="margin"/> wider on every side.</summary>
         public static Zone Line(Vector3 from, float facing, float length, float width, float margin)
             => new(from, length + margin, StayIn: false) { Facing = facing, HalfWidth = width / 2 + margin, Behind = margin };
+
+        /// <summary>Four straight arms from the caster: ahead, behind and to both sides.</summary>
+        public static Zone Cross(Vector3 from, float facing, float length, float width, float margin)
+            => Line(from, facing, length, width, margin) with { FourWays = true };
 
         /// <summary>A cone in front of the caster, its edges <paramref name="margin"/> farther out.</summary>
         public static Zone Cone(Vector3 from, float facing, float length, float degrees, float margin)
@@ -93,6 +98,7 @@ public static class DodgeSpot
             var (sin, cos) = MathF.SinCos(Facing);
             var ahead = (p.X - Center.X) * sin + (p.Z - Center.Z) * cos;
             var aside = MathF.Abs((p.X - Center.X) * cos - (p.Z - Center.Z) * sin);
+            if (FourWays) return (MathF.Abs(ahead) > Radius || aside >= HalfWidth) && (aside > Radius || MathF.Abs(ahead) >= HalfWidth);
             return HalfWidth > 0
                 ? ahead < -Behind || ahead > Radius || aside >= HalfWidth
                 : MathF.Atan2(aside, ahead) >= HalfAngle;

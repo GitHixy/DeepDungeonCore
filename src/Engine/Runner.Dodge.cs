@@ -58,6 +58,12 @@ public sealed unsafe partial class Runner
             else if (a.GetIn) Zoned(n, new(n.Position, DonutMiddle - 1f, StayIn: true));
             // One to hide from comes before the rest: stepping out of a smaller blast gives up the cover it needs. Of two,
             // the one that lands first. The others' areas are YieldToArea's.
+            // A cross has an arm behind the caster as well (Rockslide, 60% of a tank's HP): VBM knows the shape and steps between two.
+            if (AreaOf(n) is { FourWays: true } arms)
+            {
+                Zoned(n, arms);
+                continue;
+            }
             // At its flank: VBM steps to the free side by itself, "behind" would hold us on the edge of it.
             if (a.ComesBack) NoteWayBack(n, now);
             else if ((a.Directional || ConeAfterAll(n, a)) && CastSideways(n))
@@ -471,6 +477,7 @@ public sealed unsafe partial class Runner
         // Types 3 and 4 start at the hitbox's edge, 12 and 13 at the caster's middle.
         var length = a.EffectRange + (a.CastType is 3 or 4 ? n.HitboxRadius : 0f);
         var facing = CastFacing(n);
+        if (a is { CastType: 11, XAxisModifier: > 0 }) return DodgeSpot.Zone.Cross(n.Position, facing, length, a.XAxisModifier, 0.5f);
         if (a.CastType is 4 or 12 && a.XAxisModifier > 0) return DodgeSpot.Zone.Line(n.Position, facing, length, a.XAxisModifier, 0.5f);
         // The width of a cone is only in the name of its marker on the ground ("gl_fan120_1bxf"). One at a flank with no
         // marker is half the room.
