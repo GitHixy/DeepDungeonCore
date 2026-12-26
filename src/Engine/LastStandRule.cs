@@ -8,6 +8,9 @@ public static class LastStandRule
     /// <summary>What has to be left after the hit: with several monsters on us, the next few attacks take 15%.</summary>
     public static double Margin(int onUs, double alone) => onUs >= 2 ? 0.15 : alone;
 
+    /// <summary>An area about to land on us kills: always on the deep floors, just above them with some HP missing.</summary>
+    public static bool CaughtKills(bool deep, bool hardAlone, float hp) => deep || hardAlone && hp < 0.85f;
+
     /// <summary>
     /// Inside an area about to land, with no more walking that gets us out. Our own walk out says where we'll be, so it's
     /// known a little sooner; VBM's doesn't.

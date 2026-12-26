@@ -171,8 +171,10 @@ public sealed unsafe partial class Runner
             }
             var aside = move.Backward ? null : OutOfOthersToo();
             goal = aside ?? PastTraps(-facing) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
+            var nearest = move.Backward || aside != null ? null : NearestOut(goal);
+            goal = nearest ?? goal;
             if (BetterTaken(goal)) { TakeIt(); return; }
-            how = aside != null ? "to a spot safe from the other one too" : move.Backward ? "getting in front of it" : "getting behind it";
+            how = nearest != null ? "to the nearest spot out of it" : aside != null ? "to a spot safe from the other one too" : move.Backward ? "getting in front of it" : "getting behind it";
         }
         else if (move.GetOut || move.DrawsIn)
         {
@@ -274,6 +276,19 @@ public sealed unsafe partial class Runner
             if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && areas.All(z => z.Safe(dodgeGoal))) return dodgeGoal;
             var reach = CastLeft(caster) * RunSpeed;
             return DodgeSpot.AmongQuiet(player.Position, areas, TrapsMatter ? TrapSpots() : [], TrapClearance,
+                spot => GameActions.FlatDistance(player.Position, spot) <= reach && Walls.Clear(player.Position, spot) && Navmesh.OnMesh(spot),
+                Sleepers(player.Position), reach);
+        }
+
+        // Instead of its back when that's too far to reach in time, or when a dodge has just stopped a step short of clear.
+        Vector3? NearestOut(Vector3 back)
+        {
+            var justShort = dodgeHeld && !Navmesh.Busy && GameActions.FlatDistance(player.Position, dodgeGoal) <= 1.5f;
+            if (!justShort && !DodgeSpot.OutOfTime(player.Position, back, CastLeft(caster), RunSpeed)) return null;
+            // A walk ends up to a yalm short of its goal.
+            if (AreaOf(caster, 1.5f) is not { } own) return null;
+            var reach = CastLeft(caster) * RunSpeed;
+            return DodgeSpot.AmongQuiet(player.Position, [own], TrapsMatter ? TrapSpots() : [], TrapClearance,
                 spot => GameActions.FlatDistance(player.Position, spot) <= reach && Walls.Clear(player.Position, spot) && Navmesh.OnMesh(spot),
                 Sleepers(player.Position), reach);
         }

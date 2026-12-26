@@ -67,12 +67,12 @@ this file changes.
 - A cone in front followed by one behind, the second with no marker (Creeping Combination and Poison Pollen Pair in Pilgrim's Traverse, Sewer Water in Eureka Orthos): once the first has landed we leave its back for a flank or the front, until the second one has come.
 - A blast then a ring around it, or the reverse, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between, and every other dodge keeps out of the second part too.
 - On the floors where any area kills (Pilgrim's Traverse and Heaven-on-High from 51, Eureka Orthos from 31), a tank or melee stuns a monster whose area comes on top of another one.
-- Several attacks at the same time: one spot safe from all of them, not each in turn. With no such spot, clear of the first until it lands, if there is time to leave the second after. Thrown by a knockback: a new way out from where we land. A wide blast counts until we are really out of it.
+- Several attacks at the same time: one spot safe from all of them, not each in turn. With no such spot, clear of the first until it lands, if there is time to leave the second after. After a knockback: a new way out. A wide blast counts until we are really out of it.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
 - A cross-shaped attack (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms: one of them runs behind the monster.
 - An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers, 40 yalms): nobody runs. We stay on the monster and kill it.
-- Already clear of a cone: we stay there until it lands. If behind the monster is inside another one's attack, we go to the nearest spot out of both.
+- Already clear of a cone: we stay there until it lands. No time to get behind the monster: the nearest way out. If its back is inside another attack: the nearest spot out of both.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. One aimed at us alone (Maul) gets it behind a wall too.
@@ -103,7 +103,7 @@ this file changes.
 - Tanks: the short defensive before a big hit, with two or more on us, or under 80% HP. Then Rampart, then the big one, never both at once.
 - Reprisal with two or more in reach. Thrill of Battle under 50%.
 - Invulnerability under 20% HP, or right before a cast that would kill.
-- Caught inside an area as it lands, on the deep floors (Palace from 101, Heaven-on-High and Pilgrim's Traverse from 71, Orthos from 31): the invulnerability goes up in the last second, whatever HP is left. Not on boss floors.
+- Caught inside an area as it lands, on the deep floors (Palace from 101, Heaven-on-High and Pilgrim's Traverse from 71, Orthos from 31): the invulnerability goes up in the last second, whatever HP is left. The same on 61-70 of Heaven-on-High and Pilgrim's Traverse, under 85% HP. Not on boss floors.
 - Gudanna and Dendainsonne (Palace of the Dead, 80 and 180): the invulnerability is kept for Ecliptic Meteor once it wouldn't be back in time for it, and goes up 1.5 seconds before the hit, only under 85% HP. Under 20% HP it still goes up at any time. On 180 a Warrior also keeps Inner Release and its gauge from 25% of the boss's HP and spends them as the meteors begin.
 - How hard each cast hits is measured, and shared between players. Before one that would leave us under 20%, a potion goes in.
 - Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more. On a boss it also throws its axe under Inner Release, while out of reach.

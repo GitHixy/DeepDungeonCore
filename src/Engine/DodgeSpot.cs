@@ -106,6 +106,12 @@ public static class DodgeSpot
     }
 
     /// <summary>
+    /// The way to <paramref name="goal"/> is longer than there's time to run, less the moment it takes to set off: a walk
+    /// round to a monster's back would still be in front of it as its cone lands.
+    /// </summary>
+    public static bool OutOfTime(Vector3 at, Vector3 goal, float left, float speed) => Flat(at, goal) > (left - 0.4f) * speed;
+
+    /// <summary>
     /// What a dodge under way keeps to: the spot it's walking to when that's out of the area, else where we stand when that
     /// is. Null when neither is: a new spot is needed.
     /// </summary>

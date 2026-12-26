@@ -87,11 +87,12 @@ public sealed unsafe partial class Runner
 
     /// <summary>
     /// On the deep floors: still in the area as it lands, whatever kept us there, and the hit kills. Where areas kill, what
-    /// one took before says little: it's capped by the HP we had.
+    /// one took before says little: it's capped by the HP we had. Where one monster is already hard on its own (61-70 of
+    /// Pilgrim's Traverse and Heaven-on-High) an area takes 40 to 95% of a tank's HP: only with less than that left.
     /// </summary>
     private bool CaughtBy(IBattleNpc n, System.Numerics.Vector3 at)
     {
-        if (floor < Dungeon.Current.DeepFloor || Snap.IsBossFloor || AreaOf(n, 0f) is not { StayIn: false } area) return false;
+        if (!LastStandRule.CaughtKills(floor >= Dungeon.Current.DeepFloor, floor >= Dungeon.Current.HardAloneFrom, GameActions.HpRatio) || Snap.IsBossFloor || AreaOf(n, 0f) is not { StayIn: false } area) return false;
         if (floor < Dungeon.Current.AreasKillFrom && Brain.WorstHit(ActionName(n.CastActionId)) < GameActions.HpRatio - 0.05) return false;
         var walking = dodgeHeld && Navmesh.Busy;
         var then = walking ? DodgeSpot.Along(at, dodgeGoal, CastLeft(n) * RunSpeed) : at;
