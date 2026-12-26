@@ -32,6 +32,11 @@ public sealed partial class Runner
         if (Snap.PassageActive && GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) != null) return false;
         blindNext = now + TimeSpan.FromSeconds(1.5);
         EndBackOff();
+        if (Snap.Count(Pomander.Sight) > 0 && !usedThisFloor.Contains(Pomander.Sight) && UsePomanderTracked(Pomander.Sight, now))
+        {
+            Note($"Floor {floor}: {Palace.Name(Pomander.Sight)} (the map is hidden).");
+            return false;
+        }
         if (blindKills != (record?.Kills ?? 0))
         {
             blindKills = record?.Kills ?? 0;

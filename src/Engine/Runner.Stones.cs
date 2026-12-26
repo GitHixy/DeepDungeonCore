@@ -140,7 +140,8 @@ public sealed unsafe partial class Runner
             Title = Run?.Kind == RunKind.Title,
             Doomed = blowUpKills,
             MonstersNear = enemies.Count(n => me != null && n.IsTargetable && GameActions.FlatDistance(n.Position, me.Position) < 40f),
-            BadEnchantment = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.HasAnyStatus(Ids.BadEnchantments),
+            BadEnchantment = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.HasAnyStatus(Ids.BadEnchantments)
+                             || (Dungeon.Current.VotiveEffects.TryGetValue(Snap.CurrentEnchantment, out var lit) && lit.Bad),
         };
     }
 
