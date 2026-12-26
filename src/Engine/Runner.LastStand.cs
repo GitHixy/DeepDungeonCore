@@ -85,6 +85,19 @@ public sealed unsafe partial class Runner
         return LastStandRule.Worth(Learning.Bestiary.ExpectedShare(castId), share, hp, onUs);
     }
 
+    /// <summary>
+    /// On the deep floors: still in the area as it lands, whatever kept us there, and the hit kills. Where areas kill, what
+    /// one took before says little: it's capped by the HP we had.
+    /// </summary>
+    private bool CaughtBy(IBattleNpc n, System.Numerics.Vector3 at)
+    {
+        if (floor < Dungeon.Current.DeepFloor || Snap.IsBossFloor || AreaOf(n, 0f) is not { StayIn: false } area) return false;
+        if (floor < Dungeon.Current.AreasKillFrom && Brain.WorstHit(ActionName(n.CastActionId)) < GameActions.HpRatio - 0.05) return false;
+        var walking = dodgeHeld && Navmesh.Busy;
+        var then = walking ? DodgeSpot.Along(at, dodgeGoal, CastLeft(n) * RunSpeed) : at;
+        return LastStandRule.Caught(CastLeft(n), !area.Safe(at), !area.Safe(then), walking);
+    }
+
     private static bool AtOneTarget(uint castId)
         => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(castId) is { CastType: 1 };
 
@@ -119,6 +132,11 @@ public sealed unsafe partial class Runner
             if (kept) continue;
             // It does next to nothing to someone standing still.
             if (Learning.Bestiary.Ability(n.CastActionId) is { Pyretic: true }) continue;
+            if (CaughtBy(n, player0.Position))
+            {
+                deadly = n;
+                continue;
+            }
             // One to hide from counts whatever its average says: WorthInvuln asks for its worst.
             if (((Config.DeadlyCasts.ContainsKey(n.CastActionId) && !IsGaze(n.CastActionId) && !Brain.NeverHurt(lastEnemyCastName)) || KnownDeadly(lastEnemyCastName) || LearnedLethal(lastEnemyCastName)
                  || Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true }

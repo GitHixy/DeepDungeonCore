@@ -157,6 +157,7 @@ public sealed unsafe partial class Runner
             var facing = new Vector3(MathF.Sin(turned), 0, MathF.Cos(turned)) * (move.Backward ? -1f : 1f);
             // Already well out of it (more than 75° off its middle): stay and keep hitting.
             if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
+            if (!move.Backward && AnotherWayOut(caster, player.Position, now)) return;
             // Clear of it in front too, past its reach, or on the way to such a spot (from a dodge of two at once): the way
             // round to its back would run through the cone just before it lands.
             var walkingTo = dodgeHeld && Navmesh.Busy ? dodgeGoal : (Vector3?)null;
@@ -397,6 +398,7 @@ public sealed unsafe partial class Runner
         => Snap.IsBossFloor || SlowCastRule.Due(n.TotalCastTime, CastLeft(n), Bestiary.Ability(n.CastActionId) is { } a && HugeGetOut(n, a));
 
     private readonly ThrownRule thrown = new();
+    private readonly HeadwayRule headway = new();
     private Vector3 dodgeMovedFrom;
     private DateTime dodgeMovedAt;
     private bool dodgeYielded;
@@ -440,6 +442,32 @@ public sealed unsafe partial class Runner
         }
         // Still walking a yalm short of the spot counts: a wall kept us 1.4 y from cover for a whole Ecliptic Meteor.
         return now - dodgeMovedAt > TimeSpan.FromSeconds(0.7) && GameActions.FlatDistance(at, dodgeGoal) > 0.5f;
+    }
+
+    /// <summary>
+    /// Out of a cone, stopped short of the spot behind the monster by something solid: the way to its side instead. Rocking to
+    /// and fro against it counts as stopped.
+    /// </summary>
+    private bool AnotherWayOut(IBattleNpc caster, Vector3 at, DateTime now)
+    {
+        if (!dodgeHeld || dodgeCaster != caster.GameObjectId || !Navmesh.Following || GameActions.Incapacitated)
+        {
+            headway.Reset();
+            return false;
+        }
+        if (!headway.Stopped(new(at.X, at.Z), new(dodgeGoal.X, dodgeGoal.Z), now) || AreaOf(caster) is not { } own || own.Safe(at)) return false;
+        headway.Reset();
+        var refused = dodgeGoal;
+        RememberBump(at, []);
+        var reach = CastLeft(caster) * RunSpeed;
+        List<DodgeSpot.Zone> areas = [own, .. OtherAreas(caster).ConvertAll(a => a.Zone)];
+        if (DodgeSpot.AmongQuiet(at, areas, TrapsMatter ? TrapSpots() : [], TrapClearance,
+                s => GameActions.FlatDistance(at, s) <= reach && GameActions.FlatDistance(s, refused) >= 3f && !IntoBump(at, s)
+                     && Walls.Clear(at, s) && Navmesh.OnMesh(s), Sleepers(at), reach) is not { } other) return false;
+        Plugin.Log.Debug("Floor {Floor}: stopped on the way behind the {Name}, to {X:F1}, {Z:F1} instead", floor, caster.En(), other.X, other.Z);
+        dodgeGoal = other;
+        BossMoveTo(other, 2f);
+        return true;
     }
 
     /// <summary>
