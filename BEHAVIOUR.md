@@ -115,6 +115,7 @@ this file changes.
 ## 11. Traps and walls
 
 - Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones.
+- Stuck with possible traps next to us: a Safety with three or more around, else a Sight, else they are ignored for 12 seconds. With none next to us nothing is spent.
 - No clean way: another way round, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP.
 - Corridors the floor doesn't have are known, and walks go through the open doors.
 - No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.

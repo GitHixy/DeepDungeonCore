@@ -1017,8 +1017,9 @@ public sealed unsafe partial class Runner
             Note($"Floor {floor}: boxed in by possible-trap spots, using a {Palace.Name(Pomander.Safety)}.");
         }
         // No Safety: a Sight shows the real traps and the circles are off for the rest of the floor (otherwise
-        // short windows of stepping back, boxed in again each time).
-        else if (!usedThisFloor.Contains(Pomander.Sight) && Snap.Count(Pomander.Sight) > 0 && UsePomanderTracked(Pomander.Sight, now))
+        // short windows of stepping back, boxed in again each time). With none next to us it's something else: of nine Sights
+        // spent like that, eight left us standing there.
+        else if (aroundUs > 0 && !usedThisFloor.Contains(Pomander.Sight) && Snap.Count(Pomander.Sight) > 0 && UsePomanderTracked(Pomander.Sight, now))
         {
             Note($"Floor {floor}: boxed in by possible-trap spots, using a {Palace.Name(Pomander.Sight)} (the circles go once it lands).");
         }
@@ -1026,7 +1027,7 @@ public sealed unsafe partial class Runner
         {
             trapHintsOffUntil = now + TimeSpan.FromSeconds(12);
             boxedInAt = me;
-            Note($"Floor {floor}: boxed in by possible-trap spots, ignoring them for 12s to get out.");
+            Note($"Floor {floor}: {(aroundUs > 0 ? "boxed in by possible-trap spots" : "stuck with no possible trap next to us")}, ignoring them for 12s to get out.");
         }
         UpdateTrapAvoidance(now);
         return true;
