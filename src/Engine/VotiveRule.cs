@@ -11,6 +11,9 @@ public static class VotiveRule
     /// <summary>What a floor and the boss take at the least, on a tank from 61 to 70 (219 to 360 s, 446 s).</summary>
     private const int AFloor = 220, ABoss = 480;
 
+    /// <summary>Yalms farther a monster asleep next to one may be, among those to kill first.</summary>
+    public const float GuardWorth = 30f;
+
     /// <param name="setTime">Since the set began.</param>
     /// <param name="floorsAfter">Floors between this one and the boss's.</param>
     public static bool Late(TimeSpan setTime, int floorsAfter)

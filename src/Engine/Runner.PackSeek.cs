@@ -95,7 +95,8 @@ public sealed partial class Runner
     /// <summary>
     /// The monster worth walking to instead of the closest one, VBM's pick. Scored by how far it is, less 12 y for every
     /// sleeper with it when a tank takes packs (groups of two to its pull size), plus 0.6 of its distance from the Cairn
-    /// while the Cairn is closed (kill near the Cairn or on the way, so we're there when it opens). Only monsters
+    /// while the Cairn is closed (kill near the Cairn or on the way, so we're there when it opens), and less for one that
+    /// sleeps next to a votive candelabra. Only monsters
     /// that are safe to take: never dangerous ones, Wraiths or Mimics, nor anything next to them, and for everyone but a
     /// tank taking packs no more company than the plan's pull allows. Worth it only when it scores 10 y better than the
     /// closest and is at most 30 y farther away. Never for a DPS: passing the closest one leaves it behind our back.
@@ -119,7 +120,12 @@ public sealed partial class Runner
         // On foot, not as the crow flies: through a wall the closest monster can be the farthest (Runner.Atlas).
         float Score(IBattleNpc n, int size)
             => WalkDistance(n, player.Position) - (packs ? 12f * (size - 1) : 0f)
-               + (cairn is { } cp ? 0.6f * Vector3.Distance(n.Position, cp) : 0f);
+               + (cairn is { } cp ? 0.6f * Vector3.Distance(n.Position, cp) : 0f)
+               - (ByAVotive(n) ? VotiveRule.GuardWorth : 0f);
+        // Killed anyway to open the way out: the ones asleep next to a candelabra first, then it can be lit.
+        var votives = VotiveRule.Late(SetTime, 8 - (floor - 1) % 10) ? []
+            : Plugin.ObjectTable.Where(o => IsVotive(o) && o.IsTargetable && !dropTried.Contains(o.GameObjectId)).Select(o => o.Position).ToList();
+        bool ByAVotive(IBattleNpc n) => votives.Any(v => Vector3.Distance(v, n.Position) < GuardRadius);
         List<IBattleNpc> Group(IBattleNpc n) => all.Where(o => Vector3.Distance(o.Position, n.Position) < PackRadius).ToList();
 
         var closest = all.OrderBy(n => Vector3.Distance(n.Position, player.Position)).First();
@@ -134,7 +140,7 @@ public sealed partial class Runner
         {
             if (seekSkip.Contains(n.GameObjectId) || InFight(n) || Risky(n) || n.GameObjectId == closest.GameObjectId) continue;
             var group = Group(n);
-            if (group.Count > maxGroup || (packs && group.Count < 2)
+            if (group.Count > maxGroup || (packs && group.Count < 2 && !ByAVotive(n))
                 || group.Any(o => o.GameObjectId != n.GameObjectId && (Risky(o) || InFight(o)))) continue;
             if (all.Any(o => Brain.IsDangerous(o.BaseId) && Vector3.Distance(o.Position, n.Position) < 12f + PackRadius / 2)) continue;
             if (Vector3.Distance(n.Position, player.Position) > nearest + 30f) continue;
@@ -143,7 +149,7 @@ public sealed partial class Runner
         }
         if (best == null || bestScore > closestScore - 10f) return null;
         var dist = WalkDistance(best, player.Position);
-        var toCairn = cairn is { } cq ? $", {Vector3.Distance(best.Position, cq):F0} y from the {Dungeon.Current.PassageName}" : "";
+        var toCairn = ByAVotive(best) ? ", next to a votive candelabra" : cairn is { } cq ? $", {Vector3.Distance(best.Position, cq):F0} y from the {Dungeon.Current.PassageName}" : "";
         why = bestSize >= 2
             ? $"a group of {bestSize} asleep {dist:F0} y away{toCairn} (the closest monster is {nearest:F0} y away)"
             : $"{best.En()} {dist:F0} y away{toCairn}, on the way (the closest monster, {nearest:F0} y, is off it)";
