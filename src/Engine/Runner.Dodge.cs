@@ -49,7 +49,8 @@ public sealed unsafe partial class Runner
             // One to hide from comes before the rest: stepping out of a smaller blast gives up the cover it needs. Of two,
             // the one that lands first. The others' areas are YieldToArea's.
             // At its flank: VBM steps to the free side by itself, "behind" would hold us on the edge of it.
-            if ((a.Directional || ConeAfterAll(n, a)) && CastSideways(n))
+            if (a.ComesBack) NoteWayBack(n, now);
+            else if ((a.Directional || ConeAfterAll(n, a)) && CastSideways(n))
             {
                 NoteSideCast(n, a, now);
                 continue;
@@ -62,7 +63,7 @@ public sealed unsafe partial class Runner
         {
             if (RunInTrapForm(now, player) || RunFromTimedBlast(now, player)) { steppingOut = false; return; }
             running = false;
-            if (OutOfSecondHalf(now, player)) { steppingOut = false; return; }
+            if (OutOfSecondPart(now, player)) { steppingOut = false; return; }
             if (!StepOut(now, player)) EndDodge();
             return;
         }

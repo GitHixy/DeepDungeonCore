@@ -43,6 +43,8 @@ public sealed class BeastAbility
                             && !Note.Contains("forward", StringComparison.OrdinalIgnoreCase);
     /// <summary>One half of the room, then the other right after it (Left-sided Shockwave).</summary>
     public bool BothSides => Directional && Note.Contains("both sides", StringComparison.OrdinalIgnoreCase);
+    /// <summary>A charge that returns down its own line right after, with no marker (One-two March).</summary>
+    public bool ComesBack => Note.Contains("back to the original position", StringComparison.OrdinalIgnoreCase);
     public bool Gaze => Warning.Equals("gaze", StringComparison.OrdinalIgnoreCase);
     /// <summary>An AoE around the caster to get out of ("get away", "get OUT", Tremblor after the draw-in).</summary>
     public bool GetOut => Warning.Equals("pointblank", StringComparison.OrdinalIgnoreCase)
