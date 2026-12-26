@@ -136,7 +136,14 @@ public sealed partial class Runner
                 EndDrop();
                 return false;
             }
-            if (GameActions.FlatDistance(target.Position, player.Position) < 2.5f)
+            var toTarget = GameActions.FlatDistance(target.Position, player.Position);
+            if (VotiveRule.Lighting(IsVotive(target), player.IsCasting || GameActions.Occupied, toTarget))
+            {
+                safeTask = null;
+                Navmesh.Stop();
+                return true;
+            }
+            if (toTarget < 2.5f)
             {
                 Navmesh.Stop();
                 if (now - dropInteractAt > TimeSpan.FromSeconds(1.5) && !GameActions.Occupied)

@@ -18,4 +18,16 @@ public static class VotiveRule
     /// <param name="floorsAfter">Floors between this one and the boss's.</param>
     public static bool Late(TimeSpan setTime, int floorsAfter)
         => TimeSpan.FromMinutes(59) - setTime < TimeSpan.FromSeconds(floorsAfter * AFloor + ABoss);
+
+    /// <summary>
+    /// A form opens no coffers, and with the way out open it has done its work: it goes for a coffer worth opening close by.
+    /// </summary>
+    public static bool FormDone(bool passageOpen, bool inCombat, bool late, bool cofferNear)
+        => passageOpen && !inCombat && !late && cofferNear;
+
+    /// <summary>Someone's lighting it: a step more would interrupt that.</summary>
+    public static bool Lighting(bool votive, bool busy, float distance) => votive && busy && distance < LightFrom;
+
+    /// <summary>Yalms from which one can already be lit, with some to spare.</summary>
+    private const float LightFrom = 7f;
 }

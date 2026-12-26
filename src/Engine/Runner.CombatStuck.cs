@@ -83,7 +83,9 @@ public sealed unsafe partial class Runner
         stuckRepeats = again ? stuckRepeats + 1 : 0;
         lastStuckAt = now;
         lastStuckAnchor = pos;
-        if ((stuckRepeats >= 1 && WalkToAnotherMonster(now, pos))
+        // With no possible trap around, only VBM's own choice holds us there, and it takes it again after a step aside.
+        var held = !TrapSpots().Any(s => GameActions.FlatDistance(s, pos) < 6f);
+        if (((stuckRepeats >= 1 || held) && WalkToAnotherMonster(now, pos))
             || ((stuckRepeats >= 1 || !AnyMonsterNear(pos)) && WalkToAnotherRoom(now, pos)))
         {
             areaSince = now;
@@ -201,7 +203,7 @@ public sealed unsafe partial class Runner
             Halt("combat-walk", false);
             return false;
         }
-        Note($"Floor {floor}: stuck at the same spot again, walking to {what} myself.");
+        Note($"Floor {floor}: stuck at the same spot{(stuckRepeats > 0 ? " again" : "")}, walking to {what} myself.");
         return true;
     }
 

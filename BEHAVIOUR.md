@@ -137,7 +137,7 @@ this file changes.
 ## 11. Traps and walls
 
 - Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones.
-- Stuck with possible traps next to us: a Safety with three or more around, else a Sight, else they are ignored for 12 seconds. With none next to us nothing is spent.
+- Stuck with possible traps next to us: a Safety with three or more around, else a Sight, else they are ignored for 12 seconds. With none next to us nothing is spent, and after 20 seconds we walk to another monster (or to the open way out) ourselves.
 - No clean way: another way round, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP. To an open exit, up to six from 90% HP once VBM has had half a minute.
 - Stuck in one spot for 20 seconds with possible traps on every way out: the same Safety, Sight or 12 seconds of ignoring them, at once. After two of those on a floor, from 90% HP, the way past the fewest spots.
 - Corridors the floor doesn't have are known, and walks go through the open doors.
@@ -194,7 +194,7 @@ this file changes.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
 - Whoever a stone calls (magicite, demiclone, incense) is on our side: never counted among the monsters around us, and nothing is learned from its casts.
 - Floors that forbid stones: none is tried.
-- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Taking long on a floor doesn't matter: only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit.
+- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Taking long on a floor doesn't matter: only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit. We stand still from the moment the lighting starts. A form one of them gave us is dropped once the way out is open, out of combat and with time to spare, when a gold coffer or a useful silver one is within 30 yalms with nothing asleep next to it.
 - On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either, VBM can't tell which room we're in and stands still. We walk ourselves: to the closest monsters, then from room to room until the way out is in sight. Their bad effects are few, and a Serenity, a Sight or a Mazeroot takes most of them away.
 - Outside a fight, magicite, demiclones and incense wait for the character to stand still.
 - In Heaven-on-High, Komainu, Inugami and Senri are visited for their buff when one is within 45 yalms and the way is safe.
