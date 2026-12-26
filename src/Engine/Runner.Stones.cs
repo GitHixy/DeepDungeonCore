@@ -116,7 +116,11 @@ public sealed unsafe partial class Runner
 
         var stone = Snap.Stones[use.Slot];
         stoneAsked = (stone, Snap.Stones.Count(s => s == stone), now);
-        if (Palace.UseStone(Snap, use.Slot)) Note($"Floor {floor}: {StoneName(stone)} ({use.Why}).");
+        if (Palace.UseStone(Snap, use.Slot))
+        {
+            NoteChoice(Learning.ChoiceTopic.Stone, stone);
+            Note($"Floor {floor}: {StoneName(stone)} ({use.Why}).");
+        }
         return true;
     }
 

@@ -36,6 +36,7 @@ public sealed unsafe class FightRecorder : IDisposable
     private DateTime start;
     private DateTime lastScan;
     private bool inCombat;
+    private DecisionState? state;
 
     private readonly ActionResults results;
 
@@ -75,6 +76,7 @@ public sealed unsafe class FightRecorder : IDisposable
         lastScan = DateTime.MinValue;
         us = new Seen();
         inCombat = false;
+        state = null;
         actors.Clear();
         statuses.Clear();
     }
@@ -110,6 +112,28 @@ public sealed unsafe class FightRecorder : IDisposable
             if (onUs != seen.OnUs) recording.OnUs(sec, seen.Index, seen.OnUs = onUs);
         }
     }
+
+    public bool Recording => recording != null;
+
+    /// <summary>What there is to decide with, written when it changed.</summary>
+    public void State(DecisionState now)
+    {
+        if (recording == null || state is { } before && before.SameAs(now)) return;
+        state = now;
+        recording.State(Seconds, now);
+    }
+
+    /// <summary>A decision, with the clocks as they were when it was taken.</summary>
+    public void Choice(ChoiceTopic topic, int value, DecisionState now)
+    {
+        if (recording == null) return;
+        if (state != now) recording.State(Seconds, now);
+        state = now;
+        recording.Choice(Seconds, topic, value);
+    }
+
+    /// <summary>A monster's number in the recording, 0 for one not seen yet.</summary>
+    public int NumberOf(ulong gameObjectId) => actors.TryGetValue(gameObjectId, out var seen) ? seen.Index : 0;
 
     /// <summary>The floor is over: the recording, for <see cref="FightRecording.Finish"/> off the game's thread, and its length.</summary>
     public (FightRecording Recording, double Seconds)? Finish()

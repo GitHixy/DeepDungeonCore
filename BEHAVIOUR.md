@@ -218,4 +218,4 @@ this file changes.
 - Shared, unless you turn it off: floors, maps, fights and that a run is going on, under a random id. No character name, world or chat.
 - "Report a bug", in the overlay and in Diagnostics, sends what you write and, if you leave it on, the plugin's log. Only when you press Send, and without your character name or Windows user name.
 - After a report the plugin asks the site for an answer at the start and every half hour, for 60 days, with the same random id. Without a report it asks once at the start, if the anonymous stats are on. An answer shows as "The dev has responded" in the overlay and the main window: a click opens it, with where the report stands. It shows again when that changes.
-- EchoAI looks at every fight once a second and says how likely HP is to fall under 30% within ten seconds. It only watches: nothing acts on it.
+- EchoAI looks at every fight once a second and says how likely HP is to fall under 30% within ten seconds. It only watches: nothing acts on it. The shared recordings also hold what the plugin chose (pack size, rests, pomanders, stones) and what it had at that moment, for EchoAI to learn from.

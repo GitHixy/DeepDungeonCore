@@ -4,6 +4,63 @@ using System.IO.Compression;
 
 namespace AutoPalace.Learning;
 
+/// <summary>What was decided. The numbers are in the files: only add.</summary>
+public enum ChoiceTopic : byte
+{
+    /// <summary>A tank's pack size: 0 is one at a time.</summary>
+    Pull = 1,
+    /// <summary>1 when a rest begins, 0 when it ends.</summary>
+    Rest,
+    /// <summary>A <see cref="Game.Pomander"/> was asked for.</summary>
+    Pomander,
+    /// <summary>A stone (magicite, incense) was asked for.</summary>
+    Stone,
+    /// <summary>A sleeping monster was pulled into the fight: its number in the recording.</summary>
+    PullIn,
+}
+
+[Flags]
+public enum StateFlags : byte
+{
+    None = 0,
+    Rampart = 1,
+    BigDefensive = 2,
+    Invulnerable = 4,
+    ItemsBlocked = 8,
+    HeadingOut = 16,
+    TrapsKnown = 32,
+}
+
+/// <summary>What the plugin had to decide with, next to what the recording already shows.</summary>
+public readonly record struct DecisionState
+{
+    public int Level { get; init; }
+    public int Weapon { get; init; }
+    public int Armor { get; init; }
+    public int InstantPotions { get; init; }
+    public int RegenPotions { get; init; }
+    /// <summary>Seconds until the next instant potion.</summary>
+    public int PotionIn { get; init; }
+    public int SetSeconds { get; init; }
+    public int Passage { get; init; }
+    /// <summary>The three defensives when ready, and the floor's circumstances.</summary>
+    public StateFlags Flags { get; init; }
+    /// <summary>Two bits for each kind held, from <see cref="Pack"/>.</summary>
+    public ulong Pomanders { get; init; }
+    public (byte First, byte Second, byte Third) Stones { get; init; }
+
+    public static ulong Pack(ReadOnlySpan<int> counts)
+    {
+        var packed = 0ul;
+        for (var i = 0; i < counts.Length; i++) packed |= (ulong)Math.Clamp(counts[i], 0, 3) << (2 * i);
+        return packed;
+    }
+
+    /// <summary>The same but for the clocks, which run on their own.</summary>
+    public bool SameAs(DecisionState other)
+        => this with { PotionIn = 0, SetSeconds = 0 } == other with { PotionIn = 0, SetSeconds = 0 };
+}
+
 /// <summary>
 /// One floor's fights as a small binary file: who was there, where, casting what, at what HP. Monsters are numbered in
 /// the order they were seen and we are 0; no name, world or id of ours goes in. AutoPalace/tools/fight_recording.py
@@ -14,12 +71,12 @@ namespace AutoPalace.Learning;
 /// </summary>
 public sealed class FightRecording : IDisposable
 {
-    public const byte Format = 2;
+    public const byte Format = 3;
 
     /// <summary>Past this a floor stops being recorded (the end is still written).</summary>
     public const int MaxBytes = 1024 * 1024;
 
-    private enum Event : byte { Actor = 1, Move, CastStart, CastEnd, Hp, StatusOn, StatusOff, Dead, Combat, OnUs, End, Hit, Act }
+    private enum Event : byte { Actor = 1, Move, CastStart, CastEnd, Hp, StatusOn, StatusOff, Dead, Combat, OnUs, End, Hit, Act, State, Choice }
 
     private readonly MemoryStream stream = new();
     private readonly BinaryWriter writer;
@@ -106,6 +163,25 @@ public sealed class FightRecording : IDisposable
         if (!Begin(Event.Act, sec, 0)) return;
         writer.Write(kind);
         writer.Write7BitEncodedInt64(action);
+    }
+
+    public void State(double sec, DecisionState s)
+    {
+        if (!Begin(Event.State, sec, 0)) return;
+        foreach (var n in (ReadOnlySpan<int>)[s.Level, s.Weapon, s.Armor, s.InstantPotions, s.RegenPotions, s.PotionIn, s.SetSeconds, s.Passage])
+            writer.Write7BitEncodedInt(Math.Max(0, n));
+        writer.Write((byte)s.Flags);
+        writer.Write7BitEncodedInt64((long)s.Pomanders);
+        writer.Write(s.Stones.First);
+        writer.Write(s.Stones.Second);
+        writer.Write(s.Stones.Third);
+    }
+
+    public void Choice(double sec, ChoiceTopic topic, int value)
+    {
+        if (!Begin(Event.Choice, sec, 0)) return;
+        writer.Write((byte)topic);
+        writer.Write7BitEncodedInt(value);
     }
 
     /// <summary>The finished file. Compressing takes a moment: not on the game's thread.</summary>

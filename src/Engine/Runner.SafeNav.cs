@@ -179,6 +179,7 @@ public sealed unsafe partial class Runner
         pomanderStillSince = DateTime.MinValue;
         var before = Snap.Count(p);
         if (!Palace.UsePomander(Snap, p)) return false;
+        NoteChoice(Learning.ChoiceTopic.Pomander, (int)p);
         lastPomander = now;
         usedThisFloor.Add(p);
         pomanderLastUsed[p] = now;

@@ -110,6 +110,7 @@ public sealed unsafe partial class Runner
         // Any action or step while it lasts is the end: nothing below may run.
         if (StandStillForPyretic(now))
         {
+            WatchDecisions(now);
             fightRecorder.Tick(now);
             return;
         }
@@ -159,6 +160,7 @@ public sealed unsafe partial class Runner
         UseOvercapPomander(now);
         LeaveUselessForm(now);
         MeasureHits(now);
+        WatchDecisions(now);
         fightRecorder.Tick(now);
         Echo.Tick(now, floor);
         SneakPastSoundAggro(now);
@@ -359,6 +361,7 @@ public sealed unsafe partial class Runner
         ForgetBlasts();
         if (SharesFights) fightRecorder.Begin(now);
         else fightRecorder.Drop();
+        ForgetDecisions();
         Echo.Begin();
         EndSeek();
         // ApplyPlan above ran before the record existed: mark packed floors here, or they aren't counted and the

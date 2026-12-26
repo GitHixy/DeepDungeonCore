@@ -288,6 +288,7 @@ public sealed unsafe partial class Runner
         if (GameActions.RangedPull(next, out var status))
         {
             gatherId = 0;
+            NoteChoice(Learning.ChoiceTopic.PullIn, fightRecorder.NumberOf(next.GameObjectId));
             Note($"Floor {floor}: {onUs} on us, pulling {next.En()} in too ({Vector3.Distance(next.Position, player.Position):F0} y).");
         }
         else if (now >= gatherUntil.AddMilliseconds(-250))
