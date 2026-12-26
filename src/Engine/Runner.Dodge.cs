@@ -39,6 +39,8 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player == null || GameActions.IsDead || GameActions.Transformed) { EndDodge(); return; }
 
+        if (RunFromTheDead(now, player)) { steppingOut = running = false; return; }
+
         IBattleNpc? caster = null;
         Learning.BeastAbility? move = null;
         List<DodgeSpot.Zone> zones = [];

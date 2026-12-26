@@ -72,6 +72,7 @@ this file changes.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side.
 - A cast slowed by Lethargy is answered late, so hits aren't lost.
+- Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body the moment it starts, all the way out of its reach or at least 11 yalms away.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
 - Before a boss's push: near the middle, so it doesn't throw us into the edge.
 - Fights that drift towards sleeping monsters are moved to a quiet spot.
