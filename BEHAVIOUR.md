@@ -56,6 +56,7 @@ this file changes.
 
 - Moves VBM doesn't know are dodged from the bestiary: get behind, get out, get in, or hide behind a wall.
 - An attack on one half of the room, at the monster's left or right: to the free side, never behind it. When the other half comes right after, we cross over as the first one lands.
+- An attack the guides call a blast all around, but a cone in the game's own data: we go behind the monster instead of running out of reach.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.

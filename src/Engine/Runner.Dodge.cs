@@ -43,12 +43,12 @@ public sealed unsafe partial class Runner
             if (a.HideFrom ? CastLeft(n) > CoverLead : !CastDue(n)) continue;
             // One to hide from reaches across the room.
             if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : n.HitboxRadius + 15f)) continue;
-            if (a.GetOut && !a.HideFrom) zones.Add(new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
+            if (a.GetOut && !a.HideFrom && !ConeAfterAll(n, a)) zones.Add(new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
             else if (a.GetIn) zones.Add(new(n.Position, DonutMiddle - 1f, StayIn: true));
             // One to hide from comes before the rest: stepping out of a smaller blast gives up the cover it needs. Of two,
             // the one that lands first. The others' areas are YieldToArea's.
             // At its flank: VBM steps to the free side by itself, "behind" would hold us on the edge of it.
-            if (a.Directional && CastSideways(n))
+            if ((a.Directional || ConeAfterAll(n, a)) && CastSideways(n))
             {
                 NoteSideCast(n, a, now);
                 continue;
@@ -79,7 +79,8 @@ public sealed unsafe partial class Runner
         var again = false;
         // Two at once (a pair of chimeras: one to get away from, one to stay close to): a spot safe from both, not from
         // the first one found. When there's none, that first one as usual.
-        if (zones.Count >= 2 && (move.GetOut || move.GetIn) && !move.HideFrom && SafeFromAll() is { } both)
+        var cone = ConeAfterAll(caster, move);
+        if (zones.Count >= 2 && (move.GetOut || move.GetIn) && !move.HideFrom && !cone && SafeFromAll() is { } both)
         {
             goal = both;
             how = $"with {zones.Count - 1} more at the same time, {(goal == player.Position ? "safe from all where we are" : "to a spot safe from all")}";
@@ -90,10 +91,11 @@ public sealed unsafe partial class Runner
             TakeCover(caster, player.Position, now);
             return;
         }
-        else if (move.Directional)
+        else if (move.Directional || cone)
         {
             // Where the cone goes: out of its nose, or out of its back.
-            var facing = new Vector3(MathF.Sin(caster.Rotation), 0, MathF.Cos(caster.Rotation)) * (move.Backward ? -1f : 1f);
+            var turned = cone ? CastFacing(caster) : caster.Rotation;
+            var facing = new Vector3(MathF.Sin(turned), 0, MathF.Cos(turned)) * (move.Backward ? -1f : 1f);
             // Already well out of it (more than 75° off its middle): stay and keep hitting.
             if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
             goal = PastTraps(-facing) ?? caster.Position - facing * (caster.HitboxRadius + 1.5f);
@@ -271,6 +273,14 @@ public sealed unsafe partial class Runner
 
     /// <summary>Which way the cast goes: not always where the caster looks.</summary>
     private static float CastFacing(IBattleNpc n) => ((FFXIVClientStructs.FFXIV.Client.Game.Character.BattleChara*)n.Address)->CastRotation;
+
+    /// <summary>
+    /// Written down as a blast all around, and a cone by the game's own sheet (Forgiven Intolerance's Swinge, 40 y): behind
+    /// it is a few steps, out of its reach is across the room.
+    /// </summary>
+    private static bool ConeAfterAll(IBattleNpc n, Learning.BeastAbility move)
+        => move.GetOut && !move.HideFrom
+           && Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is { CastType: 3 or 13 };
 
     private static bool CastSideways(IBattleNpc n) => DodgeSpot.Sideways(CastFacing(n), n.Rotation);
 
