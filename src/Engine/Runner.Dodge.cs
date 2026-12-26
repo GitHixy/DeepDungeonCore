@@ -44,6 +44,7 @@ public sealed unsafe partial class Runner
         List<DodgeSpot.Zone> zones = [];
         HashSet<ulong> zoned = [];
         bool? bossCovered = null;
+        IBattleNpc? roomWide = null;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n) || IsSecondPart(n, now)) continue;
@@ -54,6 +55,7 @@ public sealed unsafe partial class Runner
             // One to hide from reaches across the room. A wide blast counts until we're out of it: let go of earlier, the
             // next cast turned us round inside it.
             if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : Math.Max(n.HitboxRadius + 15f, BlastRadius(n, 0f) + 2f))) continue;
+            if (a is { EnrageAt: > 0, HideFrom: false, GetOut: true } && CoversTheRoom(n)) { roomWide = n; continue; }
             if (a.GetOut && !a.HideFrom && !ConeAfterAll(n, a)) Zoned(n, new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
             else if (a.GetIn) Zoned(n, new(n.Position, DonutMiddle - 1f, StayIn: true));
             // One to hide from comes before the rest: stepping out of a smaller blast gives up the cover it needs. Of two,
@@ -82,6 +84,20 @@ public sealed unsafe partial class Runner
             if (RunInTrapForm(now, player) || RunFromTimedBlast(now, player)) { steppingOut = false; return; }
             running = false;
             if (OutOfSecondPart(now, player)) { steppingOut = false; return; }
+            // An enrage nobody outruns: next to it, hitting it, is what ends it. VBM would run from it all the same.
+            if (roomWide != null)
+            {
+                steppingOut = false;
+                if (YieldToArea(roomWide, player.Position, now)) return;
+                if (!dodgeHeld || dodgeCaster != roomWide.GameObjectId)
+                {
+                    HoldFor(roomWide, player.Position, now);
+                    Note($"Floor {floor}: {ActionName(roomWide.CastActionId)} from the {roomWide.En()} reaches the whole room, staying on it.");
+                }
+                dodgeGoal = player.Position;
+                if (Navmesh.Busy) Navmesh.Stop();
+                return;
+            }
             if (!StepOut(now, player)) EndDodge();
             return;
         }
@@ -305,6 +321,10 @@ public sealed unsafe partial class Runner
             : unknown > 0 ? caster.HitboxRadius + unknown : 0f;
     }
 
+    /// <summary>A blast around the caster too wide to run out of while it's cast.</summary>
+    private static bool CoversTheRoom(IBattleNpc n)
+        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is { CastType: 2 or 5, EffectRange: > 25 };
+
     private static float CastLeft(IBattleNpc n) => n.TotalCastTime - n.CurrentCastTime;
 
     /// <summary>Which way the cast goes: not always where the caster looks.</summary>
@@ -417,7 +437,7 @@ public sealed unsafe partial class Runner
                 dodgeYielded = true;
                 return true;
             }
-            if (dodgeYielded && yieldExit != null && OtherAreas(dodged).Any(a => !a.Zone.Safe(dodgeGoal)))
+            if (dodgeYielded && yieldExit != null && OtherAreas(dodged).Any(a => !a.Zone.Safe(dodgeGoal) || a.Zone.Crosses(at, dodgeGoal)))
             {
                 if (Navmesh.Busy && GameActions.FlatDistance(at, yieldExit.Value) < 0.5f) Navmesh.Stop();
                 return true;
@@ -457,7 +477,7 @@ public sealed unsafe partial class Runner
 
         bool Walkable(Vector3 s) => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s);
         bool SafeFromDodged(Vector3 s) => hide ? OutOfItsWay(dodged.Position, s, dodged.CastActionId)
-            : GameActions.FlatDistance(s, dodged.Position) >= blast;
+            : GameActions.FlatDistance(s, dodged.Position) >= blast && (blast > 0f || AreaOf(dodged) is not { } own || (own.Safe(s) && !own.Crosses(at, s)));
     }
 
     /// <summary>What the monster is casting (on the ground, around itself or in front of it) reaches the spot; not one known to be mild.</summary>

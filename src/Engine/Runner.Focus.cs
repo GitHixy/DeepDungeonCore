@@ -151,6 +151,8 @@ public sealed partial class Runner
                 .Where(l => l > -5).DefaultIfEmpty(double.MaxValue).Min();
             if (timed < 25) s += 60 - (float)Math.Max(0, timed);
             if (beast.Abilities.Any(a => a.KeepsInterrupt)) s += 15;
+            // Its enrage has begun, again and again until it's dead (the Grudge's Crystalline Stingers, half of a tank's HP).
+            if (n.MaxHp > 0 && beast.Abilities.Any(a => !a.HideFrom && InterruptRule.Enraged((float)n.CurrentHp / n.MaxHp, a.EnrageAt))) s += 60;
             s += beast.Danger * 12;
             if (beast.Dangerous) s += 10;
         }

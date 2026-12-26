@@ -48,6 +48,7 @@ this file changes.
 ## 5. Who dies first
 
 - With two or more on us, the target is chosen by danger, and it only changes for a clear reason.
+- A monster whose low-HP enrage has begun goes near the top of the list.
 - First: monsters about to blow up, healers of other monsters, and those that keep Frostbite on us.
 - Then: monsters that hurt us before or are flagged, then the one closest to dying.
 - Last: witched monsters and an Imp under Ice Spikes.
@@ -65,6 +66,7 @@ this file changes.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
 - A cross-shaped attack (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms: one of them runs behind the monster.
+- An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers, 40 yalms): nobody runs. We stay on the monster and kill it.
 - Already clear of a cone, even in front of it: we stay there until it lands instead of going round behind the monster.
 - A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit.
