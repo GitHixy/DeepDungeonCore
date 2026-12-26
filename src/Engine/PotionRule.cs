@@ -20,6 +20,12 @@ public static class PotionRule
     /// <summary>Fewer than this and more are bought: a stack, or the player's own setting when it's higher.</summary>
     public static int BuyUnder(int setting) => Math.Max(setting, Stack);
 
+    /// <summary>
+    /// Whether to go to the vendor. On a trip made for potions they're bought up to the target: a sack opened on the way that
+    /// holds one or two would otherwise send us back in with 30 of the 60 wanted.
+    /// </summary>
+    public static bool Buys(int have, int under, int upTo, bool cameForThem) => have < (cameForThem ? upTo : under);
+
     /// <summary>What to buy up to: more before the sets that drink them all, where they're only bought.</summary>
     public static int BuyUpTo(int nextFloor, bool drop, int freelyFrom, int setting)
         => !drop && nextFloor >= freelyFrom ? Math.Max(setting, HardSet) : setting;

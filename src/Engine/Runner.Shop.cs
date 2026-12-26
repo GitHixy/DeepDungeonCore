@@ -83,7 +83,7 @@ public sealed unsafe partial class Runner
             FinishShopping($"the game data has no {Dungeon.Current.PotionName} exchange; buying skipped");
             return false;
         }
-        if (!shopOpen && potions >= PotionsWanted)
+        if (!shopOpen && !PotionRule.Buys(potions, PotionsWanted, PotionTarget, restockNoted))
         {
             shopDone = true;
             return false;

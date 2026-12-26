@@ -181,7 +181,7 @@ this file changes.
 
 ## 16. Between sets
 
-- Potions: with fewer than 20 left and something to trade for them, we go out and buy, in stacks of 20. Up to 80 before the sets that drink them freely.
+- Potions: with fewer than 20 left and something to trade for them, we go out and buy, in stacks of 20. Up to 80 before the sets that drink them freely. Once out for them we always buy, even if a sack opened on the way held a few.
 - Sacks go to the appraiser, with at least two free bag slots.
 - Tomestones: if you turn it on, Knightshopper buys your list when they reach the number you set. It only buys for plugins you add under its Settings > IPC: if ours is missing, the settings and the start of a run say so.
 - After a lost title run: again, another job, close the game or shut down the PC, as you chose.
