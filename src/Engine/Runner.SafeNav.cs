@@ -623,8 +623,11 @@ public sealed unsafe partial class Runner
 
         // 4. VBM had its chance and didn't get there. Past several possible traps is too much (a landmine past 100
         // takes more than half our HP): VBM again, unless the set's clock is running out or the way passes one spot
-        // at most. Up to 100 and healthy, up to three: handing back to VBM over and over loses minutes.
-        if (bestHits > BearableTraps && !behindSchedule)
+        // at most. Up to 100 and healthy, up to three: handing back to VBM over and over loses minutes. To an open way out at
+        // nearly full HP, up to six: of 274 walks past possible traps 11 set one off and none killed us, while waiting took
+        // minutes and often more fights.
+        var leaving = safeWhat == PassageWalk && Snap.PassageActive && !pomanderTookEffect.Contains(Pomander.Sight);
+        if (bestHits > TrapRule.Bearable(floor >= Dungeon.Current.DeepFloor, GameActions.HpRatio, nothingElse: leaving) && !behindSchedule)
         {
             safeFallbackLevel = 3;
             selfWalkBlockedUntil = now + TimeSpan.FromSeconds(30);
