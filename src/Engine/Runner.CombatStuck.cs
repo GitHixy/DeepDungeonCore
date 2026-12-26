@@ -76,14 +76,7 @@ public sealed unsafe partial class Runner
         areaWalkAt = now;
         EndBackOff();
         backOffsInARow = 0;
-        // Often it's VBM going for a coffer it can't reach: VBM opens no more on this floor, we none around here.
-        coffersGivenUp.Add(pos);
-        if (Plan is { OpenChests: true })
-        {
-            Plan = Plan with { OpenChests = false };
-            ApplyPlan();
-            Note($"Floor {floor}: stuck near the same spot, leaving the coffers around here alone.");
-        }
+        LeaveCoffersAround(pos);
         // The same spot again (VBM steering for a monster it can't path to, walking off and back for minutes): walk
         // to another monster ourselves.
         var again = now - lastStuckAt < TimeSpan.FromSeconds(90) && Vector3.Distance(pos, lastStuckAnchor) < 12f;
@@ -105,6 +98,36 @@ public sealed unsafe partial class Runner
         if (SafeMoveTo(g, "away from where we're stuck", now))
             Note($"Floor {floor}: stuck around the same spot for {(now - areaSince).TotalSeconds:F0}s, walking off with vnavmesh.");
         areaSince = now;
+        areaAnchor = pos;
+        return true;
+    }
+
+    /// <summary>Often it's VBM going for a coffer it can't reach: VBM opens no more on this floor, we none around here.</summary>
+    private void LeaveCoffersAround(Vector3 pos)
+    {
+        coffersGivenUp.Add(pos);
+        if (Plan is not { OpenChests: true }) return;
+        Plan = Plan with { OpenChests = false };
+        ApplyPlan();
+        Note($"Floor {floor}: stuck near the same spot, leaving the coffers around here alone.");
+    }
+
+    private DateTime emptyRoomAt = DateTime.MinValue;
+
+    /// <summary>
+    /// Standing still with no monster in sight and the passage closed: no wall and no trap is in the way, VBM has nothing to
+    /// go for. On to another room at once, before any step back or pomander.
+    /// </summary>
+    private bool LeaveEmptyRoom(DateTime now, Vector3 pos)
+    {
+        if (GameActions.InCombat || holdingForRecovery || pinnedOnCairn || Snap.IsBossFloor || Snap.PassageActive || SafeNavBusy
+            || now < selfWalkBlockedUntil || now - emptyRoomAt < TimeSpan.FromSeconds(12) || AnyMonsterNear(pos)) return false;
+        emptyRoomAt = now;
+        EndBackOff();
+        if (!WalkToAnotherRoom(now, pos)) return false;
+        backOffsInARow = 0;
+        LeaveCoffersAround(pos);
+        areaWalkAt = areaSince = now;
         areaAnchor = pos;
         return true;
     }
