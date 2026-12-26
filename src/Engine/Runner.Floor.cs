@@ -1767,7 +1767,7 @@ public sealed unsafe partial class Runner
         if (mob != null && Vector3.Distance(mob.Position, from) < 80) return mob.Position;
         // Nothing at all: the most open way (a random one walked into walls).
         var (dir, room) = Walls.Openest(from, null, 10f);
-        return from + dir * Math.Max(2f, Math.Min(8f, room - 1f));
+        return OffTraps(from + dir * Math.Max(2f, Math.Min(8f, room - 1f)));
     }
 
     // ------------------------------------------------------------------ boss

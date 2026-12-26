@@ -246,7 +246,7 @@ public sealed partial class Runner
         if (!Navmesh.Busy && !SafeNavBusy && safeWaitFor == null && now - lookWalkAt > TimeSpan.FromSeconds(2))
         {
             lookWalkAt = now;
-            var goal = new Vector3(lookGoal!.Value.X, player.Position.Y, lookGoal.Value.Y);
+            var goal = OffTraps(new Vector3(lookGoal!.Value.X, player.Position.Y, lookGoal.Value.Y));
             // No way there: the answer comes after the walk was asked for.
             if ((lookAsked && safeOptionalFailed) || !SafeMoveTo(goal, "where monsters usually stand", now, optional: true, nothingElse: lookRefused > 0))
             {

@@ -116,7 +116,7 @@ this file changes.
 ## 9. Potions and food
 
 - Regen potions that drop (Palace of the Dead) are drunk freely: at the start of dangerous fights, and again when the regen ends.
-- Regen potions that are mostly bought (the other dungeons) wait until the fight has really hurt. In Heaven-on-High and Pilgrim's Traverse, from floor 71, a little sooner: under 75% HP with three or more on us, about 67% with two or on a boss. Back to half HP when too few are left to last to the boss.
+- Regen potions that are mostly bought (the other dungeons) wait until the fight has really hurt. In Heaven-on-High and Pilgrim's Traverse, from floor 61, a little sooner: under 75% HP with three or more on us, about 67% with two or on a boss, 50% with one. Back to half HP when too few are left to last to the boss.
 - A new one never goes over a regen with more than 3 seconds left.
 - Instant potions (Hyper, Super, Max): with ten or more, under 80% HP in a fight. With fewer, later. The last two wait for 50%.
 - Resting with a regen running: no instant potion on top. Where HP doesn't come back by itself, an instant one ready within 15 seconds is waited for.
@@ -137,7 +137,7 @@ this file changes.
 
 ## 11. Traps and walls
 
-- Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones.
+- Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones. A walk to another room or to any open spot also ends clear of them; only a coffer, a monster or the way out can be right next to one.
 - Standing still for 5 seconds in the opening between two rooms, out of combat: we walk 14 yalms on into the room we were coming to, when there is a way clear of possible traps. Once per opening, then the rules below.
 - After getting stuck, coffers are left alone for the rest of the floor only if one is within 45 yalms: it may be what we couldn't get to.
 - Stuck with possible traps next to us: a Safety with three or more around, else a Sight, else they are ignored for 12 seconds. With none next to us nothing is spent, and after 20 seconds we walk to another monster (or to the open way out) ourselves.

@@ -78,7 +78,7 @@ public sealed partial class Runner
         // three on floor 2, emptied a 20-stack before floor 30).
         if ((onUs.Count >= 3 && GameActions.HpRatio < PotionLine(1.01f, 0.5f))
             || (onUs.Count == 2 && GameActions.HpRatio < PotionLine(0.9f, 0.45f))
-            || (onUs.Count == 1 && ScarcePotions && floor >= Dungeon.Current.HardAloneFrom && GameActions.HpRatio < 0.45f))
+            || (onUs.Count == 1 && floor >= Dungeon.Current.HardAloneFrom && GameActions.HpRatio < PotionLine(0.55f, 0.45f)))
         {
             if (!PotionRegenOn && GameActions.ItemStatus(Dungeon.Current.PotionItem) == 0)
                 TryPotion(now, $"{onUs.Count} enemies on us, regen worn off");

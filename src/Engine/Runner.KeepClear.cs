@@ -130,7 +130,7 @@ public sealed partial class Runner
         if ((passage != null || ++backedOff > BackOffs) && RoomClearOf(at, beasts) is { } room)
         {
             clearRooms.Add(room.Room);
-            if (SafeMoveTo(room.At, $"room {room.Room}", now, optional: true))
+            if (SafeMoveTo(OffTraps(room.At), $"room {room.Room}", now, optional: true))
             {
                 Note($"Floor {floor}: {ahead[0].En()} is in the way{(passage != null ? $" to the {Dungeon.Current.PassageName}" : " of what's left")}, to room {room.Room} until it moves on or something else shows up.");
                 return Hold(ahead);
@@ -141,7 +141,7 @@ public sealed partial class Runner
         if (away.LengthSquared() > 0.01f)
         {
             Plugin.Log.Debug("Floor {Floor}: backing off from {Name}", floor, ahead[0].En());
-            SafeMoveTo(RoomyWayOut(at, Vector3.Normalize(away), 12f), "clear of it", now, optional: true);
+            SafeMoveTo(OffTraps(RoomyWayOut(at, Vector3.Normalize(away), 12f)), "clear of it", now, optional: true);
         }
         return Hold(ahead);
     }

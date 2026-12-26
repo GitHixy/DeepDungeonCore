@@ -190,7 +190,7 @@ public interface IDungeonProfile
 
     /// <summary>
     /// Where potions are only bought: from this floor they're drunk a little sooner, because the monsters'
-    /// plain attacks outpace everything else (Heaven-on-High from 71).
+    /// plain attacks outpace everything else (Heaven-on-High from 61, where 40% of the fights with three or more went under 30% HP).
     /// </summary>
     int PotionsSoonerFrom => int.MaxValue;
 

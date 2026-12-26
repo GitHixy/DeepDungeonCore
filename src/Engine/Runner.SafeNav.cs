@@ -281,7 +281,6 @@ public sealed unsafe partial class Runner
         pomanderFailures.Clear();
     }
 
-    /// <summary>Spots the path passes too close to. Spots right at the goal (a Cairn, a coffer) don't count.</summary>
     /// <summary>
     /// The part of a path before its first possible trap: the waypoints up to there, and the point just short of it.
     /// For walks that only need to get closer (the pull from range), not all the way.
@@ -312,12 +311,20 @@ public sealed unsafe partial class Runner
         return safe;
     }
 
+    /// <summary>A possible trap this near the goal doesn't stop a walk: a coffer or a passage is where it is.</summary>
+    private const float AtTheGoal = 2.5f;
+
+    /// <summary>The end of a walk that could as well end elsewhere, off the traps the walk itself wouldn't mind.</summary>
+    private Vector3 OffTraps(Vector3 goal)
+        => TrapsMatter ? DodgeSpot.OffTraps(goal, TrapSpots(), AtTheGoal + 0.2f, Navmesh.OnMesh) : goal;
+
+    /// <summary>Spots the path passes too close to. Those right at the goal don't count.</summary>
     private List<Vector3> TrapsOnPath(Vector3 from, IReadOnlyList<Vector3> path, Vector3 goal)
     {
         var hits = new List<Vector3>();
         foreach (var spot in TrapSpots())
         {
-            if (Vector2.Distance(new Vector2(spot.X, spot.Z), new Vector2(goal.X, goal.Z)) < 2.5f) continue;
+            if (Vector2.Distance(new Vector2(spot.X, spot.Z), new Vector2(goal.X, goal.Z)) < AtTheGoal) continue;
             var prev = from;
             foreach (var wp in path)
             {

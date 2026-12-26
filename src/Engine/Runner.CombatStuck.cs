@@ -175,7 +175,7 @@ public sealed unsafe partial class Runner
         combatWalkUntil = now + TimeSpan.FromSeconds(8);
         combatWalkStarted = now;
         escapeWalk = true;
-        if (!SafeMoveTo(goal, "through the doorway", now, optional: true))
+        if (!SafeMoveTo(OffTraps(goal), "through the doorway", now, optional: true))
         {
             combatWalkUntil = DateTime.MinValue;
             escapeWalk = false;
@@ -266,7 +266,7 @@ public sealed unsafe partial class Runner
         combatWalkUntil = now + TimeSpan.FromSeconds(40);
         combatWalkStarted = now;
         escapeWalk = true;
-        if (!SafeMoveTo(goal, $"room {room}", now, nothingElse: true))
+        if (!SafeMoveTo(OffTraps(goal), $"room {room}", now, nothingElse: true))
         {
             combatWalkUntil = DateTime.MinValue;
             escapeWalk = false;

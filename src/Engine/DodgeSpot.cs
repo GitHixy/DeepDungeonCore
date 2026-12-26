@@ -162,19 +162,34 @@ public static class DodgeSpot
     public static bool Wakes(Vector3 from, Vector3 to, IEnumerable<Sleeper> sleepers)
         => sleepers.Any(s => Crosses(from, to, [s.At], s.Reach));
 
-    /// <summary>The nearest spot within <paramref name="reach"/> yalms that <paramref name="good"/> accepts, starting from where we stand.</summary>
+    /// <summary>
+    /// The nearest spot within <paramref name="reach"/> yalms that <paramref name="good"/> accepts, starting from where we stand.
+    /// Farther out more directions are tried, a yalm and a half apart: between two attacks the safe wedge can be narrower
+    /// than ten degrees.
+    /// </summary>
     public static Vector3? Nearest(Vector3 from, float reach, Func<Vector3, bool> good)
     {
         if (good(from)) return from;
         for (var r = 1f; r <= reach; r += 1f)
-            for (var i = 0; i < 36; i++)
+        {
+            var ways = Math.Max(36, (int)MathF.Ceiling(MathF.Tau * r / 1.5f));
+            for (var i = 0; i < ways; i++)
             {
-                var (sin, cos) = MathF.SinCos(i * MathF.PI / 18f);
+                var (sin, cos) = MathF.SinCos(i * MathF.Tau / ways);
                 var spot = from + new Vector3(sin, 0, cos) * r;
                 if (good(spot)) return spot;
             }
+        }
         return null;
     }
+
+    /// <summary>
+    /// Where to end a walk that isn't to anything in particular, a room's middle say: the goal, or next to it when it lies on a
+    /// possible trap. The goal itself when there's no such spot.
+    /// </summary>
+    public static Vector3 OffTraps(Vector3 goal, IReadOnlyCollection<Vector3> traps, float clearance, Func<Vector3, bool> walkable)
+        => traps.All(t => Flat(t, goal) >= clearance) ? goal
+            : Nearest(goal, 10f, spot => traps.All(t => Flat(t, spot) >= clearance) && walkable(spot)) ?? goal;
 
     /// <summary>
     /// The walk, within <paramref name="reach"/> yalms, to the nearest good spot through no hazard: straight, or with one
