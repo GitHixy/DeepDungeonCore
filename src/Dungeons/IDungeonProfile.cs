@@ -57,6 +57,12 @@ public interface IDungeonProfile
     /// <summary>From this floor nearly every area a monster marks on the ground kills in one hit (31 in Eureka Orthos).</summary>
     int AreasKillFrom => int.MaxValue;
 
+    /// <summary>
+    /// The boss cast after which its adds, those still alive, hit and stun again and again with no cast of their own. The
+    /// big defensives are kept for that. 0 when the floor's boss has none.
+    /// </summary>
+    uint AddsEnrageAfter(int floor) => 0;
+
     /// <summary>The level the dungeon syncs to at most.</summary>
     int LevelCap { get; }
 

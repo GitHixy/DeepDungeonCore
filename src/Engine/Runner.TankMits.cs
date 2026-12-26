@@ -95,7 +95,16 @@ public sealed unsafe partial class Runner
             biggest = 0.7;
             biggestName = "Final Sting (on its clock)";
         }
+        // Little Leafmash: no cast to see it by, and its stun leaves no time to answer once it has begun.
+        var brace = AddsAboutToEnrage();
+        if (brace)
+        {
+            biggest = Math.Max(biggest, 0.45);
+            biggestName = "The adds' enrage";
+        }
         if (onUs == 0 && biggest < 0.25) return;
+        // Everything else on that floor leaves the big ones for it, unless HP runs low.
+        var kept = Snap.IsBossFloor && Dungeon.Current.AddsEnrageAfter(floor) > 0 && !brace && hp >= 0.6f;
 
         var am = ActionManager.Instance();
         if (am == null) return;
@@ -108,7 +117,7 @@ public sealed unsafe partial class Runner
 
         // Rampart and the job's big one, never both at once, used freely (they come back): a big hit, a pack of three, two on us with HP under 85%, one with HP under 60%. Rampart first,
         // the big one when Rampart is down or on cooldown and it's getting worse.
-        if (!bigUp)
+        if (!bigUp && !kept)
         {
             // Any pack: two or more on us is enough, whatever the HP.
             string? why = big != null && biggest >= 0.3 ? big
@@ -121,11 +130,13 @@ public sealed unsafe partial class Runner
                     Note($"Floor {floor}: Rampart ({why}).");
                 else if ((biggest >= 0.4 || onUs >= 3 || (onUs >= 2 && hp < 0.75f) || hp < 0.5f) && TryTankAction(am, bigMit, player.GameObjectId))
                     Note($"Floor {floor}: {ActionName(bigMit)} ({why}).");
+                else if (brace && onUs >= 2 && RecastLeft(Rampart) > 1f && RecastLeft(bigMit) > 1f && RaiseInvuln(now))
+                    Note($"Floor {floor}: the adds are about to enrage with no defensive left: invulnerability up.");
             }
         }
 
         // A hit of half our HP or more with only one of the two up: the other one too.
-        else if (biggest >= 0.5 && !(GameActions.HasStatus(RampartStatus) && GameActions.HasStatus(bigStatus)))
+        else if (bigUp && biggest >= 0.5 && !(GameActions.HasStatus(RampartStatus) && GameActions.HasStatus(bigStatus)))
         {
             var second = GameActions.HasStatus(RampartStatus) ? bigMit : Rampart;
             if (TryTankAction(am, second, player.GameObjectId))
@@ -134,8 +145,8 @@ public sealed unsafe partial class Runner
 
         // Reprisal: 10% off what everything within 5y deals, 60s cooldown, used freely: two or more in reach, or a big
         // hit from something in reach.
-        if ((close >= 2 || (big != null && biggestClose)) && TryTankAction(am, Reprisal, player.GameObjectId))
-            Note($"Floor {floor}: Reprisal ({(close >= 2 ? $"{close} in reach" : big)}).");
+        if ((brace || (!kept && (close >= 2 || (big != null && biggestClose)))) && TryTankAction(am, Reprisal, player.GameObjectId))
+            Note($"Floor {floor}: Reprisal ({(close >= 2 && !brace ? $"{close} in reach" : big)}).");
 
         // The job's self-heal under half (Thrill of Battle, the Warrior's).
         if (hp < 0.5f && player.ClassJob.RowId is 3 or 21 && TryTankAction(am, ThrillOfBattle, player.GameObjectId))

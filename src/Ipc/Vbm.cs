@@ -201,6 +201,16 @@ public sealed class Vbm
         Plugin.Log.Debug("VBM's walking back on");
     }
 
+    /// <summary>VBM keeps in reach of the target as long as it can still get out of an area in time, or goes at once (its default).</summary>
+    public bool LeaveLate(string preset, bool on)
+    {
+        var ok = true;
+        foreach (var name in new[] { preset, FocusName(preset) })
+            if (on) ok &= SetTransient(name, WalkingModule, "Range", "GreedAutomatic");
+            else ClearTransient(name, WalkingModule, "Range");
+        return ok;
+    }
+
     /// <summary>
     /// VBM can hold the character still until its cast is over (a setting of its own). For a walk that can't wait it's
     /// off, so that moving breaks the cast; then back to what the user had. Never saved to VBM's file.
