@@ -9,7 +9,10 @@ public static class ActionDamage
     /// <summary>Set when the damage needs a third byte.</summary>
     private const byte Large = 0x40;
 
+    /// <summary>Set when the effect lands on the attacker: what Vengeance or a counter gives back.</summary>
+    private const byte OnAttacker = 0x80;
+
     public static uint Of(byte type, ushort value, byte high, byte flags)
-        => type is not (Plain or Blocked or Parried) ? 0
+        => type is not (Plain or Blocked or Parried) || (flags & OnAttacker) != 0 ? 0
             : (flags & Large) != 0 ? value + ((uint)high << 16) : value;
 }

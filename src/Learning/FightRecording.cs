@@ -71,7 +71,7 @@ public readonly record struct DecisionState
 /// </summary>
 public sealed class FightRecording : IDisposable
 {
-    public const byte Format = 3;
+    public const byte Format = 4;
 
     /// <summary>Past this a floor stops being recorded (the end is still written).</summary>
     public const int MaxBytes = 1024 * 1024;
