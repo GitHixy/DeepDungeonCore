@@ -72,6 +72,9 @@ public sealed unsafe partial class Runner
         {
             // Cast at us alone, a wall isn't enough to go by: the Traverse Gnoll's Maul (Pilgrim's Traverse 81-83) hit from behind one.
             if (OutOfItsWay(caster.Position, me.Position, castId) && !AtOneTarget(castId)) return false;
+            // On our way out of it and there before it lands.
+            if (dodgeHeld && coverCaster == caster.GameObjectId && hideGoal != null && Navmesh.Following && !AtOneTarget(castId)
+                && LastStandRule.ThereInTime(me.Position, hidePath, RunSpeed, CastLeft(caster))) return false;
             share = Math.Max(share, floor >= Dungeon.Current.AreasKillFrom ? 1.5 : Brain.WorstHit(castName));
         }
         // Rampart (20%) and the big one (30-40%) already up take their share off first: often a defensive is enough.

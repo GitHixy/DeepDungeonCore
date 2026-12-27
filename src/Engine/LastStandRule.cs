@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Numerics;
 
 namespace AutoPalace.Engine;
 
@@ -17,6 +19,26 @@ public static class LastStandRule
     /// </summary>
     /// <param name="stillIn">Where we'll be as it lands is inside too.</param>
     public static bool Caught(float castLeft, bool inside, bool stillIn, bool ownWalk) => inside && stillIn && castLeft <= (ownWalk ? 1f : 0.6f);
+
+    /// <summary>The walk to cover ends half a second or more before the hit. Asked again on the way, so one held up on it stops counting.</summary>
+    public static bool ThereInTime(Vector3 at, IReadOnlyList<Vector3> path, float runSpeed, float castLeft)
+        => LeftToWalk(at, path) / runSpeed <= castLeft - 0.5f;
+
+    /// <summary>Along the path from the leg we're on.</summary>
+    private static float LeftToWalk(Vector3 at, IReadOnlyList<Vector3> path)
+    {
+        if (path.Count == 0) return float.MaxValue;
+        var (leg, nearest) = (1, float.MaxValue);
+        for (var i = 1; i < path.Count; i++)
+        {
+            var off = DodgeSpot.SegmentDistance(at, path[i - 1], path[i]);
+            if (off <= nearest) (leg, nearest) = (i, off);
+        }
+        if (path.Count == 1) return DodgeSpot.Flat(at, path[0]);
+        var left = DodgeSpot.Flat(at, path[leg]);
+        for (var i = leg + 1; i < path.Count; i++) left += DodgeSpot.Flat(path[i - 1], path[i]);
+        return left;
+    }
 
     /// <param name="ofMaxHp">A hit for a set share of max HP: defensives don't make it any smaller (Charybdis: 90% through Rampart).</param>
     /// <param name="measured">What it has done so far, with the defensives up now taken off.</param>

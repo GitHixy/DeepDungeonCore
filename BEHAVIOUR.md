@@ -106,7 +106,7 @@ this file changes.
 
 - Tanks: the short defensive before a big hit, with two or more on us, under 80% HP, or when EchoAI warns. Then Rampart, then the big one, never both at once.
 - Reprisal with two or more in reach. Thrill of Battle under 50%.
-- Invulnerability under 20% HP, or right before a cast that would kill.
+- Invulnerability under 20% HP, or right before a cast that would kill, unless our walk to cover ends at least half a second before it lands.
 - Caught inside an area as it lands, on the deep floors (Palace from 101, Heaven-on-High and Pilgrim's Traverse from 71, Orthos from 31): the invulnerability goes up in the last second, whatever HP is left. The same on 61-70 of Heaven-on-High and Pilgrim's Traverse, under 85% HP. Not on boss floors.
 - Gudanna and Dendainsonne (Palace of the Dead, 80 and 180): the invulnerability is kept for Ecliptic Meteor once it wouldn't be back in time for it, and goes up 1.5 seconds before the hit, only under 85% HP. Under 20% HP it still goes up at any time. On 180 a Warrior also keeps Inner Release and its gauge from 25% of the boss's HP and spends them as the meteors begin.
 - How hard each cast hits is measured, and shared between players. Before one that would leave us under 20%, a potion goes in.

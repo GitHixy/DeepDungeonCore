@@ -384,5 +384,5 @@ public static class DodgeSpot
         return Vector2.Distance(p2, a2 + ab * t);
     }
 
-    private static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Z), new Vector2(b.X, b.Z));
+    public static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.X, a.Z), new Vector2(b.X, b.Z));
 }
