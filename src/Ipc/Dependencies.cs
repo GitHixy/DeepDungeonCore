@@ -213,6 +213,7 @@ public sealed class Dependencies : IDisposable
                     : plugins.Any(p => c.InternalNames.Contains(p.InternalName, StringComparer.OrdinalIgnoreCase));
 
             maps.Refresh();
+            maps.MendOldMaps();
             if (Signature() != before)
                 Revision++;
         }

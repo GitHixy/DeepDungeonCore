@@ -104,6 +104,45 @@ public sealed class ObstacleMaps : IDisposable
         build.UnregisterFunc();
     }
 
+    private (uint Zone, int Layout) mended;
+    private DateTime mendingSince;
+
+    /// <summary>
+    /// VBM keeps the map it was given and never asks again: the ones drawn with the door frames as ground are drawn anew over
+    /// the old file, once for each of a set's maps. VBM reads it the next time it enters the place.
+    /// </summary>
+    public unsafe void MendOldMaps()
+    {
+        if (!offered || !Plugin.Condition[ConditionFlag.InDeepDungeon] || GameActions.Player is not { } player) return;
+        var dd = Palace.Director;
+        if (dd == null || dd->LayoutInitializationType is not (1 or 2)) return;
+        var here = ((uint)Plugin.ClientState.TerritoryType, (int)dd->LayoutInitializationType);
+        if (here == mended) return;
+        var now = DateTime.UtcNow;
+        if (mendingSince == default) mendingSince = now;
+        try
+        {
+            var folder = Path.Combine(Plugin.PluginInterface.ConfigDirectory.Parent!.FullName, "BossMod", "obstacles");
+            var files = Directory.Exists(folder) ? Directory.GetFiles(folder, $"{here.Item1}.*.auto.*.bmp") : [];
+            if (files.Length > 0 && now - mendingSince < TimeSpan.FromMinutes(1))
+            {
+                if (!Ready(player.Position, 0f, false)) return;
+                if (map is { } drawn && DoorsHere() is { } doors)
+                    foreach (var file in files.Where(f => drawn.MendsDoorsOf(File.ReadAllBytes(f), doors)))
+                    {
+                        File.WriteAllBytes(file, drawn.ToBitmap());
+                        Plugin.Log.Info("Obstacle map {File} drawn again: it had the door frames as open ground", Path.GetFileName(file));
+                    }
+                Plugin.Log.Debug("Obstacle maps VBM kept from before: {Count} checked", files.Length);
+            }
+        }
+        catch (Exception ex)
+        {
+            Plugin.Log.Debug("Old obstacle maps not checked: {Message}", ex.Message);
+        }
+        (mended, mendingSince) = (here, default);
+    }
+
     /// <summary>VBM asks this each frame while it has no map of where we stand: yes once ours is drawn.</summary>
     private bool Ready(Vector3 spot, float up, bool unreachable)
     {

@@ -65,7 +65,10 @@ public sealed class WalkableMap
     /// <param name="layers">The heights of the ground as seen from several levels: where some lies over other, each holds one.</param>
     public static WalkableMap? Rooms(IReadOnlyList<float[]> layers, int size, Vector2 origin, float cell, IReadOnlyList<Door> doors)
     {
-        const float beside = 1.5f, across = 3f, halfWidth = 8f, beyond = 80f;
+        // The narrowest doorway is 4.5 y wide: joined any wider, the frame of the door becomes ground.
+        const float beside = 1.5f, across = 3f, halfWidth = 2f;
+        // The largest rooms, Pilgrim's Traverse's, reach 99 y past the last door.
+        const float beyond = 110f;
         if (doors.Count == 0 || layers.Count == 0) return null;
         var length = size * size;
         var reached = new bool[length];
@@ -208,17 +211,44 @@ public sealed class WalkableMap
         return new WalkableMap(cells, width, height, cell, min, new Vector3(min.X + width * cell, high, min.Z + height * cell));
     }
 
+    /// <summary>
+    /// The file is this same map with the frames of the doors drawn as ground, the way they were joined before: the only real
+    /// differences are cells next to a door, open there and closed here. A map made by anyone else differs along every wall.
+    /// </summary>
+    public bool MendsDoorsOf(byte[] file, IReadOnlyList<Door> doors)
+    {
+        const float frame = 9f, across = 4f;
+        var row = (Width + 31) >> 5 << 2;
+        if (file.Length != Header + Height * row || BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(18)) != Width
+            || BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(22)) != -Height) return false;
+        var (frames, others) = (0, 0);
+        for (var z = 0; z < Height; z++)
+            for (var x = 0; x < Width; x++)
+            {
+                var open = (file[Header + z * row + (x >> 3)] & 0x80 >> (x & 7)) == 0;
+                if (open == this[x, z]) continue;
+                var at = new Vector2(Min.X + (x + 0.5f) * Cell, Min.Z + (z + 0.5f) * Cell);
+                if (open && doors.Any(d => Beside(at - d.Center, d.EastWest))) frames++;
+                else others++;
+            }
+        return frames > 0 && others <= Width * Height / 500;
+
+        static bool Beside(Vector2 off, bool eastWest)
+            => MathF.Abs(eastWest ? off.X : off.Y) <= across && MathF.Abs(eastWest ? off.Y : off.X) <= frame;
+    }
+
+    private const int Header = 62;
+
     /// <summary>One bit a cell, set where nobody can walk, rows from the north padded to four bytes; the resolution is cells per 1024 yalms.</summary>
     public byte[] ToBitmap()
     {
-        const int header = 62;
         var row = (Width + 31) >> 5 << 2;
-        var file = new byte[header + Height * row];
-        var head = file.AsSpan(0, header);
+        var file = new byte[Header + Height * row];
+        var head = file.AsSpan(0, Header);
         head[0] = (byte)'B';
         head[1] = (byte)'M';
         Put(head[2..], file.Length);
-        Put(head[10..], header);
+        Put(head[10..], Header);
         Put(head[14..], 40);
         Put(head[18..], Width);
         Put(head[22..], -Height);
@@ -228,7 +258,7 @@ public sealed class WalkableMap
         Put(head[38..], resolution);
         Put(head[42..], resolution);
         BinaryPrimitives.WriteUInt32LittleEndian(head[58..], 0xffff7f00u);
-        var pixels = file.AsSpan(header);
+        var pixels = file.AsSpan(Header);
         pixels.Fill(0xFF);
         for (var z = 0; z < Height; z++)
             for (var x = 0; x < Width; x++)
