@@ -68,6 +68,24 @@ public static class Campaign
         c.TitleRun.BestFloor = Math.Max(c.TitleRun.BestFloor, c.ParkedRun.BestFloor);
     }
 
+    /// <summary>
+    /// Makes a run the player started by hand the title run, from the set that floor is in. Only with none of ours going:
+    /// that one would be lost. False when nothing changed.
+    /// </summary>
+    public static bool TakeOver(Configuration c, uint job, int floor, int slot, DateTime now)
+    {
+        if (c.TitleRun.Active || job == 0 || floor < 1 || floor > Dungeon.Current.LastFloor || slot is < 0 or > 1) return false;
+        // The other slot holds a run of ours.
+        if (slot != c.TitleSlot && c.ParkedRun.Active) return false;
+        if (slot != c.TitleSlot) (c.TitleSlot, c.FarmSlot) = (c.FarmSlot, c.TitleSlot);
+        c.TitleRun = new TitleRunState
+        {
+            Active = true, JobId = job, NextFloor = (floor - 1) / 10 * 10 + 1, StartedAt = now,
+            Attempts = c.TitleRun.Attempts + 1, BestFloor = Math.Max(c.TitleRun.BestFloor, floor),
+        };
+        return true;
+    }
+
     public static int Aetherpool(Configuration c) => Math.Min(c.AetherpoolArm, c.AetherpoolArmor);
 
     /// <summary>Null when the campaign is over.</summary>

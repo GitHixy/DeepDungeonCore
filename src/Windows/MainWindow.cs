@@ -95,6 +95,34 @@ public sealed partial class MainWindow : Window
 
     private void Changed() => lastEdit = DateTime.UtcNow;
 
+    private int takeOverFloor = 11;
+    private int takeOverSlot = -1;
+
+    /// <summary>A solo run started without the plugin, to go on with as the title run.</summary>
+    private void DrawTakeOver()
+    {
+        if (!ImGui.CollapsingHeader("Continue a run you started yourself") || GameActions.Player == null) return;
+        var inside = Runner.Snap.InPalace && Runner.Snap.Floor > 0;
+        ImGui.TextWrapped($"For a solo run on this job that was started without {Dungeon.Current.PluginName}. Pick the save slot it's in: the game shows both at the entrance.");
+        if (inside) ImGui.TextColored(Theme.Text, $"You're on floor {Runner.Snap.Floor} of it.");
+        else
+        {
+            ImGui.SetNextItemWidth(140);
+            if (ImGui.BeginCombo("Next floor", takeOverFloor.ToString()))
+            {
+                for (var f = 1; f <= Dungeon.Current.LastFloor; f += 10)
+                    if (ImGui.Selectable(f.ToString(), f == takeOverFloor)) takeOverFloor = f;
+                ImGui.EndCombo();
+            }
+        }
+        // The other slot holds a run of ours: only this one can be the player's.
+        if (takeOverSlot < 0 || Config.ParkedRun.Active) takeOverSlot = Config.TitleSlot;
+        if (Config.ParkedRun.Active) ImGui.TextColored(Theme.TextMuted, $"In slot {takeOverSlot + 1}: the other one holds {Runner.JobLabel(Config.ParkedRun.JobId)}'s run.");
+        else Theme.SegmentedControl("takeover", ref takeOverSlot, "Slot 1", "Slot 2");
+        if (Theme.GhostButton("Make it the title run"))
+            Runner.TakeOver(inside ? Runner.Snap.Floor : takeOverFloor, takeOverSlot);
+    }
+
     // ------------------------------------------------------------------ Run
 
     private void DrawRun()
@@ -224,6 +252,8 @@ public sealed partial class MainWindow : Window
             $"Title progress {(t.Active ? t.NextFloor - 1 : 0)}/{Config.GoalFloor}");
         if (Config.ParkedRun is { Active: true } parked)
             ImGui.TextColored(Theme.TextMuted, $"Also saved: {Runner.JobLabel(parked.JobId)} at floor {parked.NextFloor}, slot {Config.FarmSlot + 1}. Start as {Runner.JobLabel(parked.JobId)} to carry on with it.");
+
+        if (!running && !t.Active) DrawTakeOver();
 
         Theme.Rule();
         Theme.SectionHeader("Right now", FontAwesomeIcon.Eye);

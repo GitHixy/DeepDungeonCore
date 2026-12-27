@@ -208,6 +208,7 @@ public sealed partial class Runner : IDisposable
     public bool Start(bool jobSwitchConfirmed = false, bool resuming = false)
     {
         if (Running) return true;
+        notOurs = false;
         var issues = Preflight();
         var t = Config.TitleRun;
         var change = GameActions.Player == null ? JobSwitch.None : Campaign.SwitchFor(Config, GameActions.JobId);

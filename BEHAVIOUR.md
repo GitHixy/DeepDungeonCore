@@ -193,6 +193,7 @@ this file changes.
 ## 15. Pomanders and stones
 
 - Using one roots us for about a second and a half: in a fight, never while standing in an attack that's about to land. Witching and Petrification may, because they stop the attack.
+- With HP low, no Steel is used when the only monster on us will be dead within 4 seconds at the pace of the fight. Under 25% HP it is.
 - Each plugin has its own rules for what to use and when. The core asks the game, checks that it went through and tries again if not.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
@@ -217,6 +218,7 @@ this file changes.
 - Tomestones: if you turn it on, Knightshopper buys your list when they reach the number you set. It only buys for plugins you add under its Settings > IPC: if ours is missing, the settings and the start of a run say so.
 - After a lost title run: again, another job, close the game or shut down the PC, as you chose.
 - Two title runs can be kept, one per save slot. You're asked before anything resets one.
+- A solo run you started by hand can be made the title run: pick its floor and slot in the main window. Until then it's played to the end of its set, and the plugin stops there without touching any save.
 - Changing the slot while standing at the entrance takes effect at once. If the game refuses a slot four times in a row, the plugin stops and says so.
 
 ## 17. What it learns and shares

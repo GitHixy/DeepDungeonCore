@@ -226,11 +226,23 @@ public sealed unsafe partial class Runner
         if (!Snap.IsBossFloor || GameActions.InCombat) UseStones(now);
     }
 
+    /// <summary>A run started by hand and not taken over (<see cref="TakeOver"/>): a new attempt of ours after it could reset its slot.</summary>
+    private bool notOurs;
+
+    /// <summary>The player's own run becomes the title run, saved in that slot.</summary>
+    public void TakeOver(int atFloor, int slot)
+    {
+        if (Running || !Campaign.TakeOver(Config, GameActions.JobId, atFloor, slot, DateTime.UtcNow)) return;
+        plugin.ConfigService.Save();
+        Say($"{GameActions.JobAbbreviation}'s run in slot {Config.TitleSlot + 1} is the title run now, from floor {Config.TitleRun.NextFloor}. Press Start to go on.");
+    }
+
     /// <summary>Started while already inside: work out which run this is.</summary>
     private PlannedRun InferRun()
     {
         var t = Config.TitleRun;
         var isTitle = t.Active && Snap.Floor >= t.NextFloor - 1 && Snap.Floor <= t.NextFloor + 9;
+        notOurs = !isTitle && !t.Active;
         var slot = isTitle ? Config.TitleSlot : Config.FarmSlot;
         Note($"Already in {Dungeon.Current.Inside} on floor {Snap.Floor}: treating it as {(isTitle ? "the title run" : "practice")}.");
         return new PlannedRun(isTitle ? RunKind.Title : RunKind.Practice, slot, Snap.Floor, false, "Picked up inside");
@@ -2109,6 +2121,8 @@ public sealed unsafe partial class Runner
         };
 
         var choice = DecidePomander(ctx);
+        if (choice is { Pomander: Pomander.Steel } && onUs.Count == 1 && Plugin.ObjectTable.SearchById(onUs[0]) is IBattleNpc { MaxHp: > 0 } last
+            && FightEnd.KeepsSteel(onUs.Count, (float)last.CurrentHp / last.MaxHp, SecondsInFight(last, now), GameActions.HpRatio, Snap.IsBossFloor)) return;
         if (behindSchedule && ctx.InCombat && aggro >= 2 && !Snap.PassageActive && now - lateBagLogged > TimeSpan.FromSeconds(10))
         {
             lateBagLogged = now;
@@ -2169,6 +2183,7 @@ public sealed unsafe partial class Runner
     private void RecordDeath()
     {
         deathRecorded = true;
+        notOurs = false;
         SessionDeaths++;
         // The result screen without being knocked out: the set's timer ran out.
         var timedOut = !GameActions.IsDead && Addons.IsReady(Addons.DeepDungeonResult);

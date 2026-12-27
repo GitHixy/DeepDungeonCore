@@ -61,6 +61,13 @@ public sealed unsafe partial class Runner
             return;
         }
 
+        if (Run == null && notOurs && !Config.TitleRun.Active)
+        {
+            notOurs = false;
+            Stop("that run was started by hand, so its save isn't touched. To go on with it, pick its floor and slot under Continue a run you started yourself");
+            return;
+        }
+
         if (Run == null)
         {
             Run = Campaign.Next(Config);
