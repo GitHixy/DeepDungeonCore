@@ -472,6 +472,11 @@ public sealed unsafe partial class Runner
             pull = Math.Max(pull, TankPackPull);
             Tag(ref why, "packs");
         }
+        else if (TankAlone)
+        {
+            pull = 0;
+            Tag(ref why, "one at a time");
+        }
 
         var shared = Brain.EmergencyHp(Snap.Bracket);
         var emergency = Run?.Kind == RunKind.Title ? shared : Math.Max(0.3, shared - 0.05);
@@ -494,7 +499,10 @@ public sealed unsafe partial class Runner
     /// <summary>How many at once a tank takes here (Brain.TankPackPull: 3 on 1-50, past that what the brain has learned).</summary>
     /// Not under Amnesia: no Rampart, Reprisal or invulnerability to hold a pack with.
     private int TankPackPull => GameActions.Role == "Tank" && !Snap.IsBossFloor && !GameActions.HasStatus(Ids.Amnesia)
-        ? Brain.TankPackPull(Snap.Floor) : 0;
+        && !TankAlone ? Brain.TankPackPull(Snap.Floor) : 0;
+
+    /// <summary>A tank on a floor too deep for packs.</summary>
+    private bool TankAlone => GameActions.Role == "Tank" && PackRule.Alone(Snap.Floor, Dungeon.Current.TankAloneFrom, GameActions.HasStatus(Ids.Anointed));
 
     private bool packsPlanned;
 

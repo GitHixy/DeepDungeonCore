@@ -16,6 +16,12 @@ public static class PackRule
     public static int WhereOneIsHard(int pull, bool hard) => hard ? System.Math.Min(pull, 2) : pull;
 
     /// <summary>
+    /// One at a time, however well packs went: this deep each monster takes as long in a pack as alone, others join on
+    /// their own, and tanks die with four or more on them. Anointed's regen still holds a pack.
+    /// </summary>
+    public static bool Alone(int floor, int from, bool anointed) => floor >= from && !anointed;
+
+    /// <summary>
     /// By the share of floors died on, not the number: two deaths over dozens of floors are no worse than one at a time
     /// does, and a count only ever grows.
     /// </summary>

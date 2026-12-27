@@ -205,6 +205,9 @@ public interface IDungeonProfile
     /// </summary>
     int HardAloneFrom => int.MaxValue;
 
+    /// <summary>From this floor a tank fights one monster at a time (PackRule.Alone).</summary>
+    int TankAloneFrom => int.MaxValue;
+
     /// <summary>
     /// Silver coffers also hold the stones that clear a floor (magicite, demiclones, incense), so with the aetherpool
     /// full they're still worth opening. The Palace's hold nothing else.
