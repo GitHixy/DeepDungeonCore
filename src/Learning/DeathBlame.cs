@@ -33,12 +33,13 @@ public static class DeathBlame
                                                     && (c.OnUs == mine.OnUs ? worst(c.Action) > known : c.OnUs));
     }
 
-    /// <summary>The cast that killed us at <paramref name="diedAt"/>, or null when no cast explains it.</summary>
-    public static EndedCast? Blow(IEnumerable<EndedCast> casts, DateTime diedAt)
+    /// <summary>The cast that killed us at <paramref name="diedAt"/>, or null when no cast explains it. <paramref name="struckBy"/>: the big hit the game reported, if any.</summary>
+    public static EndedCast? Blow(IEnumerable<EndedCast> casts, DateTime diedAt, string? struckBy = null)
         => casts
             .Where(c => (diedAt - c.At).TotalSeconds is >= -NoticedEarly and <= LandsWithin)
             .Where(c => c.HpBefore > 0 && (c.HpBefore >= PlainAttackHp || c.Expected >= c.HpBefore))
-            .OrderByDescending(c => c.Expected)
+            .OrderByDescending(c => c.Action == struckBy)
+            .ThenByDescending(c => c.Expected)
             .ThenByDescending(c => c.At)
             .Select(c => (EndedCast?)c)
             .FirstOrDefault();

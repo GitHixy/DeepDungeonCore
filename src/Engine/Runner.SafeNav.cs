@@ -161,6 +161,11 @@ public sealed unsafe partial class Runner
         // Mid-cast or animation-locked, the game drops the request without a word: try next tick.
         if (!GameActions.FreeToUseItem()) return false;
         if (BusyJustNow(now)) return false;
+        // Using one roots us for a second and a half, whichever it is: not in an area about to land, nor on the way out of one.
+        // Witching and Petrification stop the cast itself.
+        if (p is not (Pomander.Witching or Pomander.Petrification) && GameActions.InCombat && GameActions.Player is { } here
+            && (dodgeHeld && Navmesh.Busy || HitComing(here.Position)))
+            return false;
         // Suspected: the game also drops pomanders used on the move (refused out of combat, right between back-off
         // steps). Out of combat, hold VBM still for a moment first; in a fight wait up to 1.5s for a still moment,
         // then try anyway.

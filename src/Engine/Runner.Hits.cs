@@ -27,6 +27,31 @@ public sealed unsafe partial class Runner
         => Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true } ? !OutOfItsWay(n.Position, spot, n.CastActionId)
             : AreaOf(n) is { } area && !area.Safe(spot);
 
+    /// <summary>An area about to land where we stand, that can be walked out of and isn't known to be harmless.</summary>
+    private bool WouldHit(IBattleNpc n, Vector3 at)
+        => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && n.CastActionId != 0 && !CoversTheRoom(n) && Reaches(n, at) && !Brain.NeverHurt(ActionName(n.CastActionId));
+
+    private bool HitComing(Vector3 at) => Plugin.ObjectTable.OfType<IBattleNpc>().Any(n => WouldHit(n, at));
+
+    /// <summary>One of those that takes 30% of our HP or more.</summary>
+    private bool HardHitComing(Vector3 at)
+        => Plugin.ObjectTable.OfType<IBattleNpc>().Any(n => WouldHit(n, at)
+            && Math.Max(Brain.WorstHit(ActionName(n.CastActionId)), Learning.Bestiary.ExpectedShare(n.CastActionId)) >= BigHit);
+
+    private const double BigHit = 0.3;
+    private (string Action, double Share, DateTime At) bigStruck = (string.Empty, 0, DateTime.MinValue);
+
+    /// <summary>The game says what hit us: kept for a big one, until it's three seconds old or a bigger one comes.</summary>
+    private void NoteStruck(uint action, uint damage)
+    {
+        var now = DateTime.UtcNow;
+        if (GameActions.Player is not { MaxHp: > 0 } player || damage / (double)player.MaxHp is var share && share < BigHit) return;
+        if (share >= bigStruck.Share || now - bigStruck.At > TimeSpan.FromSeconds(3)) bigStruck = (ActionName(action), share, now);
+    }
+
+    /// <summary>What the big hit around then was, null when there was none.</summary>
+    private string? StruckBy(DateTime at) => (at - bigStruck.At).Duration() < TimeSpan.FromSeconds(2) ? bigStruck.Action : null;
+
     private void MeasureHits(DateTime now)
     {
         if (now - lastHitScan < TimeSpan.FromSeconds(0.1)) return;
@@ -52,6 +77,7 @@ public sealed unsafe partial class Runner
             if (now - at < TimeSpan.FromSeconds(1.2)) continue;
             pendingHits.RemoveAt(i);
             var drop = GameActions.IsDead ? before : before - hp;
+            if (drop >= BigHit && StruckBy(at) is { } struck && struck != name) continue;
             if (Learning.DeathBlame.SomeoneElses(drop, new(string.Empty, name, before, 0, at, onUs), endedCasts, Brain.WorstHit)) continue;
             // Dodged or harmless counts too (0): otherwise only the hits that landed would be remembered.
             Brain.LearnHit(name, Math.Max(0f, drop));

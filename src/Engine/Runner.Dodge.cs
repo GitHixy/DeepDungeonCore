@@ -37,7 +37,12 @@ public sealed unsafe partial class Runner
     private void DodgeDirectional(DateTime now)
     {
         var player = GameActions.Player;
-        if (player == null || GameActions.IsDead || GameActions.Transformed) { EndDodge(); return; }
+        // In a form we stay on the monsters it kills: a dodge already begun is finished, and only a hard hit starts another.
+        if (player == null || GameActions.IsDead || GameActions.Transformed && !dodgeHeld && (Snap.IsBossFloor || !HardHitComing(player.Position)))
+        {
+            EndDodge();
+            return;
+        }
 
         // Wherever a knockback leaves us, the way out starts from there.
         if (thrown.Landed(new(player.Position.X, player.Position.Z), now) && dodgeHeld)

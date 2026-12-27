@@ -12,6 +12,12 @@ public static class TransformationRule
     /// <summary>The form for kills does nothing to a boss, nor on a floor with knockbacks disabled.</summary>
     public static bool Useless(bool formForKills, bool bossFloor, bool knockbackPenalty) => formForKills && (bossFloor || knockbackPenalty);
 
+    /// <summary>
+    /// HP under which we go back to normal to heal. In a fight the form for kills stays longer: it's what ends the fight. Left at 40%,
+    /// half of those taken between 40% and 50% were gone within a second or so, wasted.
+    /// </summary>
+    public static float LeaveUnder(bool formForKills, bool inCombat) => formForKills && inCombat ? 0.25f : 0.4f;
+
     /// <summary>One left the bag as we transformed, and we hadn't asked for it: VBM's Auto-poms or the player used it.</summary>
     public static bool NotOurs(DateTime leftBag, DateTime transformed, DateTime? asked)
         => (leftBag - transformed).Duration() < TimeSpan.FromSeconds(5) && (asked == null || leftBag - asked > TimeSpan.FromSeconds(10));
@@ -70,7 +76,7 @@ public sealed unsafe partial class Runner
     private DateTime lastTransformOff = DateTime.MinValue;
 
     /// <summary>
-    /// Back to normal form: under 40% HP on any floor (VBM transforms too), to heal, and in the form for kills where it's
+    /// Back to normal form: low on HP on any floor (VBM transforms too), to heal, and in the form for kills where it's
     /// useless: at a boss, which takes next to nothing from it, and with knockbacks disabled. It can't drink either. A
     /// votive's form also ends for a coffer close by, once the way out is open.
     /// </summary>
@@ -82,7 +88,7 @@ public sealed unsafe partial class Runner
         var useless = TransformationRule.Useless(InKillForm, Snap.IsBossFloor, noKnockback);
         var forCoffer = !useless && GameActions.HasStatus(Ids.VotiveForm) && !Snap.IsBossFloor
                         && VotiveRule.FormDone(Snap.PassageActive, GameActions.InCombat, floorOverdue || behindSchedule, CofferForUs());
-        if (!GameActions.Transformed || (GameActions.HpRatio >= 0.4f && !useless && !forCoffer) || GameActions.IsDead
+        if (!GameActions.Transformed || (GameActions.HpRatio >= TransformationRule.LeaveUnder(InKillForm, GameActions.InCombat) && !useless && !forCoffer) || GameActions.IsDead
             || now - lastTransformOff < TimeSpan.FromSeconds(1)) return;
         lastTransformOff = now;
         if (FFXIVClientStructs.FFXIV.Client.Game.StatusManager.ExecuteStatusOff(GameActions.HasStatus(Ids.VotiveForm) ? Ids.VotiveForm : Ids.Transfigured))

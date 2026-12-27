@@ -23,6 +23,7 @@ public sealed unsafe partial class Runner
     private void Struck(uint attacker, uint action, uint damage)
     {
         Echo.Struck(DateTime.UtcNow, damage);
+        NoteStruck(action, damage);
         if (!Dungeon.Current.TimedBlasts.Any(b => b.Marker == action)
             || Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.EntityId == attacker) is not { } n
             || Dungeon.Current.TimedBlasts.FirstOrDefault(b => b.Marker == action && b.Monster == n.NameId) is not { } blast) return;
