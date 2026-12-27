@@ -69,19 +69,19 @@ this file changes.
 - On the floors where any area kills (Pilgrim's Traverse and Heaven-on-High from 51, Eureka Orthos from 31), a tank or melee stuns a monster whose area comes on top of another one.
 - Several attacks at the same time: one spot safe from all of them, not each in turn. With no such spot, clear of the first until it lands, if there is time to leave the second after. After a knockback: a new way out. A wide blast counts until we are really out of it.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
-- Between fights an area cast on us from afar is left at once, tanks included. Resting and everything else wait until it lands.
-- A cross-shaped attack (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms: one of them runs behind the monster.
-- An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers, 40 yalms): nobody runs. We stay on the monster and kill it.
+- Between fights an area cast on us from afar is left at once, tanks included. Everything else waits until it lands.
+- A cross-shaped attack (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms.
+- An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers): we stay on the monster and kill it.
 - Already clear of a cone: we stay there until it lands. No time to get behind the monster: the nearest way out. If its back is inside another attack: the nearest spot out of both.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
-- A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way.
+- A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way. With time to spare, the way that wakes nobody (not on a tank).
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. One aimed at us alone (Maul) gets it behind a wall too.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze.
 - A cast slowed by Lethargy is answered late, so hits aren't lost.
-- Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body the moment it starts, all the way out of its reach or at least 11 yalms away.
+- Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or at least 11 yalms away.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
 - Before a boss's push: near the middle, so it doesn't throw us into the edge.
-- Fights that drift towards sleeping monsters are moved to a quiet spot.
+- Fights that drift towards sleeping monsters are moved to a quiet spot, also during attacks that miss us.
 - Turned into an owlet or toad with two or more on us: we run until it ends. The HP lost as it ends (half, 30% for a toad) is blamed on no monster.
 
 ## 7. Interrupts and stuns

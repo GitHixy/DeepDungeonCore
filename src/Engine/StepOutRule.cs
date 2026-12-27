@@ -1,3 +1,6 @@
+using System.Collections.Generic;
+using System.Numerics;
+
 namespace AutoPalace.Engine;
 
 /// <summary>When to walk out of an area ourselves, with VBM standing in it.</summary>
@@ -16,4 +19,12 @@ public static class StepOutRule
     /// <param name="walk">What the walk out takes.</param>
     /// <param name="areas">How many we're standing in.</param>
     public static bool Due(float stood, float left, float walk, int areas) => (stood >= Still || areas >= 2) && left <= walk + Spare;
+
+    /// <summary>
+    /// The nearest way out wakes a sleeping monster and ours doesn't. VBM knows nothing of them and takes the nearest, so
+    /// ours goes first, while there's time to spare for it.
+    /// </summary>
+    /// <param name="nearest">The nearest spot out of it, whoever sleeps next to it.</param>
+    public static bool Quieter(Vector3 from, Vector3 exit, Vector3? nearest, IReadOnlyCollection<DodgeSpot.Sleeper> sleepers, float left, float walk)
+        => walk + Spare <= left && nearest is { } near && DodgeSpot.Wakes(from, near, sleepers) && !DodgeSpot.Wakes(from, exit, sleepers);
 }

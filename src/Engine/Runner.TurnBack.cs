@@ -46,6 +46,7 @@ public sealed unsafe partial class Runner
         if (beasts.Count == 0 && SleepersAround(at, AggroReach + TurnBackAt).Count == 0) return false;
 
         var sleepers = Sleepers(at);
+        var areas = AreasBeingCast().ConvertAll(a => a.Zone);
         var fight = target.Position;
         var step = StepsFrom(at, 26f);
         // With the way out open, not back to where we came from.
@@ -62,7 +63,7 @@ public sealed unsafe partial class Runner
         return true;
 
         StepSearch Search(float least)
-            => new(at, 26f, (a, b) => DodgeSpot.Wakes(a, b, sleepers) ? null : step(a, b), spot => Quiet(spot, least));
+            => new(at, 26f, (a, b) => DodgeSpot.Wakes(a, b, sleepers) || areas.Any(z => !z.Safe(b)) ? null : step(a, b), spot => Quiet(spot, least));
 
         // Far enough to be worth the walk, and the target still in range and in sight.
         bool Quiet(Vector3 spot, float least)

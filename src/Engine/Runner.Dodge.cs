@@ -789,7 +789,12 @@ public sealed unsafe partial class Runner
             EndDrag();
             return;
         }
-        if (!dragHeld && casts.Count > 0) return;
+        if (!dragHeld && casts.Count > 0)
+        {
+            // One that doesn't reach us is no reason to back into a sleeping monster meanwhile. Under one that does, the dodge comes first.
+            if (casts.All(c => c.Zone!.Value.Safe(player.Position))) TurnBack(now, player);
+            return;
+        }
 
         if (TurningBack(now, player)) return;
         if (dragHeld)

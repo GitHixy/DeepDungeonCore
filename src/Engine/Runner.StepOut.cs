@@ -52,11 +52,14 @@ public sealed unsafe partial class Runner
         nextStepOut = now + TimeSpan.FromSeconds(0.1);
         var left = CastLeft(on);
         var reach = left * RunSpeed;
-        if (DodgeSpot.AmongQuiet(at, areas.ConvertAll(a => a.Zone), TrapsMatter ? TrapSpots() : [], TrapClearance,
-                s => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s),
-                Sleepers(at), reach) is not { } exit) return false;
-        if (!steppingOut && fighting && !StepOutRule.Due((float)(now - stoodSince).TotalSeconds, left, GameActions.FlatDistance(at, exit) / RunSpeed,
-                areas.Count(a => !a.Zone.Safe(at)))) return false;
+        var zones = areas.ConvertAll(a => a.Zone);
+        var traps = TrapsMatter ? TrapSpots() : [];
+        var sleepers = Sleepers(at);
+        bool Walkable(Vector3 s) => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s);
+        if (DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance, Walkable, sleepers, reach) is not { } exit) return false;
+        var walk = GameActions.FlatDistance(at, exit) / RunSpeed;
+        if (!steppingOut && fighting && !StepOutRule.Due((float)(now - stoodSince).TotalSeconds, left, walk, areas.Count(a => !a.Zone.Safe(at)))
+            && !(sleepers.Length > 0 && StepOutRule.Quieter(at, exit, DodgeSpot.Among(at, zones, traps, TrapClearance, Walkable), sleepers, left, walk))) return false;
 
         if (!steppingOut)
             Note($"Floor {floor}: standing in {ActionName(on.CastActionId)} from the {on.En()} with {left:F1} s left, stepping out ({GameActions.FlatDistance(at, exit):F0} y).");
