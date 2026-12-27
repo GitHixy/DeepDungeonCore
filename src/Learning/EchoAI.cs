@@ -12,8 +12,8 @@ using static AutoPalace.Learning.EchoModel;
 namespace AutoPalace.Learning;
 
 /// <summary>
-/// Watches our fights and says how likely HP is to fall under 30% soon, once a second, on this PC alone. It only
-/// watches: nothing in the plugin acts on it. What it sees has to be what the model was trained on, which comes from
+/// Watches our fights and says how likely HP is to fall under 30% soon, ten times a second, on this PC alone. Where
+/// it warns, a tank's short defensive and an instant potion go in sooner; the rest of the plugin doesn't ask it. What it sees has to be what the model was trained on, which comes from
 /// <see cref="FightRecorder"/>'s recordings.
 /// </summary>
 public sealed class EchoAI
@@ -39,15 +39,18 @@ public sealed class EchoAI
 
     private readonly string file;
     private readonly Action<string> note;
-    /// <summary>Our HP at each of the last looks, the latest last.</summary>
-    private readonly List<double> hpBefore = [];
+    /// <summary>Our HP over the last twenty seconds, the latest last.</summary>
+    private readonly EchoHistory<double> hpBefore = new(TimeSpan.FromSeconds(21));
     /// <summary>The hits of the last eight seconds, as shares of our max HP.</summary>
     private readonly Queue<(DateTime At, double Share)> hits = [];
-    /// <summary>The HP of what was on us at each look of this fight, as shares of our max HP, the latest last.</summary>
-    private readonly List<Dictionary<ulong, double>> theirsBefore = [];
+    /// <summary>The HP of what was on us over the last eight seconds of this fight, as shares of our max HP.</summary>
+    private readonly EchoHistory<Dictionary<ulong, double>> theirsBefore = new(TimeSpan.FromSeconds(9));
     private double biggestHit;
     private double lowestHp;
     private DateTime lastLook;
+    /// <summary>The last look that counted: warnings and the score go by the second, as in the training.</summary>
+    private DateTime lastCount;
+    private static readonly TimeSpan Every = TimeSpan.FromSeconds(0.1);
     private DateTime? fightSince;
     private uint maxHp;
 
@@ -84,6 +87,26 @@ public sealed class EchoAI
     /// <summary>The risk now, null when there's no fight to look at.</summary>
     public double? Risk { get; private set; }
 
+    /// <summary>Danger enough to act on.</summary>
+    public bool Warns => Risk is { } risk && EchoModel.Current is { } model && risk >= model.Threshold;
+
+    /// <summary>What went in on its word alone since the plugin started, and the last of it with when (Environment.TickCount64).</summary>
+    public (int Times, string What, long At) Help { get; private set; } = (0, "", 0);
+
+    public void Helped(string what) => Help = (Help.Times + 1, what, Environment.TickCount64);
+
+    /// <summary>The highest it has been in this fight, or in the last one between fights.</summary>
+    public double Peak { get; private set; }
+
+    /// <summary>How much it has risen in the last three seconds, below zero when it fell.</summary>
+    public double Rise { get; private set; }
+
+    /// <summary>Seconds in this fight.</summary>
+    public double InFight { get; private set; }
+
+    /// <summary>Seconds until what's on us is dead at the pace of the last eight, null while that isn't known.</summary>
+    public double? Clears { get; private set; }
+
     /// <summary>What raises it, the strongest first. Empty while it's low.</summary>
     public IReadOnlyList<string> Reasons { get; private set; } = [];
 
@@ -96,14 +119,13 @@ public sealed class EchoAI
     /// <summary>The looks taken in fights on this floor.</summary>
     public int Looks { get; private set; }
 
-    /// <summary>The risk at each of the last looks, the latest last, null where there was none.</summary>
-    public IReadOnlyList<double?> Trace => trace;
-    private readonly List<double?> trace = [];
-    public const int TraceLooks = 60;
+    /// <summary>One look: when (Environment.TickCount64), the risk (null where there was none) and our HP.</summary>
+    public readonly record struct Look(long At, double? Risk, float Hp);
 
-    /// <summary>Seconds since the last look.</summary>
-    public float SinceLook => (Environment.TickCount64 - lookedAt) / 1000f;
-    private long lookedAt;
+    /// <summary>The looks of the last minute, the latest last.</summary>
+    public IReadOnlyList<Look> Trace => trace;
+    private readonly List<Look> trace = [];
+    public const int TraceSeconds = 60;
 
     public EchoScore Score { get; } = new();
 
@@ -117,6 +139,8 @@ public sealed class EchoAI
         Reasons = [];
         Sees = "";
         Looks = 0;
+        Peak = Rise = InFight = 0;
+        Clears = null;
         trace.Clear();
         maxHp = GameActions.Player?.MaxHp ?? 0;
     }
@@ -133,19 +157,21 @@ public sealed class EchoAI
 
     public void Tick(DateTime now, int floor)
     {
-        if (EchoModel.Current is not { } model || now - lastLook < TimeSpan.FromSeconds(1)) return;
+        if (EchoModel.Current is not { } model || now - lastLook < Every) return;
         lastLook = now;
         if (GameActions.Player is not { MaxHp: > 0 } player || maxHp == 0) return;
 
         var hp = player.CurrentHp / (double)player.MaxHp;
-        hpBefore.Add(hp);
-        if (hpBefore.Count > 21) hpBefore.RemoveAt(0);
+        hpBefore.Add(now, hp);
+        var counts = now - lastCount >= TimeSpan.FromSeconds(1);
+        if (counts) lastCount = now;
         // A blow that ends the fight by killing us still belongs to it.
         var fighting = GameActions.InCombat || fightSince != null;
         if (GameActions.InCombat && fightSince == null)
         {
             lowestHp = 1;
             biggestHit = 0;
+            Peak = 0;
             theirsBefore.Clear();
         }
         fightSince = GameActions.InCombat ? fightSince ?? now : null;
@@ -153,53 +179,60 @@ public sealed class EchoAI
         lowestHp = Math.Min(lowestHp, hp);
 
         Risk = null;
-        Reasons = [];
+        Clears = null;
+        InFight = fightSince is { } began ? (now - began).TotalSeconds : 0;
+        // What raises it is read out: a list that changes ten times a second can't be.
+        if (counts || fightSince == null) Reasons = [];
         var said = "";
         if (fightSince is { } since)
         {
             var enemies = Plugin.ObjectTable.OfType<IBattleNpc>()
                 .Where(n => !n.IsDead && n.MaxHp > 0 && GameActions.IsEnemy(n) && Vector3.Distance(n.Position, player.Position) <= SeenWithin).ToList();
             var onUs = enemies.Where(n => n.TargetObjectId == player.GameObjectId).ToList();
-            Looks++;
+            if (counts) Looks++;
             var casting = enemies.Count(n => n.IsCasting);
             var lost = HpAgo(8) - hp;
             Sees = $"{onUs.Count} on us" + (casting > 0 ? $", {casting} casting" : "") + (lost > 0.01 ? $", {lost:P0} HP lost in 8 s" : ", HP steady");
-            theirsBefore.Add(onUs.ToDictionary(n => n.GameObjectId, Size));
-            if (theirsBefore.Count > 9) theirsBefore.RemoveAt(0);
+            theirsBefore.Add(now, onUs.ToDictionary(n => n.GameObjectId, Size));
+            if (Killed(enemies, now) is > 0.01 and var killed) Clears = onUs.Sum(Size) / (killed / 8);
             if (hp > EchoScore.Low)
             {
                 var situation = Situation(model, player, hp, now, since, enemies, onUs, floor);
                 var risk = model.Risk(situation);
                 Risk = risk;
-                if (risk >= model.Threshold / 2)
+                Peak = Math.Max(Peak, risk);
+                if (counts && risk >= model.Threshold / 2)
                     Reasons = model.Reasons(situation, Groups).Select(g => Say(model, g, situation, onUs, floor)).ToList();
                 said = $"{risk:P0} at {hp:P0} HP, {onUs.Count} on us ({(Reasons.Count > 0 ? string.Join(", ", Reasons) : "nothing stands out")})";
             }
         }
 
-        trace.Add(Risk);
-        if (trace.Count > TraceLooks) trace.RemoveAt(0);
-        lookedAt = Environment.TickCount64;
+        var ticks = Environment.TickCount64;
+        trace.Add(new(ticks, Risk, (float)hp));
+        while (ticks - trace[0].At > (TraceSeconds + 2) * 1000) trace.RemoveAt(0);
+        var before = trace.FindLast(l => ticks - l.At >= 3000);
+        Rise = Risk is { } risen && before.Risk is { } was ? risen - was : 0;
+        if (!counts) return;
 
         var turned = Score.Look(now, hp, fighting, Risk >= model.Threshold);
         if (turned != EchoScore.Event.None) Keep(model);
         switch (turned)
         {
-            case EchoScore.Event.Warned: note($"EchoAI (only watching): danger ahead, {said}"); break;
-            case EchoScore.Event.Right: note($"EchoAI (only watching): it was right, HP {hp:P0}"); break;
-            case EchoScore.Event.Wrong: note($"EchoAI (only watching): the danger didn't come, HP {hp:P0}"); break;
-            case EchoScore.Event.Missed: note($"EchoAI (only watching): HP {hp:P0} and it hadn't seen it coming"); break;
+            case EchoScore.Event.Warned: note($"EchoAI: danger ahead, {said}"); break;
+            case EchoScore.Event.Right: note($"EchoAI: it was right, HP {hp:P0}"); break;
+            case EchoScore.Event.Wrong: note($"EchoAI: the danger didn't come, HP {hp:P0}"); break;
+            case EchoScore.Event.Missed: note($"EchoAI: HP {hp:P0} and it hadn't seen it coming"); break;
         }
     }
 
-    private double HpAgo(int looks) => hpBefore.Count > looks ? hpBefore[^(looks + 1)] : 1;
+    private double HpAgo(int seconds) => hpBefore.Ago(lastLook, seconds, out var hp) ? hp : 1;
 
     /// <summary>A monster's HP left, as a share of our max HP.</summary>
     private double Size(IBattleNpc n) => n.CurrentHp / (double)maxHp;
 
-    /// <summary>How much HP what was on us eight looks ago has lost since. One that's gone lost all of it.</summary>
-    private double Killed(List<IBattleNpc> enemies)
-        => theirsBefore.Count < 9 ? 0 : theirsBefore[0].Sum(b => Math.Max(0, b.Value - (enemies.Find(n => n.GameObjectId == b.Key) is { } n ? Size(n) : 0)));
+    /// <summary>How much HP what was on us eight seconds ago has lost since. One that's gone lost all of it.</summary>
+    private double Killed(List<IBattleNpc> enemies, DateTime now)
+        => !theirsBefore.Ago(now, 8, out var then) ? 0 : then.Sum(b => Math.Max(0, b.Value - (enemies.Find(n => n.GameObjectId == b.Key) is { } n ? Size(n) : 0)));
 
     private double[] Situation(EchoModel model, IBattleChara player, double hp, DateTime now, DateTime since, List<IBattleNpc> enemies, List<IBattleNpc> onUs, int floor)
     {
@@ -230,7 +263,7 @@ public sealed class EchoAI
         s[(int)Feature.LowestHp] = lowestHp;
         s[(int)Feature.Lost20s] = HpAgo(20) - hp;
         s[(int)Feature.TheirSize] = onUs.Sum(Size);
-        s[(int)Feature.Killing] = Killed(enemies);
+        s[(int)Feature.Killing] = Killed(enemies, now);
         s[(int)Feature.NextCast] = casts.Count > 0 ? casts.Min(n => Math.Max(0, n.TotalCastTime - n.CurrentCastTime)) : 10;
         s[(int)Feature.Close] = near.Count(n => Away(n) < CloseBy);
         s[(int)Feature.Steel] = GameActions.HasStatus(Ids.Steel) ? 1 : 0;

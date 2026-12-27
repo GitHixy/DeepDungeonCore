@@ -600,16 +600,50 @@ public sealed class StatusOverlay
         EchoTrace.Draw(echo, model.Threshold, color, W);
         if (ImGui.IsItemHovered())
             Theme.Tooltip("How likely HP is to fall under 30% in the next ten seconds, learned from the fights players share. "
-                          + $"The line is the last minute, one look a second. It runs on this PC and warns from {model.Threshold:P0}, the dashed line. For now it only watches: {Dungeon.Current.PluginName} doesn't act on it.");
+                          + $"The coloured line is the last minute, the thin one our HP, with a mark every ten seconds. It runs on this PC, ten looks a second, and warns from {model.Threshold:P0}, the dashed line. When it warns, a tank's short defensive and a spare instant potion go in sooner.");
+        EchoNumbers(echo, model.Threshold);
         Line(!echo.Fighting ? $"Waiting for a fight. {echo.Looks} looks on this floor."
                 : echo.Reasons.Count > 0 ? $"Because of: {string.Join(", ", echo.Reasons.Take(3))}" : $"Sees: {echo.Sees}",
             warns ? Theme.Text : Theme.TextMuted);
+        if (echo.Fighting && echo.Reasons.Count > 0) Line($"Sees: {echo.Sees}", Theme.TextFaint);
+        if (echo.Help is { Times: > 0 } help)
+        {
+            var ago = TimeSpan.FromMilliseconds(Environment.TickCount64 - help.At);
+            Pair("Helped", $"{help.What}, {(ago.TotalMinutes < 1 ? $"{ago.TotalSeconds:0} s" : $"{ago.TotalMinutes:0} min")} ago ({help.Times} in all)", ago.TotalSeconds < 10 ? Theme.Crystal : Theme.TextMuted);
+            if (ImGui.IsItemHovered()) Theme.Tooltip("What went in because EchoAI warned, when the usual rules would have waited. Counted since the plugin started.");
+        }
         var score = echo.Score;
         if (score.Dangers == 0) return;
         Pair("Dangers it saw coming", $"{score.Right} of {score.Dangers}", Theme.TextMuted);
         if (ImGui.IsItemHovered())
             Theme.Tooltip($"Times HP fell under 30% in a fight, and those it had warned of within the ten seconds before, since this model came. "
                           + $"It warned {score.Warnings} times in all: a danger a potion or a pomander stopped in time doesn't count as one.");
+    }
+
+    /// <summary>Under the line, side by side: where the risk is going, the worst of this fight, how long it has lasted and how long it still takes.</summary>
+    private static void EchoNumbers(EchoAI echo, double threshold)
+    {
+        Vector4 Tone(double risk) => risk >= threshold ? Theme.Bad : risk >= threshold / 2 ? Theme.Warn : Theme.Good;
+        var rise = echo.Rise;
+        (string Caption, string Value, Vector4 Color)[] cells =
+        [
+            ("Trend", echo.Risk == null ? "-" : Math.Abs(rise) < 0.01 ? "steady" : $"{(rise > 0 ? "up" : "down")} {Math.Abs(rise):P0}",
+                echo.Risk == null || Math.Abs(rise) < 0.01 ? Theme.TextMuted : rise > 0 ? Theme.Warn : Theme.Good),
+            (echo.Fighting ? "Peak" : "Last peak", echo.Peak > 0 ? $"{echo.Peak:P0}" : "-", echo.Peak > 0 ? Tone(echo.Peak) : Theme.TextMuted),
+            ("In fight", echo.Fighting ? $"{TimeSpan.FromSeconds(echo.InFight):m\\:ss}" : "-", Theme.TextMuted),
+            ("Clear in", echo.Clears is { } s ? s < 100 ? $"~{s:0} s" : "long" : "-", Theme.TextMuted),
+        ];
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        var width = W / cells.Length;
+        var line = ImGui.GetTextLineHeight();
+        for (var i = 0; i < cells.Length; i++)
+        {
+            var x = p.X + i * width;
+            Theme.ClipText(dl, new Vector2(x, p.Y), width - 6, cells[i].Caption, Theme.U32(Theme.TextFaint));
+            Theme.ClipText(dl, new Vector2(x, p.Y + line), width - 6, cells[i].Value, Theme.U32(cells[i].Color));
+        }
+        ImGui.Dummy(new Vector2(W, line * 2 + 2));
     }
 
     /// <summary>

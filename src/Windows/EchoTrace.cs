@@ -7,12 +7,12 @@ using Dalamud.Bindings.ImGui;
 namespace AutoPalace.Windows;
 
 /// <summary>
-/// The risk EchoAI saw over the last minute, scrolling like a heart monitor: the latest look on the right with a ring
-/// that spreads at each new one, and a dashed line where it warns.
+/// The risk EchoAI saw over the last minute, scrolling with the clock like a heart monitor: now on the right, our HP
+/// thin behind it, a mark every ten seconds and a dashed line where it warns.
 /// </summary>
 internal static class EchoTrace
 {
-    private const float Height = 48f;
+    private const float Height = 66f;
     private const float Caption = 17f;
     private static float shown;
 
@@ -39,22 +39,35 @@ internal static class EchoTrace
         for (var x = p.X + 4; x < max.X - 4; x += 7)
             dl.AddLine(new Vector2(x, warnAt), new Vector2(x + 3, warnAt), Theme.U32(Theme.Bad, 0.45f), 1f);
 
-        // Between two looks everything slides left by one step, so the line never stands still.
-        var since = Math.Clamp(echo.SinceLook, 0f, 1f);
+        // Every look sits where its age puts it, so the line moves with every frame and not with every look.
+        var now = Environment.TickCount64;
         var head = max.X - 12f;
-        var step = (head - p.X) / (EchoAI.TraceLooks - 2);
+        var perMs = (head - p.X) / (EchoAI.TraceSeconds * 1000f);
+        float X(long at) => head - (now - at) * perMs;
+        for (var mark = now - now % 10000; now - mark < EchoAI.TraceSeconds * 1000; mark -= 10000)
+            dl.AddLine(new Vector2(X(mark), top), new Vector2(X(mark), bottom), Theme.U32(Theme.TextFaint, 0.18f), 1f);
+
         var trace = echo.Trace;
-        for (var i = 1; i < trace.Count; i++)
+        double eased = 0;
+        for (var i = 0; i < trace.Count; i++)
         {
-            var x = head - (trace.Count - 1 - i + since) * step;
-            if (trace[i - 1] is not { } before || trace[i] is not { } after)
+            // The trees answer in steps: a third of a second rounds them off.
+            var risk = trace[i].Risk ?? 0;
+            var was = eased;
+            eased = i == 0 || trace[i - 1].Risk == null ? risk : eased + (risk - eased) * (1 - Math.Exp((trace[i - 1].At - trace[i].At) / 300.0));
+            if (i == 0) continue;
+            // The last look reaches up to now, until the next one comes.
+            var (from, to) = (X(trace[i - 1].At), i == trace.Count - 1 ? head : X(trace[i].At));
+            if (to < p.X) continue;
+            dl.AddLine(new Vector2(from, bottom - (bottom - top) * trace[i - 1].Hp), new Vector2(to, bottom - (bottom - top) * trace[i].Hp), Theme.U32(Theme.Text, 0.28f), 1f);
+            if (trace[i - 1].Risk == null || trace[i].Risk == null)
             {
-                dl.AddLine(new Vector2(x - step, bottom), new Vector2(x, bottom), Theme.U32(Theme.TextFaint, 0.6f), 1f);
+                dl.AddLine(new Vector2(from, bottom), new Vector2(to, bottom), Theme.U32(Theme.TextFaint, 0.6f), 1f);
                 continue;
             }
-            var a = new Vector2(x - step, Y(before));
-            var b = new Vector2(x, Y(after));
-            var worst = Math.Max(before, after);
+            var a = new Vector2(from, Y(was));
+            var b = new Vector2(to, Y(eased));
+            var worst = Math.Max(was, eased);
             var tone = worst >= threshold ? Theme.Bad : worst >= threshold / 2 ? Theme.Warn : Theme.Good;
             dl.AddQuadFilled(a, b, new Vector2(b.X, bottom), new Vector2(a.X, bottom), Theme.U32(tone, 0.16f));
             dl.AddLine(a, b, Theme.U32(tone, 0.95f), 1.8f);
@@ -68,8 +81,9 @@ internal static class EchoTrace
                 Theme.U32(Theme.Crystal, 0f), Theme.U32(Theme.Crystal, 0.16f), Theme.U32(Theme.Crystal, 0.16f), Theme.U32(Theme.Crystal, 0f));
         }
 
-        var dot = new Vector2(head - since * step, echo.Risk is { } now ? Y(now) : bottom);
-        dl.AddCircle(dot, 3f + 8f * since, Theme.U32(color, 0.7f * (1f - since)), 0, 1.5f);
+        var dot = new Vector2(head, echo.Risk != null ? Y(eased) : bottom);
+        var beat = Theme.Time % 1f;
+        dl.AddCircle(dot, 3f + 8f * beat, Theme.U32(color, 0.7f * (1f - beat)), 0, 1.5f);
         dl.AddCircleFilled(dot, 3f, Theme.U32(Theme.Lighten(color, 0.4f)));
         dl.PopClipRect();
 

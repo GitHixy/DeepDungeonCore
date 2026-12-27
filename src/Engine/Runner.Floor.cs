@@ -730,6 +730,8 @@ public sealed unsafe partial class Runner
         var me = GameActions.Player?.GameObjectId ?? 0;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && InFight(n) && n.TargetObjectId == me);
         if (GameActions.HpRatio < InstantPotionRule.Line(bag, onUs, Snap.IsBossFloor)) DrinkInstant(now, $"{onUs} on us");
+        else if (GameActions.HpRatio < InstantPotionRule.Line(bag, onUs, Snap.IsBossFloor, Echo.Warns) && DrinkInstant(now, $"EchoAI sees danger, {Echo.Risk:P0}"))
+            Echo.Helped(name);
     }
 
     private DateTime lastInstantLog = DateTime.MinValue;

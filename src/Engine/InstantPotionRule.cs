@@ -26,10 +26,11 @@ public static class InstantPotionRule
     public const int Plenty = 10;
 
     /// <summary>The HP share under which one goes in; 0 with none left.</summary>
-    public static float Line(int inBag, int enemiesOnUs, bool boss)
+    /// <param name="warned">EchoAI sees danger: the spare ones go as if there were plenty.</param>
+    public static float Line(int inBag, int enemiesOnUs, bool boss, bool warned = false)
         => inBag <= 0 ? 0f
             : inBag <= Reserve ? 0.5f
-            : inBag >= Plenty ? 0.8f
+            : inBag >= Plenty || warned ? 0.8f
             : boss || enemiesOnUs >= 3 ? 0.7f
             : 0.6f;
 

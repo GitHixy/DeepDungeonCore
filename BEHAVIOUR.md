@@ -100,7 +100,7 @@ this file changes.
 
 ## 8. Defensives
 
-- Tanks: the short defensive before a big hit, with two or more on us, or under 80% HP. Then Rampart, then the big one, never both at once.
+- Tanks: the short defensive before a big hit, with two or more on us, under 80% HP, or when EchoAI warns. Then Rampart, then the big one, never both at once.
 - Reprisal with two or more in reach. Thrill of Battle under 50%.
 - Invulnerability under 20% HP, or right before a cast that would kill.
 - Caught inside an area as it lands, on the deep floors (Palace from 101, Heaven-on-High and Pilgrim's Traverse from 71, Orthos from 31): the invulnerability goes up in the last second, whatever HP is left. The same on 61-70 of Heaven-on-High and Pilgrim's Traverse, under 85% HP. Not on boss floors.
@@ -120,7 +120,7 @@ this file changes.
 - Regen potions that drop (Palace of the Dead) are drunk freely: at the start of dangerous fights, and again when the regen ends.
 - Regen potions that are mostly bought (the other dungeons) wait until the fight has really hurt. In Heaven-on-High and Pilgrim's Traverse, from floor 61, a little sooner: under 75% HP with three or more on us, about 67% with two or on a boss, 50% with one. Back to half HP when too few are left to last to the boss.
 - A new one never goes over a regen with more than 3 seconds left.
-- Instant potions (Hyper, Super, Max): with ten or more, under 80% HP in a fight. With fewer, later. The last two wait for 50%.
+- Instant potions (Hyper, Super, Max): with ten or more, under 80% HP in a fight. With fewer, later, or under 80% too when EchoAI warns. The last two wait for 50%.
 - Resting with a regen running: no instant potion on top. Where HP doesn't come back by itself, an instant one ready within 15 seconds is waited for.
 - Palace of the Dead: a Super-Potion or Max-Potion you brought is drunk under 30% HP in a fight, when its cooldown allows. Main-stat potions share that cooldown and come first on bosses.
 - Main-stat potions: on bosses, on three or more past floor 50, or when the clock runs late. Not while you hold instant potions, which share the cooldown.
@@ -223,4 +223,4 @@ this file changes.
 - Shared, unless you turn it off: floors, maps, fights and that a run is going on, under a random id. No character name, world or chat.
 - "Report a bug", in the overlay and in Diagnostics, sends what you write and, if you leave it on, the plugin's log. Only when you press Send, and without your character name or Windows user name.
 - After a report the plugin asks the site for an answer at the start and every half hour, for 60 days, with the same random id. Without a report it asks once at the start, if the anonymous stats are on. An answer shows as "The dev has responded" in the overlay and the main window: a click opens it, with where the report stands. It shows again when that changes.
-- EchoAI looks at every fight once a second and says how likely HP is to fall under 30% within ten seconds. It only watches: nothing acts on it. The shared recordings also hold what the plugin chose (pack size, rests, pomanders, stones) and what it had at that moment, for EchoAI to learn from.
+- EchoAI looks at every fight ten times a second and says how likely HP is to fall under 30% within ten seconds. From about 10% it warns: a tank's short defensive and a spare instant potion go in sooner. Nothing else acts on it. The shared recordings also hold what the plugin chose (pack size, rests, pomanders, stones) and what it had at that moment, for EchoAI to learn from.

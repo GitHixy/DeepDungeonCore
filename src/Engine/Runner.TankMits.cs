@@ -14,7 +14,7 @@ namespace AutoPalace.Engine;
 /// players saw their Warrior "never" use Raw Intuition, and on the deep floors one hit takes 40% before it would.
 ///
 /// - The short one: before a big hit (25%+ of max HP, measured here or by other installations), on two or more, or
-///   under 80%.
+///   under 80%, or when EchoAI warns.
 /// - Rampart, then the job's big one (never both at once): a 30%+ hit, any pack (two or more on us), one under 60%.
 /// - Reprisal with two or more in its 5y, or a big hit from something in reach; Thrill of Battle under 50%.
 /// The game says whether an action is learned and ready (level, job, cooldown, gauge), so base classes and
@@ -124,6 +124,11 @@ public sealed unsafe partial class Runner
         // The short one (Raw Intuition, Sheltron...: from level 56 and on): any big hit, a pack, or HP going.
         if ((big != null || onUs >= 2 || hp < 0.8f) && TryTankAction(am, shortMit, player.GameObjectId))
             Plugin.Log.Debug("Floor {Floor}: {Action} ({Why})", floor, ActionName(shortMit), big ?? $"{onUs} on us, HP {hp:P0}");
+        else if (Echo.Warns && TryTankAction(am, shortMit, player.GameObjectId))
+        {
+            Echo.Helped(ActionName(shortMit));
+            Note($"Floor {floor}: {ActionName(shortMit)} (EchoAI sees danger, {Echo.Risk:P0}).");
+        }
 
         // Rampart and the job's big one, never both at once, used freely (they come back): a big hit, a pack of three, two on us with HP under 85%, one with HP under 60%. Rampart first,
         // the big one when Rampart is down or on cooldown and it's getting worse.

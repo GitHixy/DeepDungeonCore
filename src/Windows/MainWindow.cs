@@ -373,8 +373,8 @@ public sealed partial class MainWindow : Window
                           + "style only after a clean floor at full health, never on a boss floor. Anonymous figures (floors, deaths, "
                           + "hits) are shared with every player, and recordings of your fights are sent to improve the bot and to train EchoAI, unless you turn that off in Settings.");
         if (Learning.EchoAI.Available)
-            ImGui.TextWrapped("EchoAI is the plugin's own model: it runs on this PC and watches every fight for danger. For now it only watches. "
-                              + "The more fights it learns from the better it gets, and the plan is to let it make decisions.");
+            ImGui.TextWrapped("EchoAI is the plugin's own model: it runs on this PC and watches every fight for danger. When it warns, a tank's short defensive and a spare instant potion go in sooner. "
+                              + "The more fights it learns from the better it gets, and the more it will be trusted with.");
         ImGui.Spacing();
 
         var role = GameActions.Role;
@@ -590,7 +590,7 @@ public sealed partial class MainWindow : Window
         {
             Toggle("Share fight recordings", () => Config.ShareFights, v => Config.ShareFights = v,
                 "Also sends a small recording of each floor (about 6 KB): where you and the monsters stood, what was cast, HP, the effects on you, the hits you took, the skills and items you used, what you held and what the plugin chose to do. "
-                + "It's how dodges, pulls and boss fights get better, and what EchoAI, the plugin's own model, is trained on so that one day it can decide. No names and no other players. Turned off, whatever is still waiting on your PC is deleted.");
+                + "It's how dodges, pulls and boss fights get better, and what EchoAI, the plugin's own model, is trained on. No names and no other players. Turned off, whatever is still waiting on your PC is deleted.");
             if (Config.ShareFights) ImGui.TextDisabled($"    {Runner.Fights.LastResult}");
         }
 
