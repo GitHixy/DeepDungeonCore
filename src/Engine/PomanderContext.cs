@@ -73,4 +73,16 @@ public sealed class PomanderContext
     /// <summary>Seconds left on Steel and Strength (0 when not up).</summary>
     public float SteelLeft;
     public float StrengthLeft;
+    /// <summary>Seconds left in the set's hour.</summary>
+    public float SetLeft = 3600;
+
+    /// <summary>Strength lasts eight minutes.</summary>
+    private const float StrengthCoversTheRest = 420;
+
+    /// <summary>
+    /// With seven minutes left and the boss not reached, a Strength lasts to the end of the set, boss included: nothing to
+    /// keep the last one for.
+    /// </summary>
+    public bool LastStrengthNow => !Palace.IsBossFloor && SetLeft <= StrengthCoversTheRest && StrengthLeft <= 120
+                                   && Palace.Count(Pomander.Strength) > 0 && !UsedThisFloor.Contains(Pomander.Strength);
 }

@@ -2130,6 +2130,7 @@ public sealed unsafe partial class Runner
             Gloom = GameActions.HasStatusNamed("Gloom"),
             SteelLeft = GameActions.BuffLeft(Ids.Steel, "Steel"),
             StrengthLeft = GameActions.BuffLeft(Ids.Strength, "Strength"),
+            SetLeft = (float)(TimeSpan.FromHours(1) - SetTime).TotalSeconds,
         };
 
         var choice = DecidePomander(ctx);

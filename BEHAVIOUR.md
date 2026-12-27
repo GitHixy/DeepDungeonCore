@@ -34,7 +34,7 @@ this file changes.
 - Nothing left to fight in sight, the exit still closed and nobody moving for five seconds: on to another room at once.
 - Nothing in sight for 8 seconds: a walk to where monsters usually stand, from the maps players share. After that, to rooms not seen yet.
 - Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away. With the open exit past one, even rooms away, we stand back and watch it up to 45 seconds at a time for that moment. Others asleep on every way there are first pulled out from range, one by one, and fought away from it.
-- Monsters that hear: near them we walk instead of running.
+- Monsters that hear: near them we walk instead of running. In a fight as well, from 50% HP, while no monster is casting and we have nothing to get away from. Tanks taking packs don't.
 
 ## 4. Tanks and packs
 
@@ -201,6 +201,7 @@ this file changes.
 - With HP low, no Steel is used when the only monster on us will be dead within 4 seconds at the pace of the fight. Under 25% HP it is.
 - Each plugin has its own rules for what to use and when. The core asks the game, checks that it went through and tries again if not.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
+- Seven minutes left and the boss not reached: the last Strength is used at once, as it lasts to the end of the set.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
 - After a Concealment, used with the exit open and monsters asleep across the way, VBM is off and we walk straight onto the exit. Nothing is used on the way, because any action would show us.
 - Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, where almost every run ends. HP running low still uses one.
