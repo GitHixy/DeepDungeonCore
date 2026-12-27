@@ -617,6 +617,7 @@ public sealed partial class MainWindow : Window
         Toggle("Status overlay while running", () => Config.ShowOverlay, v => Config.ShowOverlay = v);
         Toggle("Close this window when a run starts", () => Config.HideWindowWhileRunning, v => Config.HideWindowWhileRunning = v);
         Toggle("Lock the overlay", () => Config.OverlayLocked, v => Config.OverlayLocked = v);
+        CinemaKeyRow();
         var notice = (int)Config.AfterUpdate;
         ImGui.SetNextItemWidth(260);
         if (ImGui.Combo("After an update", ref notice, UpdateNoticeLabels, UpdateNoticeLabels.Length))
@@ -664,6 +665,26 @@ public sealed partial class MainWindow : Window
         if (Theme.GhostButton("What's new")) plugin.ChangelogWindow.ShowAll();
     }
 
+
+    private bool pickingCinemaKey;
+
+    private void CinemaKeyRow()
+    {
+        var key = Config.CinemaKey;
+        if (ImGui.Button(pickingCinemaKey ? "Press a key…###cinemakey" : $"{(key == 0 ? "No key" : (Dalamud.Game.ClientState.Keys.VirtualKey)key)}###cinemakey", new Vector2(160, 0)))
+            pickingCinemaKey = !pickingCinemaKey;
+        ImGui.SameLine();
+        ImGui.TextUnformatted("Cinematic camera");
+        if (key != 0)
+        {
+            ImGui.SameLine();
+            if (ImGui.SmallButton("Clear##cinemakey")) { Config.CinemaKey = 0; Changed(); }
+        }
+        if (!pickingCinemaKey || Cinema.Cinema.Held() is not (> 0 and var held)) return;
+        Config.CinemaKey = held;
+        pickingCinemaKey = false;
+        Changed();
+    }
 
     private void Toggle(string label, Func<bool> get, Action<bool> set, string? help = null)
     {

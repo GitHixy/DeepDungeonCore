@@ -62,6 +62,22 @@ public static class Walls
         return max;
     }
 
+    /// <summary>How far a straight line gets from one point towards another before something stops the sight, at any angle.</summary>
+    public static float Free(Vector3 from, Vector3 to)
+    {
+        var way = to - from;
+        var length = way.Length();
+        if (length < 0.01f) return length;
+        try
+        {
+            return Cast(from, way / length, length, Sight | Body, sweep: false, out var point) ? Vector3.Distance(from, point) : length;
+        }
+        catch
+        {
+            return length;
+        }
+    }
+
     /// <summary>Something low right ahead (a step, the foot of a staircase) with nothing at chest height: a jump gets over it.</summary>
     public static bool LowObstacle(Vector3 from, Vector3 dir)
     {

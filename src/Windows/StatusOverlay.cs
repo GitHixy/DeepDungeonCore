@@ -127,19 +127,7 @@ public sealed class StatusOverlay
             Header(runner);
             Theme.UpdateBanner(plugin.Updates.NewerVersion, compact: true);
             plugin.BugAnswersWindow.Badge();
-            if (runner.Snap.InPalace)
-            {
-                SetClock(runner);
-                CairnBar(runner);
-                Stats(runner, cfg);
-                PomanderPanel(runner);
-                Stones(runner);
-                Now(runner);
-                Buffs(runner);
-                Dangers(runner);
-            }
-            else Line(runner.Step, Theme.Text);
-            Learning(runner);
+            Body(runner, cfg);
             var body = ImGui.GetCursorPosY();
             var now = DateTime.UtcNow;
             if (body >= bodyHeight - 0.5f) { bodyHeight = body; shorterSince = DateTime.MinValue; }
@@ -153,6 +141,51 @@ public sealed class StatusOverlay
         }
         ImGui.End();
         ImGui.PopStyleVar(2);
+    }
+
+    private static void Body(Runner runner, Models.Configuration cfg)
+    {
+        if (runner.Snap.InPalace)
+        {
+            SetClock(runner);
+            CairnBar(runner);
+            Stats(runner, cfg);
+            PomanderPanel(runner);
+            Stones(runner);
+            Now(runner);
+            Buffs(runner);
+            Dangers(runner);
+        }
+        else Line(runner.Step, Theme.Text);
+        Learning(runner);
+    }
+
+    private float besideHeight = 600f;
+
+    /// <summary>The same card for the cinematic camera: on the left, see-through, only to look at, with the latest events.</summary>
+    public void DrawBeside()
+    {
+        var runner = plugin.Runner;
+        using var theme = Theme.Push();
+        var vp = ImGui.GetMainViewport();
+        ImGui.SetNextWindowPos(vp.Pos + new Vector2(28, MathF.Max(20f, (vp.Size.Y - besideHeight) * 0.5f)));
+        ImGui.SetNextWindowSize(new Vector2(Width * 1.3f, besideHeight));
+        ImGui.SetNextWindowBgAlpha(0.5f);
+        ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(6, 3));
+        ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(12, 10));
+        ImGui.PushStyleVar(ImGuiStyleVar.Alpha, 0.92f);
+        if (ImGui.Begin($"{Dungeon.Current.PluginName} film###{Dungeon.Current.PluginName}Film", ImGuiWindowFlags.NoDecoration | ImGuiWindowFlags.NoInputs
+                | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoSavedSettings))
+        {
+            Header(runner);
+            Body(runner, plugin.Configuration);
+            Section("LATEST");
+            foreach (var (at, text) in runner.Events.TakeLast(6).Reverse())
+                Line($"{at:HH:mm:ss}  {text}", Theme.Text with { W = Math.Clamp(1f - (float)(DateTime.Now - at).TotalSeconds / 60f, 0.4f, 1f) });
+            besideHeight = ImGui.GetCursorPosY() + ImGui.GetStyle().WindowPadding.Y;
+        }
+        ImGui.End();
+        ImGui.PopStyleVar(3);
     }
 
     // ------------------------------------------------------------------ helpers

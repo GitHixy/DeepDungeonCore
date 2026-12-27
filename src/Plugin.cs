@@ -36,6 +36,8 @@ public sealed class Plugin : IDalamudPlugin
     [PluginService] public static IChatGui ChatGui { get; private set; } = null!;
     [PluginService] public static ITargetManager TargetManager { get; private set; } = null!;
     [PluginService] public static IGameInteropProvider GameInterop { get; private set; } = null!;
+    [PluginService] public static IKeyState KeyState { get; private set; } = null!;
+    [PluginService] public static IGameConfig GameConfig { get; private set; } = null!;
     [PluginService] public static IToastGui ToastGui { get; private set; } = null!;
 
     /// <summary>Plugin-wide logger: writes to Dalamud's log and keeps a copy for the Diagnostics page.</summary>
@@ -44,6 +46,7 @@ public sealed class Plugin : IDalamudPlugin
     public ConfigurationService ConfigService { get; }
     public Services.UpdateCheck Updates { get; private set; } = null!;
     public Runner Runner { get; }
+    public Cinema.Cinema Cinema { get; }
     public MainWindow MainWindow { get; }
     public StatusOverlay Overlay { get; }
     public ChangelogWindow ChangelogWindow { get; }
@@ -67,6 +70,7 @@ public sealed class Plugin : IDalamudPlugin
 
             ConfigService = new ConfigurationService();
             Runner = new Runner(this);
+            Cinema = new Cinema.Cinema(this);
             MainWindow = new MainWindow(this);
             Overlay = new StatusOverlay(this);
             ChangelogWindow = new ChangelogWindow(this);
@@ -111,6 +115,7 @@ public sealed class Plugin : IDalamudPlugin
             PluginInterface.UiBuilder.OpenMainUi -= OpenMainUi;
             Framework.Update -= OnFrameworkUpdate;
 
+            Cinema?.Dispose();
             Runner?.Dispose();
             MainWindow?.Dispose();
             ChangelogWindow?.Dispose();
@@ -187,6 +192,7 @@ public sealed class Plugin : IDalamudPlugin
             Runner.ResumeIfReloaded();
             Runner.Update();
             Runner.TickClosing();
+            Cinema.Update();
             if (Runner.DependenciesNeedAttention)
             {
                 Runner.DependenciesNeedAttention = false;
@@ -205,6 +211,11 @@ public sealed class Plugin : IDalamudPlugin
     {
         try
         {
+            if (Cinema.On)
+            {
+                Cinema.Draw();
+                return;
+            }
             Overlay.Draw();
             MainWindow.Draw();
             ChangelogWindow.Draw();

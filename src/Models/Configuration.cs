@@ -214,6 +214,8 @@ public sealed class Configuration
     public bool EchoToChat { get; set; } = true;
     public bool ShowOverlay { get; set; } = true;
     public bool OverlayLocked { get; set; }
+    /// <summary>The virtual key that starts and ends the cinematic camera; 0 for none.</summary>
+    public int CinemaKey { get; set; }
     public bool HideWindowWhileRunning { get; set; } = true;
 
     public void Sanitize()
