@@ -16,7 +16,7 @@ public static class PackRule
     public static int WhereOneIsHard(int pull, bool hard) => hard ? System.Math.Min(pull, 2) : pull;
 
     /// <summary>
-    /// One at a time, however well packs went: this deep each monster takes as long in a pack as alone, others join on
+    /// One at a time, however well packs went: this deep a pack gains little or no time, others join on
     /// their own, and tanks die with four or more on them. Anointed's regen still holds a pack.
     /// </summary>
     public static bool Alone(int floor, int from, bool anointed) => floor >= from && !anointed;
