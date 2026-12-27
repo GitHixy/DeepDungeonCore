@@ -8,7 +8,7 @@ namespace AutoPalace.Windows;
 
 /// <summary>
 /// The risk EchoAI saw over the last minute, scrolling with the clock like a heart monitor: now on the right, and a
-/// dashed line where it warns.
+/// dashed line where it gets serious.
 /// </summary>
 internal static class EchoTrace
 {
@@ -17,25 +17,34 @@ internal static class EchoTrace
     private static float shown;
 
     /// <summary>
-    /// How high a risk sits, 0 to 1, twice the threshold at the top. The square root spreads out the small risks, which
+    /// How high a risk sits, 0 to 1, 60% at the top. The square root spreads out the small risks, which
     /// are most of them.
     /// </summary>
-    internal static float Level(double risk, double threshold) => MathF.Sqrt((float)Math.Clamp(risk / (2 * threshold), 0, 1));
+    internal static float Level(double risk) => MathF.Sqrt((float)Math.Clamp(risk / 0.6, 0, 1));
 
-    public static void Draw(EchoAI echo, double threshold, Vector4 color, float width)
+    /// <summary>
+    /// The risk from which it's red. EchoAI acts far sooner (<see cref="EchoModel.Threshold"/>, about 10%), but there three warnings in
+    /// four come to nothing: of those past 30%, two in three end under 30% HP.
+    /// </summary>
+    private const double Serious = 0.3;
+
+    /// <summary>Green while EchoAI is calm, amber while it's careful, red when it's likely to go badly.</summary>
+    internal static Vector4 Tone(double risk, double careful) => risk >= Serious ? Theme.Bad : risk >= careful ? Theme.Warn : Theme.Good;
+
+    public static void Draw(EchoAI echo, double careful, Vector4 color, float width)
     {
         var dl = ImGui.GetWindowDrawList();
         var p = ImGui.GetCursorScreenPos();
         var max = p + new Vector2(width, Height);
         var top = p.Y + Caption + 3f;
         var bottom = max.Y - 4f;
-        float Y(double risk) => bottom - (bottom - top) * Level(risk, threshold);
+        float Y(double risk) => bottom - (bottom - top) * Level(risk);
 
         dl.AddRectFilled(p, max, Theme.U32(Theme.Panel, 0.95f), 6f);
         dl.AddRect(p, max, Theme.U32(color, 0.4f), 6f, ImDrawFlags.None, 1f);
         dl.PushClipRect(p + new Vector2(1, 1), max - new Vector2(1, 1), true);
 
-        var warnAt = Y(threshold);
+        var warnAt = Y(Serious);
         for (var x = p.X + 4; x < max.X - 4; x += 7)
             dl.AddLine(new Vector2(x, warnAt), new Vector2(x + 3, warnAt), Theme.U32(Theme.Bad, 0.45f), 1f);
 
@@ -69,7 +78,7 @@ internal static class EchoTrace
                 else
                 {
                     var worst = Math.Max(from.Risk, eased);
-                    var tone = worst >= threshold ? Theme.Bad : worst >= threshold / 2 ? Theme.Warn : Theme.Good;
+                    var tone = Tone(worst, careful);
                     dl.AddQuadFilled(a, b, new Vector2(b.X, bottom), new Vector2(a.X, bottom), Theme.U32(tone, 0.16f));
                     dl.AddLine(a, b, Theme.U32(tone, 0.95f), 1.8f);
                 }
