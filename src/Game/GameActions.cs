@@ -328,6 +328,8 @@ public static unsafe class GameActions
         ["MCH"] = 2866, ["BRD"] = 97, ["ARC"] = 97, ["DNC"] = 15989,
     };
 
+    public static bool HasFirstShot => FirstShots.ContainsKey(JobAbbreviation);
+
     /// <summary>
     /// Opens on the target with the job's ranged pull or, for physical ranged jobs, its first shot: for VBM standing
     /// still in front of a monster out of a fight (a pre-pull buff refused, status 581, over and over).

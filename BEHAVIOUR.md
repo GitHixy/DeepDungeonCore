@@ -29,7 +29,8 @@ this file changes.
 - Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
 - A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from.
 - Where two at once are too much, pairs are split as well: deep floors for damage dealers, all of Eureka Orthos, and any floor without items or without natural HP regen.
-- Too close to pull only one: a few steps back first.
+- Too close to pull only one: a few steps back first, well clear of the others or, with no such spot, just out of their reach. In a crowd of four or more, when one can't be pulled out, two others of it are tried. When VBM doesn't open on it within 2.5 seconds, a ranged job sends its first shot itself. If the pull fails, we don't walk into the group instead (tanks taking packs do).
+- Pilgrim's Traverse 76-79 and 86-89: Forgiven Corruption and Invoked Baal cast an attack that kills from 45 yalms while nobody fights them. We hide behind a wall from it, from both if two cast at once. With no cover in reach the caster is pulled, which ends it.
 - Nothing left to fight in sight, the exit still closed and nobody moving for five seconds: on to another room at once.
 - Nothing in sight for 8 seconds: a walk to where monsters usually stand, from the maps players share. After that, to rooms not seen yet.
 - Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away. With the open exit past one, even rooms away, we stand back and watch it up to 45 seconds at a time for that moment. Others asleep on every way there are first pulled out from range, one by one, and fought away from it.
@@ -135,6 +136,7 @@ this file changes.
 - Rest starts under 70% HP for damage dealers, 60% for tanks and healers. On deep floors 85% and 75%.
 - It goes on for about another quarter of the HP bar. Melee get going at 80% above the deep floors.
 - Healers, Paladin, Dancer and Red Mage heal themselves. Healers also cleanse.
+- A monster within about 16 yalms and in sight: first to a quiet spot up to 26 yalms away, clear of possible traps. The same when one comes along while we rest, three times at most.
 - Poison, Silence and other short debuffs are waited out, or cured with Echo Drops when it's Silence.
 - Where HP doesn't come back by itself, a regen potion that's only bought is drunk under 60% HP when no instant one is about to be ready.
 - With items blocked, fights start from 85% HP or more. Tanks and healers only from floor 51.
@@ -148,7 +150,7 @@ this file changes.
 - Standing still for 5 seconds in the opening between two rooms, out of combat: we walk 14 yalms on into the room we were coming to, when there is a way clear of possible traps. Once per opening, then the rules below.
 - After getting stuck, coffers are left alone for the rest of the floor only if one is within 45 yalms: it may be what we couldn't get to.
 - Stuck with possible traps next to us: a Safety with three or more around, else a Sight, else they are ignored for 12 seconds. With none next to us nothing is spent, and after 20 seconds we walk to another monster (or to the open way out) ourselves.
-- No clean way: another way round, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP. To an open exit, up to six from 90% HP once VBM has had half a minute.
+- No clean way: another way round, up to 40 yalms longer if it wakes no more monsters, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP. To an open exit, up to six from 90% HP once VBM has had half a minute.
 - Stuck in one spot for 20 seconds with possible traps on every way out: the same Safety, Sight or 12 seconds of ignoring them, at once. After two of those on a floor, from 90% HP, the way past the fewest spots.
 - Corridors the floor doesn't have are known, and walks go through the open doors.
 - No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.

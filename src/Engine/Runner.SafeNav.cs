@@ -47,7 +47,7 @@ public sealed unsafe partial class Runner
     /// <summary>After handing a walk over to VBM, don't take it back before this.</summary>
     private DateTime selfWalkBlockedUntil = DateTime.MinValue;
 
-    private bool SafeNavBusy => safeTask != null;
+    private bool SafeNavBusy => safeTask != null || (roundWalls != null && roundTrapsSince != null);
 
     private RendRule.Leap leap;
 
@@ -531,8 +531,9 @@ public sealed unsafe partial class Runner
             if (safeTask != null) return;
         }
 
-        // After a Sight these are traps, not places where one may be: a way between them step by step.
-        if (pomanderTookEffect.Contains(Pomander.Sight) && !trapsRounded)
+        // The re-plans go round one spot at a time, and miss the way round the other side of a room with several in a row: step
+        // by step instead. For a walk that can be given up only after a Sight, when these are traps for certain.
+        if (!trapsRounded && (pomanderTookEffect.Contains(Pomander.Sight) || (!GameActions.InCombat && (!safeOptional || safeFewTrapsOk))))
         {
             trapsRounded = true;
             GoRoundWalls(player.Position, roundTraps: true);
@@ -541,7 +542,7 @@ public sealed unsafe partial class Runner
         NoCleanWay(now);
     }
 
-    /// <summary>This walk has already looked for a way step by step between the traps a Sight showed.</summary>
+    /// <summary>This walk has already looked for a way step by step between the traps.</summary>
     private bool trapsRounded;
 
     /// <summary>Every way there passes a trap, possible or real.</summary>
@@ -772,16 +773,30 @@ public sealed unsafe partial class Runner
 
     private StepSearch? roundWalls;
 
-    /// <summary>The search under way is for a way between shown traps, since then. Null for one round walls.</summary>
+    /// <summary>The search under way is for a way between traps, since then. Null for one round walls.</summary>
     private DateTime? roundTrapsSince;
 
     private void GoRoundWalls(Vector3 from, bool roundTraps = false)
     {
         roundTrapsSince = roundTraps ? DateTime.UtcNow : null;
-        var reach = 60f + 2f * GameActions.FlatDistance(from, safeGoal);
+        var reach = roundTraps && MaybeTraps && bestPath != null ? TrapRule.LongestRound(Length(from, bestPath)) : 60f + 2f * GameActions.FlatDistance(from, safeGoal);
         var goal = safeGoal;
         var shut = roundTraps ? TrapSpots().Where(t => GameActions.FlatDistance(t, goal) >= 2.5f).ToList() : null;
         roundWalls = new(from, reach, StepsFrom(from, reach, shut), spot => GameActions.FlatDistance(spot, goal) < 2.5f, goal);
+    }
+
+    /// <summary>The spots are where a trap may be, not where a Sight has shown one.</summary>
+    private bool MaybeTraps => !pomanderTookEffect.Contains(Pomander.Sight);
+
+    private static float Length(Vector3 from, IReadOnlyList<Vector3> path)
+    {
+        var length = 0f;
+        foreach (var next in path)
+        {
+            length += GameActions.FlatDistance(from, next);
+            from = next;
+        }
+        return length;
     }
 
     /// <summary>Goes on looking for the way round; the navmesh's circles are next when there's none.</summary>
@@ -791,12 +806,18 @@ public sealed unsafe partial class Runner
         if (player == null || GameActions.InCombat) { roundWalls = null; return; }
         var started = Stopwatch.GetTimestamp();
         // Between traps, no longer than a few seconds: we stand still meanwhile.
-        var late = roundTrapsSince is { } since && now - since > TimeSpan.FromSeconds(6);
+        var late = roundTrapsSince is { } since && now - since > TimeSpan.FromSeconds(MaybeTraps ? 3 : 6);
         if (!roundWalls!.Run(() => Stopwatch.GetElapsedTime(started).TotalMilliseconds > 3) && !late) return;
         var (path, looked) = (roundWalls.Path, roundWalls.Looked);
         roundWalls = null;
-        Plugin.Log.Debug("Floor {Floor}: way round the {Of} to {What}: {Path} ({Cells} cells)", floor, roundTrapsSince != null ? "traps shown" : "walls", safeWhat,
+        Plugin.Log.Debug("Floor {Floor}: way round the {Of} to {What}: {Path} ({Cells} cells)", floor, roundTrapsSince == null ? "walls" : MaybeTraps ? "possible traps" : "traps shown", safeWhat,
             path == null ? "none" : string.Join(" > ", path.Select(p => $"{p.X:F1}, {p.Z:F1}")), looked);
+        if (path != null && roundTrapsSince != null && MaybeTraps && bestPath != null
+            && !TrapRule.RoundIsBetter(AggroOnPath(player.Position, path, safeGoal).Count, AggroOnPath(player.Position, bestPath, safeGoal).Count))
+        {
+            Plugin.Log.Debug("Floor {Floor}: that way round wakes more, not taking it", floor);
+            path = null;
+        }
         if (path == null && roundTrapsSince != null)
         {
             NoCleanWay(now);

@@ -44,5 +44,12 @@ public static class RecoveryRule
     /// <summary>The HP to step on an exit with that may be a fake: a Landmine under it takes 80%.</summary>
     public static float BeforeUnsureExit(bool waiting) => waiting ? 0.95f : 0.9f;
 
+    /// <summary>Whether a monster is too near to rest here. A few yalms more than it notices: it may turn or take a step.</summary>
+    /// <param name="far">From its hitbox.</param>
+    public static bool TooNearToRest(float far, float notices, bool inSight) => inSight && far < notices + 5f;
+
+    /// <summary>Whether a spot is quiet as far as one monster goes: farther still in the open, or we would move again at once.</summary>
+    public static bool QuietToRest(float far, float notices, bool inSight) => far >= notices + (inSight ? 8f : 0f);
+
     private const float MeleeReady = 0.8f;
 }

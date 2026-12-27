@@ -20,6 +20,9 @@ public static class LastStandRule
     /// <param name="stillIn">Where we'll be as it lands is inside too.</param>
     public static bool Caught(float castLeft, bool inside, bool stillIn, bool ownWalk) => inside && stillIn && castLeft <= (ownWalk ? 1f : 0.6f);
 
+    /// <summary>Out of a fight and out of a wide cast's way: whether it lands so soon that we stay there for it.</summary>
+    public static bool StayHidden(float castLeft) => castLeft < 5f;
+
     /// <summary>The walk to cover ends half a second or more before the hit. Asked again on the way, so one held up on it stops counting.</summary>
     public static bool ThereInTime(Vector3 at, IReadOnlyList<Vector3> path, float runSpeed, float castLeft)
         => LeftToWalk(at, path) / runSpeed <= castLeft - 0.5f;

@@ -205,7 +205,7 @@ public sealed unsafe partial class Runner
 
         if (floor == Dungeon.Current.LastFloor) UpdateLastFloor(now);
         else if (Snap.IsBossFloor) UpdateBoss(now);
-        else if (steppingOut && dodgeHeld && !GameActions.InCombat)
+        else if ((steppingOut || coverHeld) && dodgeHeld && !GameActions.InCombat)
         {
             // Resting, coffers, the exit and pomanders all wait for it to land.
             SetStep(Phase.Exploring, $"Floor {floor}: out of an attack from afar");
@@ -554,6 +554,15 @@ public sealed unsafe partial class Runner
             return false;
         }
 
+        if (holdingForRecovery && RestInQuiet(now))
+        {
+            SetStep(Phase.Exploring, $"Floor {floor}: to a quiet spot to rest");
+            watchSince = DateTime.MinValue;
+            areaSince = DateTime.MinValue;
+            combatWatchSince = DateTime.MinValue;
+            return true;
+        }
+
         // A job's own heal out of combat beats standing around, and works with Item Penalty or no natural regen.
         // Once started it heals on up to the goal, not just past the threshold.
         var healTo = !CanSelfHeal ? RecoverBelowHp()
@@ -886,6 +895,7 @@ public sealed unsafe partial class Runner
     {
         if (!holdingForRecovery) return;
         holdingForRecovery = false;
+        EndQuietRest();
         focusPreset = false;
         Halt("recovery", false);
     }

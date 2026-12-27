@@ -36,6 +36,8 @@ public sealed partial class Runner
     private ulong lureTarget;
     private DateTime lureSince = DateTime.MinValue;
     private DateTime lureAtSpotSince = DateTime.MinValue;
+    /// <summary>The wait our own shot was already sent in.</summary>
+    private DateTime lureOwnShotAt;
     private DateTime lureTick = DateTime.MinValue;
     private DateTime lureProgressAt = DateTime.MinValue;
     private DateTime lureWalkAt = DateTime.MinValue;
@@ -179,8 +181,8 @@ public sealed partial class Runner
 
         // ------------------------------------------------ the monster VBM is about to pull, with company
         // Only while VBM is out pulling (once the Cairn is open it heads there and pulls nothing).
-        if (canLure && !Snap.PassageActive && Plugin.TargetManager.Target is IBattleNpc next && GameActions.IsEnemy(next) && !next.IsDead
-            && next.IsTargetable && !InFight(next) && MayLure(next, player.Position)
+        if (canLure && !Snap.PassageActive && Plugin.TargetManager.Target is IBattleNpc picked && GameActions.IsEnemy(picked) && !picked.IsDead
+            && picked.IsTargetable && !InFight(picked) && OneOfItsGroup(picked, player.Position) is { } next
             && Vector3.Distance(next.Position, player.Position) < 45f)
         {
             var companyList = SleepersAround(next.Position, next.HitboxRadius + AggroReach + 4f)
@@ -197,6 +199,18 @@ public sealed partial class Runner
         EndLure();
         // Nothing to lure: the next monster on the way to the Cairn rather than just the closest (Runner.PackSeek).
         return SeekPack(now, player);
+    }
+
+    /// <summary>
+    /// The monster itself, or when that one couldn't be pulled out of a crowd, the nearest of the others that may be: given
+    /// up on, VBM walks in among them all.
+    /// </summary>
+    private IBattleNpc? OneOfItsGroup(IBattleNpc picked, Vector3 at)
+    {
+        if (MayLure(picked, at)) return picked;
+        var group = SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f).Where(n => n.GameObjectId != picked.GameObjectId).ToList();
+        if (!LureRule.TryAnother(group.Count, group.Count(n => lureFailed.Contains(n.GameObjectId)))) return null;
+        return group.Where(n => MayLure(n, at) && !NeverWake(n)).OrderBy(n => n.GameObjectId == lureTarget ? 0f : Vector3.Distance(n.Position, at)).FirstOrDefault();
     }
 
     /// <summary>
@@ -253,7 +267,7 @@ public sealed partial class Runner
         var shooter = !CanPullFromRange(player);
         var pullReach = shooter ? GameActions.RangedPullReach - 1f - lureCloser : LureDistance + 2f;
         var reachToGuard = Vector3.Distance(player.Position, guard.Position) - guard.HitboxRadius;
-        var clearHere = !SleepersAround(player.Position, AggroReach + 3f).Any(n => n.GameObjectId != guard.GameObjectId);
+        var clearHere = !SleepersAround(player.Position, AggroReach + (lureSpotTight && lureSpotFor == guard.GameObjectId ? LureRule.TightSpot : LureRule.WideSpot) - 0.5f).Any(n => n.GameObjectId != guard.GameObjectId);
         // A caster's range often starts behind a corner: on until the monster is in sight.
         var unseen = (lureNeedsSight || !shooter) && Walls.SightBlocked(guard.Position, player.Position);
         if (lureAtSpotSince == DateTime.MinValue && (reachToGuard > pullReach || !clearHere || unseen))
@@ -339,7 +353,18 @@ public sealed partial class Runner
             }
             return LureState.Busy;
         }
-        Halt("lure", false);
+        // One pull in twelve VBM doesn't open at all: after a while, the first shot ourselves, with VBM quiet for it.
+        var waited = now - lureAtSpotSince;
+        var ownShot = LureRule.OwnShot(waited.TotalSeconds, player.IsCasting) && GameActions.HasFirstShot;
+        Halt("lure", ownShot);
+        if (ownShot && waited > TimeSpan.FromSeconds(3) && lureOwnShotAt != lureAtSpotSince)
+        {
+            lureOwnShotAt = lureAtSpotSince;
+            var sent = GameActions.FirstStrike(guard, out var refused);
+            Plugin.Log.Debug("Floor {Floor}: VBM isn't opening on {Name} at {Dist:F0} y, our own shot: {Result}, status {Status}",
+                floor, guard.En(), reachToGuard, sent ? "sent" : "refused", refused);
+        }
+        if (lureHeld && !ownShot) Vbm.Set("AIConfig", "ForbidMovement", "true");
         if (!lureHeld)
         {
             lureHeld = true;
@@ -350,7 +375,6 @@ public sealed partial class Runner
         if (Plugin.TargetManager.Target?.GameObjectId != guard.GameObjectId)
             Plugin.TargetManager.Target = guard;
         // Nothing landed in 5 s. A spell still on its way out gets to finish.
-        var waited = now - lureAtSpotSince;
         if (waited > TimeSpan.FromSeconds(player.IsCasting ? 8 : 5))
         {
             Plugin.Log.Debug("Floor {Floor}: no hit on {Name} from {Dist:F0} y in {S:F1} s: casting {Cast}, wall between {Wall}",

@@ -11,4 +11,16 @@ public static class LureRule
     /// </summary>
     public static int Company(bool noItems, bool noRegen, bool tank, bool late, int floor, int pairsApartFrom)
         => noItems || (!tank && !late && (noRegen || floor >= pairsApartFrom)) ? 1 : 2;
+
+    /// <summary>How far from the others' reach to pull from, and the least when there's no such spot. They notice from 10 y or so.</summary>
+    public const float WideSpot = 3.5f, TightSpot = 0.5f;
+
+    /// <summary>
+    /// Another of the group after one that couldn't be pulled out: with three or more around it, and three tries in all. Of 19
+    /// times one was given up in such a crowd, others woke in 11.
+    /// </summary>
+    public static bool TryAnother(int around, int failed) => around >= 3 && failed < 2;
+
+    /// <summary>The pull from range VBM should have opened a while ago: a second for our own shot, before the pull is given up.</summary>
+    public static bool OwnShot(double waited, bool casting) => !casting && waited is >= 2.5 and < 3.5;
 }

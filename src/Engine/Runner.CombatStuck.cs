@@ -30,6 +30,9 @@ public sealed unsafe partial class Runner
     private DateTime rangedHoldSince = DateTime.MinValue;
     private const bool RangedPullsEnabled = false;
 
+    /// <summary>Asleep this near the target, one wakes as we walk up to it.</summary>
+    private const float SleepersNext = 12f;
+
     private void EndRangedHold()
     {
         if (rangedHoldSince == DateTime.MinValue) return;
@@ -388,6 +391,21 @@ public sealed unsafe partial class Runner
             }
         }
         var dist = Vector3.Distance(player.Position, target.Position);
+
+        // Out of a fight, never on foot into a group we meant to pull one out of: VBM shoots at it from here, or another
+        // one is found.
+        if (!inCombat && !TankPacks && !InKillForm && !InFight(target)
+            && SleepersAround(target.Position, SleepersNext).Where(n => n.GameObjectId != target.GameObjectId).ToList() is { Count: > 0 } company && WorthLuring(company))
+        {
+            if (now - lastFarTargetNote > TimeSpan.FromSeconds(20))
+            {
+                lastFarTargetNote = now;
+                Note($"Floor {floor}: {target.En()} has {company.Count} more asleep next to it, not walking into them.");
+            }
+            combatWatchSince = now;
+            combatWatchPos = player.Position;
+            return false;
+        }
 
         // In a fight: one awake close by first, and never a walk up to a far one with sleepers around it (it's awake,
         // it comes to us; the walk would wake its group too).

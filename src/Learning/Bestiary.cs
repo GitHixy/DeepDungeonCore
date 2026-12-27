@@ -82,6 +82,8 @@ public sealed class BeastAbility
                             && (GetOut || Note.Contains("pointblank", StringComparison.OrdinalIgnoreCase)
                                 || Note.Contains("enrage", StringComparison.OrdinalIgnoreCase)
                                 || Note.Contains("otherwise kill you", StringComparison.OrdinalIgnoreCase));
+    /// <summary>Cast while nobody fights it, and over as soon as somebody does.</summary>
+    public bool EndsWhenPulled => Note.Contains("ends when pulled", StringComparison.OrdinalIgnoreCase);
     /// <summary>Leaves a debuff that kills whoever moves or acts (Passions' Heat).</summary>
     public bool Pyretic => Note.Contains("pyretic", StringComparison.OrdinalIgnoreCase);
     /// <summary>Pulls everyone near to the caster, with an AoE around it right after (Electromagnetism).</summary>
@@ -259,6 +261,7 @@ public static class Bestiary
                     }
                 }
             }
+            foreach (var extra in Missing) byAction.TryAdd(extra.ActionId, extra);
             lock (Gate)
             {
                 // NecroLens on top: danger, patrols; it also covers monsters OfDungeonsDeep doesn't.
@@ -290,6 +293,16 @@ public static class Bestiary
             Plugin.Log.Warning(ex, "Bestiary: couldn't build it");
         }
     }
+
+    /// <summary>
+    /// Moves the community data leaves out. These two are cast by monsters nobody is fighting, 45 y all around, and kill
+    /// from full HP: Forgiven Corruption's (Pilgrim's Traverse 76-79) and Invoked Baal's (86-89).
+    /// </summary>
+    private static readonly BeastAbility[] Missing =
+    [
+        new() { ActionId = 42523, MaxHpShare = 1, Warning = "pointblank", Note = "Rolling Barrage: out of combat only, can be LoSed, ends when pulled" },
+        new() { ActionId = 43133, MaxHpShare = 1, Warning = "pointblank", Note = "Incinerating Lahar: out of combat only, can be LoSed, ends when pulled" },
+    ];
 
     private static string AggroName(int aggro) => aggro switch { 0 => "Sight", 1 => "Sound", 2 => "Proximity", _ => string.Empty };
 

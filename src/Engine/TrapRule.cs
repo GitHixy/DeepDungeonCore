@@ -12,4 +12,13 @@ public static class TrapRule
         => nothingElse && hp >= 0.9f ? refusedBefore ? int.MaxValue : 6
             : !deep && hp >= 0.8f ? 3
             : 1;
+
+    /// <summary>
+    /// The longest way round instead of one past possible traps: about seven seconds more. Few of those walks set one off, so
+    /// not at any price.
+    /// </summary>
+    public static float LongestRound(float past) => past + 40f;
+
+    /// <summary>A monster woken is worse than a trap that may not be there.</summary>
+    public static bool RoundIsBetter(int wakesRound, int wakesPast) => wakesRound <= wakesPast;
 }

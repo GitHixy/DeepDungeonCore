@@ -4,6 +4,7 @@ using System.Diagnostics;
 using System.Linq;
 using System.Numerics;
 using AutoPalace.Game;
+using AutoPalace.Learning;
 using Dalamud.Game.ClientState.Objects.Types;
 
 namespace AutoPalace.Engine;
@@ -23,6 +24,8 @@ public sealed unsafe partial class Runner
     private ulong coverCaster;
     private StepSearch? coverSearch;
     private bool noCover;
+    /// <summary>The spot looked for is out of the way of every such cast, not of this one alone.</summary>
+    private bool coverFromAll;
     private int coverTries;
     private long coverTicks;
     private Vector3? hideGoal;
@@ -52,12 +55,14 @@ public sealed unsafe partial class Runner
     /// </summary>
     private void TakeCover(IBattleNpc caster, Vector3 at, DateTime now)
     {
-        var safe = OutOfItsWay(caster.Position, at, caster.CastActionId);
+        // Two at once (a pair of Forgiven Corruptions, a third of a second apart): cover from both, if there is any.
+        List<IBattleNpc> others = coverCaster == caster.GameObjectId && !coverFromAll ? [] : OthersToHideFrom(caster);
+        var safe = OutOfItsWay(caster.Position, at, caster.CastActionId) && others.All(o => OutOfItsWay(o.Position, at, o.CastActionId));
         // Cover starts at the corner, where a step aside gives it away: on to the spot chosen while there's time. It's
         // judged again on the way, a monster still takes a step or two after its cast began.
         if (coverCaster == caster.GameObjectId && hideGoal is { } chosen && Navmesh.Following && !DodgeStalled(at, now))
         {
-            if (InCover(caster.Position, chosen, caster.CastActionId))
+            if (InCover(caster.Position, chosen, caster.CastActionId) && others.All(o => InCover(o.Position, chosen, o.CastActionId)))
             {
                 if (!safe || GameActions.FlatDistance(at, chosen) / RunSpeed < CastLeft(caster) - 0.5f) return;
             }
@@ -68,6 +73,13 @@ public sealed unsafe partial class Runner
                 Plugin.Log.Debug("Cover: it moved, the spot is in its sight now");
                 Search();
             }
+        }
+        // Out of its way without having run from it: the floor goes on until it's about to land. Any step into its sight
+        // before that has us turn back.
+        if (safe && !GameActions.InCombat && coverCaster != caster.GameObjectId && !LastStandRule.StayHidden(CastLeft(caster)))
+        {
+            if (dodgeHeld) EndDodge();
+            return;
         }
         if (safe)
         {
@@ -83,9 +95,18 @@ public sealed unsafe partial class Runner
 
         if (coverCaster != caster.GameObjectId)
         {
+            // Whatever walk was being planned would take us off this one.
+            if (!GameActions.InCombat)
+            {
+                safeTask = null;
+                safeWaitFor = null;
+                roundWalls = null;
+                bestPath = null;
+            }
             HoldFor(caster, at, now, cover: true);
             coverCaster = caster.GameObjectId;
             noCover = false;
+            coverFromAll = true;
             coverTries = 0;
             hiddenNoted = 0;
             hideGoal = null;
@@ -100,7 +121,12 @@ public sealed unsafe partial class Runner
             if (Navmesh.Busy) Navmesh.Stop();
             return;
         }
-        if (noCover) { EndCoverHold(); return; }
+        if (noCover)
+        {
+            EndCoverHold();
+            PullToEnd(caster, now);
+            return;
+        }
         if (hideGoal is { } goal)
         {
             var stalled = DodgeStalled(at, now);
@@ -123,6 +149,13 @@ public sealed unsafe partial class Runner
         var path = coverSearch.Path;
         Plugin.Log.Debug("Cover: {Cells} cells in {Ms:F0} ms, {Path}", coverSearch.Looked, coverTicks * 1000.0 / Stopwatch.Frequency,
             path == null ? "none in reach" : string.Join(" > ", path.Select(p => $"{p.X:F1}, {p.Y:F1}, {p.Z:F1}")));
+        if (path == null && others.Count > 0)
+        {
+            coverFromAll = false;
+            others = [];
+            Search();
+            return;
+        }
         if (path == null) { GiveUp(); return; }
 
         hidePath = [at, .. path];
@@ -139,7 +172,7 @@ public sealed unsafe partial class Runner
         {
             Navmesh.Stop();
             coverTicks = 0;
-            coverSearch = NewCoverSearch(caster, at);
+            coverSearch = NewCoverSearch(caster, at, others);
         }
 
         void GiveUp()
@@ -158,13 +191,40 @@ public sealed unsafe partial class Runner
         }
     }
 
-    private StepSearch NewCoverSearch(IBattleNpc caster, Vector3 at)
+    /// <summary>
+    /// No way out of a cast that ends once its caster is pulled: that, then. VBM goes quiet for half a second first, its action
+    /// hook keeps anything but its own rotation out.
+    /// </summary>
+    private void PullToEnd(IBattleNpc caster, DateTime now)
+    {
+        if (InFight(caster) || Bestiary.Ability(caster.CastActionId) is not { EndsWhenPulled: true }) return;
+        if (rangedHoldSince == DateTime.MinValue)
+        {
+            rangedHoldSince = now;
+            Halt("ranged pull", true);
+            return;
+        }
+        if (now - rangedHoldSince < TimeSpan.FromSeconds(0.5)) return;
+        var sent = GameActions.FirstStrike(caster, out var status);
+        EndRangedHold();
+        Note($"Floor {floor}: no cover from {ActionName(caster.CastActionId)}, pulling the {caster.En()} to end it ({(sent ? "sent" : $"refused, status {status}")}).");
+    }
+
+    /// <summary>The other casts to hide from that land with this one or soon after.</summary>
+    private static List<IBattleNpc> OthersToHideFrom(IBattleNpc caster)
+        => Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => n.GameObjectId != caster.GameObjectId && GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && n.CastActionId != 0
+                        && CastLeft(n) < CastLeft(caster) + 4f && Bestiary.Ability(n.CastActionId) is { HideFrom: true })
+            .ToList();
+
+    private StepSearch NewCoverSearch(IBattleNpc caster, Vector3 at, List<IBattleNpc> others)
     {
         var cast = caster.CastActionId;
         // Half a second to spare: Quake's 5 s are just enough to run out of its 30 y.
         var left = Math.Max(0f, CastLeft(caster) - 0.5f);
         var reach = left * RunSpeed + (GameActions.SprintReady ? Math.Min(left, 10f) * RunSpeed * 0.3f : 0f);
-        return new(at, reach, StepsFrom(at, reach), spot => blockedHides.All(b => GameActions.FlatDistance(b, spot) >= 1.5f) && InCover(caster.Position, spot, cast));
+        return new(at, reach, StepsFrom(at, reach), spot => blockedHides.All(b => GameActions.FlatDistance(b, spot) >= 1.5f) && InCover(caster.Position, spot, cast)
+            && others.All(o => InCover(o.Position, spot, o.CastActionId)));
     }
 
     /// <summary>A spot to wait the cast out: out of its range, or a little past the corner of a wall, the cast's edge reaches round its end.</summary>
