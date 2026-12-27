@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using AutoPalace.Game;
 using Dalamud.Game.Chat;
+using Dalamud.Game.ClientState.Objects.Types;
 
 namespace AutoPalace.Engine;
 
@@ -32,6 +33,37 @@ public sealed partial class Runner
     /// <summary>When a full stack was left in its coffer (nothing gained by using one): stop going back to it.</summary>
     private DateTime overcapLeftAt = DateTime.MinValue;
 
+    /// <summary>The coffer in question, and since when one of ours is gone for what it holds.</summary>
+    private ulong overcapCoffer;
+    private ulong owedCoffer;
+    private Pomander owedPomander;
+    private DateTime owedSince = DateTime.MinValue;
+    private int owedFloor;
+
+    /// <summary>
+    /// One of three is gone for the pomander in this coffer and it's still in there. VBM goes back for it only while the way out is closed,
+    /// and a fight sends us elsewhere.
+    /// </summary>
+    private bool Owed(IGameObject o)
+        => o.GameObjectId == owedCoffer && owedFloor == floor && GameActions.Player is { } me
+           && CofferDetour.Owed(Snap.Count(owedPomander), (DateTime.UtcNow - owedSince).TotalSeconds, GameActions.FlatDistance(o.Position, me.Position));
+
+    /// <summary>Right in front of us, or nobody asleep around it nor on the way.</summary>
+    private bool FreeToFetch(IGameObject o, System.Numerics.Vector3 from)
+        => GameActions.FlatDistance(o.Position, from) < 5f
+           || (SleepersAround(o.Position, GuardRadius).Count == 0 && !SleeperOnTheWay(from, o.Position));
+
+    private void GoBackForIt(Pomander p, DateTime now)
+    {
+        if (overcapCoffer == 0) return;
+        owedCoffer = overcapCoffer;
+        owedPomander = p;
+        owedSince = now;
+        owedFloor = floor;
+        overcapCoffer = 0;
+        dropTried.Remove(owedCoffer);
+    }
+
     private void OnOvercapLogMessage(ILogMessage message)
     {
         // Each plugin of the family hears every dungeon's messages.
@@ -45,6 +77,10 @@ public sealed partial class Runner
             overcap = item;
             overcapAt = DateTime.UtcNow;
             overcapFloor = floor;
+            overcapCoffer = GameActions.Player is { } me
+                ? Plugin.ObjectTable.Where(o => o.BaseId == Dungeon.Current.GoldCoffer && o.IsTargetable && GameActions.FlatDistance(o.Position, me.Position) < 5f)
+                    .OrderBy(o => GameActions.FlatDistance(o.Position, me.Position)).FirstOrDefault()?.GameObjectId ?? 0
+                : 0;
             Plugin.Log.Info("Floor {Floor}: the coffer holds a {Pomander} and we have 3 already", floor, overcap);
         }
         catch (Exception ex)
@@ -59,12 +95,18 @@ public sealed partial class Runner
         if (overcap == Pomander.None) return;
         var p = overcap;
         // Stale (VBM went elsewhere, or the floor changed): forget it.
-        if (now - overcapAt > TimeSpan.FromSeconds(60) || Snap.Count(p) < 3 || overcapFloor != floor)
+        if (now - overcapAt > TimeSpan.FromSeconds(120) || Snap.Count(p) < 3 || overcapFloor != floor)
         {
+            // VBM can be set to use one by itself: the coffer is owed all the same.
+            if (overcapFloor == floor && Snap.Count(p) == 2) GoBackForIt(p, now);
             overcap = Pomander.None;
             return;
         }
-        if (GameActions.InCombat || GameActions.IsDead || GameActions.Transformed) return;
+        if (GameActions.InCombat || GameActions.IsDead || GameActions.Transformed || GameActions.Player is not { } player) return;
+        // Opened in a fight, we may be elsewhere by now: none is used for a coffer we wouldn't get back to.
+        var coffer = Plugin.ObjectTable.FirstOrDefault(o => o.GameObjectId == overcapCoffer);
+        if (coffer is not { IsTargetable: true } || !CofferDetour.Owed(0, 0, GameActions.FlatDistance(coffer.Position, player.Position))
+            || !FreeToFetch(coffer, player.Position)) return;
         // Nothing to gain: a transformation, Witching, Petrification or Storms out of combat would just be burnt (Storms' HP loss
         // comes back out of combat), and a second Raising is refused while one is armed. The coffer stays for later.
         // Alteration never: a mimic or a mandragora on the next floor is nothing we want.
@@ -95,6 +137,7 @@ public sealed partial class Runner
             Note($"Floor {floor}: {Palace.Name(p)} used to take the coffer's one (we had 3).");
             overcap = Pomander.None;
             overcapUsedAt = now;
+            GoBackForIt(p, now);
             dropInteracts = 0;
         }
     }

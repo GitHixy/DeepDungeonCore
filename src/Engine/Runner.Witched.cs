@@ -48,12 +48,13 @@ public sealed partial class Runner
                 EndDrag();
             }
         }
+        Vbm.SpreadSkills(Config.VbmPreset, Snap.IsBossFloor && GameActions.Role != "Tank" ? GameActions.JobAbbreviation : null);
         // Single target for a job with little AoE: on witched monsters, and on a boss's adds one at a time.
         if (SplashWakes()) splashHeldUntil = now.AddSeconds(SplashRule.Lingers);
         SingleTarget(now < splashHeldUntil ? "ForceST" : witchedFight || (DungeonHoldsFocus() && Snap.IsBossFloor && GameActions.InCombat) ? "ST" : null);
     }
 
-    /// <summary>One asleep in the splash of our target, from before the first shot, or of anything on us: VBM can shoot at those too.</summary>
+    /// <summary>One asleep in the splash of our target, from before the first shot, or of anything on us: the target can move to those.</summary>
     private bool SplashWakes()
     {
         if (Snap.IsBossFloor || GameActions.IsDead || GameActions.Player is not { } player || !SingleTargetWhenWitched.ContainsKey(GameActions.JobAbbreviation)) return false;
@@ -100,5 +101,6 @@ public sealed partial class Runner
     {
         witchedFight = false;
         ClearSingleTarget();
+        Vbm.SpreadSkills(Config.VbmPreset, null);
     }
 }

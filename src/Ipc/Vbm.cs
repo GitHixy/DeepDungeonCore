@@ -174,6 +174,19 @@ public sealed class Vbm
         Try(() => clearTransientStrategy?.InvokeFunc(preset, module, track) ?? false, false);
     }
 
+    private string? spreadModule;
+
+    /// <summary>On a boss floor nobody sleeps: the job's skills go where they hit the most. Null gives them back to our target.</summary>
+    public void SpreadSkills(string preset, string? job)
+    {
+        var module = job == null ? null : TargetingTrack.Module(job);
+        if (module == spreadModule) return;
+        if (spreadModule != null) ClearTransient(preset, spreadModule, "Targeting");
+        spreadModule = module;
+        if (module != null)
+            Plugin.Log.Debug("VBM picks where {Job}'s skills hit the most: {Ok}", job, SetTransient(preset, module, "Targeting", "Auto"));
+    }
+
     private string? stillPreset;
 
     /// <summary>
@@ -396,6 +409,7 @@ public sealed class Vbm
         {
             // The preset made again starts without the pause: asked for again on the next tick if still wanted.
             PickTargets();
+            SpreadSkills(name, null);
             var modules = new JsonObject();
 
             // Presets.ListAll only exists in VBM: ask for the sources by name instead.
@@ -433,6 +447,8 @@ public sealed class Vbm
                 return false;
             }
 
+            // Two or more on us and the Focus copy is on: here a skill sent anywhere but at our target only wakes somebody.
+            TargetingTrack.OurTargetOnly(modules, tanks: false);
             var preset = new JsonObject { ["Name"] = name, ["Modules"] = modules };
             var created = presetsCreate.InvokeFunc(preset.ToJsonString(), true);
             CreateFocusPreset(name, modules);
@@ -475,16 +491,7 @@ public sealed class Vbm
             // The job rotations' own "Targeting" (xan and others: Auto picks the best target for every action):
             // with two monsters on us the shots alternated between them while the player target stayed on one.
             // Manual: every action on our target.
-            foreach (var (key, node) in copy)
-            {
-                if (node is not JsonArray rot) continue;
-                // xan's job rotations have the track even when the preset doesn't list it (default Auto).
-                var xanJob = key.StartsWith("BossMod.Autorotation.xan.", StringComparison.Ordinal) && !key.EndsWith("DeepDungeonAI", StringComparison.Ordinal);
-                var had = false;
-                for (var i = rot.Count - 1; i >= 0; i--)
-                    if (rot[i]?["Track"]?.GetValue<string>() == "Targeting") { rot.RemoveAt(i); had = true; }
-                if (had || xanJob) rot.Add(new JsonObject { ["Track"] = "Targeting", ["Option"] = "Manual" });
-            }
+            TargetingTrack.OurTargetOnly(copy, tanks: true);
             var focus = new JsonObject { ["Name"] = FocusName(name), ["Modules"] = copy };
             if (presetsCreate.InvokeFunc(focus.ToJsonString(), true))
             {

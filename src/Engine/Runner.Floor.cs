@@ -1577,6 +1577,8 @@ public sealed unsafe partial class Runner
             ReleaseRecoveryHold();
             PinOnCairn(false);
             EndKeepClear(now);
+            // Cut short, not a try: back to it after the fight.
+            cairnCoffersTried.Remove(cairnCoffer);
             EndCairnCoffer();
             EndLure();
             EndSeek();

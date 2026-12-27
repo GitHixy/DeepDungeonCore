@@ -27,6 +27,10 @@ public static class CofferDetour
     public static bool Hurry(bool deep, bool late, System.TimeSpan setToSpare)
         => deep || (late && setToSpare < System.TimeSpan.FromMinutes(5));
 
+    /// <summary>A coffer one of three was used for, and not opened again yet: worth the way back while it's close and not long ago.</summary>
+    public static bool Owed(int held, double secondsSince, float distance)
+        => held < 3 && secondsSince < 120 && distance < 30f;
+
     /// <summary>
     /// The walk through the coffer against the straight one. With the way out not in sight yet: there and back.
     /// </summary>

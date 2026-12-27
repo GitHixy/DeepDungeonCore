@@ -106,7 +106,7 @@ public sealed partial class Runner
             .Where(o => IsCoffer(o) && !SilverUseless(o) && (!votivesOnly || IsVotive(o))
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
                         && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) || FetchVotive(o) || Wanted(o) ? SilverRule.Reach : reach)
-                        && (o.GameObjectId == dropGoing || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o)
+                        && (o.GameObjectId == dropGoing || Owed(o) || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
                                 && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
@@ -182,14 +182,14 @@ public sealed partial class Runner
         var left = coffers
             .Where(o => !dropTried.Contains(o.GameObjectId) && !packedCoffersLeft.Contains(o.GameObjectId)
                         // On the way out VBM has stopped opening them: no waiting to see whether it does.
-                        && (floorOverdue || !droppedByMobs.Contains(o.GameObjectId)
+                        && (floorOverdue || Owed(o) || !droppedByMobs.Contains(o.GameObjectId)
                             || (now - dropSeen[o.GameObjectId] > TimeSpan.FromSeconds(4)
                                 && now - dropCloser[o.GameObjectId].At > TimeSpan.FromSeconds(3)))
                         // Within reach already: VBM's to open, as long as it still opens them.
-                        && (floorOverdue || Snap.PassageActive || Vector3.Distance(o.Position, player.Position) >= 2.5f)
-                        && SleepersAround(o.Position, GuardRadius).Count == 0
-                        && !SleeperOnTheWay(player.Position, o.Position))
-            .OrderBy(o => Vector3.Distance(o.Position, player.Position))
+                        && (floorOverdue || Owed(o) || Snap.PassageActive || Vector3.Distance(o.Position, player.Position) >= 2.5f)
+                        && (Owed(o) ? FreeToFetch(o, player.Position)
+                            : SleepersAround(o.Position, GuardRadius).Count == 0 && !SleeperOnTheWay(player.Position, o.Position)))
+            .OrderByDescending(Owed).ThenBy(o => Vector3.Distance(o.Position, player.Position))
             .FirstOrDefault();
         if (left == null) return false;
 

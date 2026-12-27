@@ -72,15 +72,17 @@ public sealed partial class Runner
                 .ToList()
             : [];
 
+        // VBM goes for whoever is closest, asleep or not: with one on us a dodge was enough to shoot at a sleeper. A tank pulls on.
+        var from = GameActions.Role == "Tank" ? 2 : 1;
         if (!focusPreset)
         {
-            if (fight.Count < 2) return;
+            if (fight.Count < from) return;
             SetFocus(true);
             focusFewSince = DateTime.MinValue;
         }
-        else if (fight.Count < 2)
+        else if (fight.Count < from)
         {
-            // Down to one (or none): back to VBM's own targeting after a moment, so a third one pulled
+            // Too few for it: back to VBM's own targeting after a moment, so a third one pulled
             // on the way doesn't flip us straight back.
             if (focusFewSince == DateTime.MinValue) focusFewSince = now;
             if (fight.Count == 0 || now - focusFewSince > TimeSpan.FromSeconds(2)) { SetFocus(false); return; }

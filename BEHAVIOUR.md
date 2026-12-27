@@ -47,8 +47,11 @@ this file changes.
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
 - A Machinist uses nothing that splashes around the target (Checkmate, Double Check, Ricochet) while another monster sleeps within 6 yalms of it or of anything else on us, and for 2 seconds after.
 
+- Every job but the tanks, off the boss floors: every skill goes at our own target. Left to itself, VBM sends the ones that hit several at whoever within 25 yalms stands closest together, asleep or not.
+
 ## 5. Who dies first
 
+- Every job but the tanks stays on its target until it's dead, also with only one on us: VBM would go for whoever is closest, asleep or not.
 - With two or more on us, the target is chosen by danger, and it only changes for a clear reason.
 - A monster whose low-HP enrage has begun goes near the top of the list.
 - First: monsters about to blow up, healers of other monsters, and those that keep Frostbite on us.
@@ -159,13 +162,13 @@ this file changes.
 
 - VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves. VBM opens all or none: while one is left to the monsters asleep around it, the core opens the free gold ones within reach.
 - Dropped by monsters: up to 30 yalms away, 15 above floor 180.
-- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry. Also those within 15 yalms of the exit.
+- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a Heaven-on-High climb the same goes for 7-30 while there's room for a magicite.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
 - A possible trap on every way there: tried again from other places, five times at most.
 - Monsters asleep around it: left, and taken once they're gone. A tank under Amnesia doesn't pull them out one by one when they are three or more.
-- Three of its pomander already held: one of ours is used first, if that isn't a waste, and the coffer is opened 2.5 seconds later. On floors without items it's left.
+- Three of its pomander already held: one of ours is used first, if that isn't a waste and we can get to the coffer, and it is opened 2.5 seconds later. If a fight or the open exit gets in between, we go back for it within 2 minutes and 30 yalms. On floors without items it's left.
 
 ## 13. Accursed Hoard
 
