@@ -45,7 +45,7 @@ public sealed partial class Runner
             overcap = item;
             overcapAt = DateTime.UtcNow;
             overcapFloor = floor;
-            Plugin.Log.Info("Floor {Floor}: the coffer holds a {Pomander} and we have 3: using one to take it", floor, overcap);
+            Plugin.Log.Info("Floor {Floor}: the coffer holds a {Pomander} and we have 3 already", floor, overcap);
         }
         catch (Exception ex)
         {
