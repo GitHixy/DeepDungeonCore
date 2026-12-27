@@ -23,6 +23,8 @@ public sealed partial class Runner
     /// <summary>Where we were stuck, often on the way to a coffer: the ones around there are left alone.</summary>
     private readonly List<Vector3> coffersGivenUp = [];
     private const float GivenUpAround = 20f;
+    /// <summary>VBM opens no more coffers on this floor since we got stuck: the ones away from there are ours to open.</summary>
+    private bool chestsOffStuck;
     private ulong cairnCoffer;
     private DateTime cairnCofferSince = DateTime.MinValue;
     private DateTime cairnCofferInteract = DateTime.MinValue;
@@ -32,6 +34,7 @@ public sealed partial class Runner
         EndCairnCoffer();
         cairnCoffersTried.Clear();
         coffersGivenUp.Clear();
+        chestsOffStuck = false;
     }
 
     private void EndCairnCoffer()
@@ -45,7 +48,7 @@ public sealed partial class Runner
     private bool CairnCoffer(DateTime now, IGameObject cairn)
     {
         var player = GameActions.Player;
-        if (player == null || behindSchedule || Snap.IsBossFloor || !(Plan?.OpenChests ?? false)
+        if (player == null || behindSchedule || Snap.IsBossFloor || !(chestsOffStuck || (Plan?.OpenChests ?? false))
             || GameActions.Transformed)
         {
             EndCairnCoffer();

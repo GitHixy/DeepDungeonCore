@@ -131,7 +131,7 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>
-    /// Often it's VBM going for a coffer it can't reach: VBM opens no more on this floor, we none around here. With none in
+    /// Often it's VBM going for a coffer it can't reach: VBM opens no more on this floor, we only those away from here. With none in
     /// sight that isn't it, and the floor's coffers stay wanted.
     /// </summary>
     private void LeaveCoffersAround(Vector3 pos)
@@ -140,6 +140,7 @@ public sealed unsafe partial class Runner
         coffersGivenUp.Add(pos);
         if (Plan is not { OpenChests: true }) return;
         Plan = Plan with { OpenChests = false };
+        chestsOffStuck = true;
         ApplyPlan();
         Note($"Floor {floor}: stuck near the same spot, leaving the coffers around here alone.");
     }

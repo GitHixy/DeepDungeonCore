@@ -71,7 +71,7 @@ public sealed partial class Runner
         var player = GameActions.Player;
         if (player == null || Snap.IsBossFloor || GameActions.InCombat || GameActions.IsDead
             || GameActions.Transformed || !GameActions.Ready
-            || (votivesOnly && lateForVotive) || !(floorOverdue || behindSchedule || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
+            || (votivesOnly && lateForVotive) || !(floorOverdue || behindSchedule || chestsOffStuck || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
         {
             // Cut short (a monster jumped us on the way): not a try, it's gone back for after the fight.
             EndDrop(retry: true);
@@ -186,7 +186,7 @@ public sealed partial class Runner
                             || (now - dropSeen[o.GameObjectId] > TimeSpan.FromSeconds(4)
                                 && now - dropCloser[o.GameObjectId].At > TimeSpan.FromSeconds(3)))
                         // Within reach already: VBM's to open, as long as it still opens them.
-                        && (floorOverdue || Owed(o) || Snap.PassageActive || Vector3.Distance(o.Position, player.Position) >= 2.5f)
+                        && (floorOverdue || chestsOffStuck || Owed(o) || Snap.PassageActive || Vector3.Distance(o.Position, player.Position) >= 2.5f)
                         && (Owed(o) ? FreeToFetch(o, player.Position)
                             : SleepersAround(o.Position, GuardRadius).Count == 0 && !SleeperOnTheWay(player.Position, o.Position)))
             .OrderByDescending(Owed).ThenBy(o => Vector3.Distance(o.Position, player.Position))
@@ -246,9 +246,9 @@ public sealed partial class Runner
         // VBM lights one only when the walk happens to end next to it.
         bool FetchVotive(IGameObject o) => IsVotive(o) && !lateForVotive && now - onCairnAt > TimeSpan.FromSeconds(10);
 
-        // VBM opens all of them or none: with one left to the monsters asleep around it, the others nearby are ours.
+        // VBM opens all of them or none: with one left to the monsters asleep around it, or to where we got stuck, the others nearby are ours.
         bool FreeWhileOff(IGameObject o)
-            => chestsBlocked && !hurry && o.BaseId == Dungeon.Current.GoldCoffer && packedCoffersLeft.Count > 0 && !SilverTooRisky(player)
+            => CofferDetour.OursToOpen(chestsBlocked && packedCoffersLeft.Count > 0, chestsOffStuck, hurry) && o.BaseId == Dungeon.Current.GoldCoffer && !SilverTooRisky(player)
                && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0;
 
         bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && (SteelWanted || CofferDetour.Plenty(DeepTitleFloor, setToSpare));

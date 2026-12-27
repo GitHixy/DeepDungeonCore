@@ -148,7 +148,7 @@ this file changes.
 - An attack that throws us or draws us in, with a known or possible trap on the way: Arm's Length or Surecast goes up just before it lands, if ready.
 - Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones. A walk to another room or to any open spot also ends clear of them; only a coffer, a monster or the way out can be right next to one.
 - Standing still for 5 seconds in the opening between two rooms, out of combat: we walk 14 yalms on into the room we were coming to, when there is a way clear of possible traps. Once per opening, then the rules below.
-- After getting stuck, coffers are left alone for the rest of the floor only if one is within 45 yalms: it may be what we couldn't get to.
+- After getting stuck with a coffer within 45 yalms, it may be what we couldn't get to: the ones within 20 yalms of that spot are left. VBM opens no more on that floor, the core opens the other gold ones we come by.
 - Stuck with possible traps next to us: a Safety with three or more around, else a Sight, else they are ignored for 12 seconds. With none next to us nothing is spent, and after 20 seconds we walk to another monster (or to the open way out) ourselves.
 - No clean way: another way round, up to 40 yalms longer if it wakes no more monsters, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP. To an open exit, up to six from 90% HP once VBM has had half a minute.
 - Stuck in one spot for 20 seconds with possible traps on every way out: the same Safety, Sight or 12 seconds of ignoring them, at once. After two of those on a floor, from 90% HP, the way past the fewest spots.

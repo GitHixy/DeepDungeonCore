@@ -33,6 +33,9 @@ public static class CofferDetour
     /// </summary>
     public static bool Plenty(bool deep, System.TimeSpan setToSpare) => !deep && setToSpare >= System.TimeSpan.FromMinutes(10);
 
+    /// <summary>VBM's coffers are switched off for one left to its guards, or since we got stuck: the free ones nearby are ours, unless we're short of time.</summary>
+    public static bool OursToOpen(bool offForGuards, bool offSinceStuck, bool hurry) => (offForGuards || offSinceStuck) && !hurry;
+
     /// <summary>A coffer one of three was used for, and not opened again yet: worth the way back while it's close and not long ago.</summary>
     public static bool Owed(int held, double secondsSince, float distance)
         => held < 3 && secondsSince < 120 && distance < 30f;
