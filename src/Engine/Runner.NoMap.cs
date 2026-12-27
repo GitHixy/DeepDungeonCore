@@ -71,7 +71,7 @@ public sealed partial class Runner
         return Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable && !blindTried.Contains(n.GameObjectId)
                         && Vector3.Distance(n.Position, at) < 80f && !Feared(n) && !IsWraith(n)
-                        && !n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase))
+                        && !IsMimic(n))
             .OrderBy(n => SleepersAround(n.Position, PackRadius).Count > most).ThenBy(n => WalkDistance(n, at))
             .FirstOrDefault();
     }

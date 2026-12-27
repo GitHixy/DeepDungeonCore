@@ -109,8 +109,10 @@ public sealed partial class Runner
             || !FreeToFetch(coffer, player.Position)) return;
         // Nothing to gain: a transformation, Witching, Petrification or Storms out of combat would just be burnt (Storms' HP loss
         // comes back out of combat), and a second Raising is refused while one is armed. The coffer stays for later.
-        // Alteration never: a mimic or a mandragora on the next floor is nothing we want.
-        if (Array.IndexOf(Dungeon.Current.Transformations, p) >= 0 || p is Pomander.Witching or Pomander.Alteration or Pomander.Storms or Pomander.Petrification
+        // An Alteration only where its mimics are worth meeting, and no Flight after one: it would empty the changed room.
+        var alters = Run?.Kind == RunKind.Title && AlterRule.Worth(floor, Snap.Count(p), Dungeon.Current.AlteredFloors, behindSchedule, usedThisFloor);
+        if (Array.IndexOf(Dungeon.Current.Transformations, p) >= 0 || p is Pomander.Witching or Pomander.Storms or Pomander.Petrification
+            || (p == Pomander.Alteration && !alters) || (p == Pomander.Flight && usedThisFloor.Contains(Pomander.Alteration))
             || (p == Pomander.Raising && (raisingArmed || GameActions.HasStatusNamed("Raising"))))
         {
             Plugin.Log.Debug("Floor {Floor}: {Pomander} at 3, nothing gained by using one: coffer left", floor, p);

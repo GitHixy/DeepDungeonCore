@@ -1065,6 +1065,14 @@ public sealed unsafe partial class Runner
 
     private bool wraithCapped;
 
+    /// <summary>Heaven-on-High's are Quivering Coffers.</summary>
+    private static bool IsMimic(IBattleNpc n)
+        => n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase) || n.En().Contains("Quivering Coffer", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>The mandragoras an Alteration makes: they never attack first and die in a hit.</summary>
+    private static bool IsMandragora(IBattleNpc n)
+        => n.En().Contains("Pygmaioi", StringComparison.OrdinalIgnoreCase) || n.En().EndsWith("korrigan", StringComparison.OrdinalIgnoreCase);
+
     /// <summary>One that can Scream: Terror, no actions for 10 s. Heaven-on-High's (Ichijama, 71-73) has another name.</summary>
     private static bool IsWraith(IBattleNpc n)
         => n.En().EndsWith("Wraith", StringComparison.OrdinalIgnoreCase) || n.En().EndsWith("Ichijama", StringComparison.OrdinalIgnoreCase);

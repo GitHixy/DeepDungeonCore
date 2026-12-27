@@ -225,7 +225,7 @@ public sealed unsafe partial class Runner
             if (all.Count == 0) return false;
             stuckSkip.Add(all[0].GameObjectId);
             var next = all.Skip(1).FirstOrDefault(n => !Feared(n)
-                                                       && !n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase)
+                                                       && !IsMimic(n)
                                                        && !IsWraith(n));
             if (next == null) return false;
             goal = next.Position;

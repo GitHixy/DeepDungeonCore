@@ -202,7 +202,7 @@ public sealed unsafe partial class Runner
         // A dangerous monster already on us (an Ahriman's gazes keep us turned away while anything else pulled in hits
         // freely): that one alone, nothing more pulled in until it's dead.
         var danger = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0
-                                                                                && InFight(n) && (Brain.BreaksPacks(n.BaseId) || KeptAtRange(n) || FoughtAlone(n)));
+                                                                                && InFight(n) && (Brain.BreaksPacks(n.BaseId) || KeptAtRange(n) || FoughtAlone(n) || IsMimic(n)));
         // No potions to fall back on (Item Penalty), or a berserk monster hitting half again as hard: one at a time.
         // A Damage Up every monster of the floor has counts too: a pack of those hits too hard to take at once.
         var berserk = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0
@@ -274,7 +274,7 @@ public sealed unsafe partial class Runner
                 .Where(n => n.IsTargetable && !InFight(n) && (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0
                             && !Feared(n)
                             && !IsWraith(n)
-                            && !n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase)
+                            && !IsMimic(n)
                             // Not out of a group with something dangerous in it: the pull could bring that along.
                             && !enemies.Any(o => o.GameObjectId != n.GameObjectId && Feared(o)
                                                  && Vector3.Distance(o.Position, n.Position) < 12f))

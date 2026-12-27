@@ -52,6 +52,7 @@ public sealed partial class Runner
         if (!Snap.InPalace || floor == 0) return list;
         if (usedLastFloor.Contains(Pomander.Affluence)) list.Add(("Affluence", "more coffers (Affluence)"));
         if (usedLastFloor.Contains(Pomander.Flight)) list.Add(("Flight", "fewer monsters (Flight)"));
+        if (usedLastFloor.Contains(Pomander.Alteration)) list.Add(("Alteration", "a room of mimics or mandragoras (Alteration)"));
         if (usedThisFloor.Contains(Pomander.Fortune)) list.Add(("Fortune", "coffers from kills (Fortune)"));
         if (usedThisFloor.Contains(Pomander.Safety)) list.Add(("Safety", "no traps (Safety)"));
         else if (usedThisFloor.Contains(Pomander.Sight)) list.Add(("Sight", "traps shown (Sight)"));

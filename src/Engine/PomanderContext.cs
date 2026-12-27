@@ -35,6 +35,8 @@ public sealed class PomanderContext
     /// <summary>Everything on us is witched: next to no damage until it wears off.</summary>
     public bool AllWitched;
     public HashSet<Pomander> UsedThisFloor = [];
+    /// <summary>An Alteration was used on the floor before: a Fortune makes its mimics leave coffers.</summary>
+    public bool Altered;
     /// <summary>The game said "You sense the Accursed Hoard calling you..." on entering this floor.</summary>
     public bool HoardSensed;
     /// <summary>The Accursed Hoard is in sight and we're going to dig it up, which a transformation puts off.</summary>

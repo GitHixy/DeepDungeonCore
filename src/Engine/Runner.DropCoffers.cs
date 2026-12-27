@@ -152,7 +152,7 @@ public sealed partial class Runner
                 if (now - dropInteractAt > TimeSpan.FromSeconds(1.5) && !GameActions.Occupied)
                 {
                     // A gold coffer with a pomander we have 3 of: Runner.Overcap uses one of ours when that isn't a
-                    // waste, then we open it again; when it would be one (Rage, Lust, Alteration…) the coffer is left.
+                    // waste, then we open it again; when it would be one (Rage, Lust…) the coffer is left.
                     if (overcapLeftAt >= dropGoingSince || dropInteracts >= 2)
                     {
                         EndDrop();

@@ -31,7 +31,7 @@ public sealed partial class Runner
         if (GameActions.HasStatus(Ids.Vanished)) return zones;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
-            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsTargetable || n.CurrentHp == 0) continue;
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsTargetable || n.CurrentHp == 0 || IsMandragora(n)) continue;
             if ((n.StatusFlags & StatusFlags.InCombat) != 0) continue;
             if (Vector3.Distance(n.Position, from) > 70f) continue;
             if (NeverWake(n))

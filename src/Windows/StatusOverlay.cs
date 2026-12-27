@@ -50,7 +50,7 @@ public sealed class StatusOverlay
         (Pomander.Affluence, "Affluence", FontAwesomeIcon.Coins, () => Theme.GoldBright, "more coffers next floor"),
         (Pomander.Fortune, "Fortune", FontAwesomeIcon.Gift, () => Theme.GoldBright, "coffers from kills"),
         (Pomander.Flight, "Flight", FontAwesomeIcon.Feather, () => Theme.CrystalBright, "fewer monsters next floor"),
-        (Pomander.Alteration, "Alteration", FontAwesomeIcon.ExchangeAlt, () => Theme.CrystalBright, "turns monsters into mimics or worse"),
+        (Pomander.Alteration, "Alteration", FontAwesomeIcon.ExchangeAlt, () => Theme.CrystalBright, "a room of mimics or mandragoras next floor"),
     ];
 
     /// <summary>The cards this dungeon shows: its own items, in the order above.</summary>

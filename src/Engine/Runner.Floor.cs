@@ -2121,6 +2121,7 @@ public sealed unsafe partial class Runner
             SincePetrification = pomanderLastUsed.TryGetValue(Pomander.Petrification, out var pAt) ? now - pAt : TimeSpan.MaxValue,
             SinceStorms = pomanderLastUsed.TryGetValue(Pomander.Storms, out var sAt) ? now - sAt : TimeSpan.MaxValue,
             UsedThisFloor = usedThisFloor,
+            Altered = usedLastFloor.Contains(Pomander.Alteration),
             SetLate = behindSchedule || (floor >= Dungeon.Current.DeepFloor && SetTime > TimeSpan.FromMinutes(((floor - 1) % 10 + 1) * 4.2)),
             // 25 minutes left in the set (Rage for the kills), on any floor, with two or more floors still before the boss.
             HourEnding = SetTime >= LastStretch,

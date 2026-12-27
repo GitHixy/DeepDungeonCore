@@ -116,7 +116,7 @@ public sealed partial class Runner
         if (!packs && (cairn == null || ClearsAsItGoes)) return null;
         bool Risky(IBattleNpc n) => Feared(n)
                                     || IsWraith(n)
-                                    || n.En().Contains("Mimic", StringComparison.OrdinalIgnoreCase);
+                                    || IsMimic(n);
         // On foot, not as the crow flies: through a wall the closest monster can be the farthest (Runner.Atlas).
         float Score(IBattleNpc n, int size)
             => WalkDistance(n, player.Position) - (packs ? 12f * (size - 1) : 0f)

@@ -407,7 +407,7 @@ public sealed partial class Runner
 
     private List<IBattleNpc> SleepersAround(Vector3 at, float radius)
         => StoneRule.Safe(StoneLeft(DateTime.UtcNow)) || Unseen(DateTime.UtcNow) ? [] : Plugin.ObjectTable.OfType<IBattleNpc>()
-            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !InFight(n)
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !InFight(n) && !IsMandragora(n)
                         && Vector3.Distance(n.Position, at) < radius + n.HitboxRadius)
             .ToList();
 
