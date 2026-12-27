@@ -169,9 +169,12 @@ public sealed unsafe class FightRecorder : IDisposable
             if (seen.Cast != 0) recording!.CastEnd(sec, seen.Index);
             if (action != 0)
             {
-                var cast = ((BattleChara*)c.Address)->GetCastInfo();
+                var chara = (BattleChara*)c.Address;
+                var cast = chara->GetCastInfo();
                 var at = cast != null ? (Vector3)cast->TargetLocation : c.Position;
-                recording!.CastStart(sec, seen.Index, action, c.TotalCastTime, c.Rotation, at.X, at.Z);
+                // Only a cast aimed at the ground has a place: otherwise it's where its target is.
+                if (at == default) at = Plugin.ObjectTable.SearchById(c.CastTargetObjectId)?.Position ?? c.Position;
+                recording!.CastStart(sec, seen.Index, action, c.TotalCastTime, chara->CastRotation, at.X, at.Z);
             }
             seen.Cast = action;
         }
