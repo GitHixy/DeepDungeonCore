@@ -233,6 +233,9 @@ public interface IDungeonProfile
     /// <summary>The floors where silver coffers off the way are fetched too, for the aetherpool.</summary>
     (int From, int To) SilverHunt => (0, 0);
 
+    /// <summary>The floors where they're fetched for the stones in them: on the climb, while there's room for one.</summary>
+    (int From, int To) StoneHunt => (0, 0);
+
     /// <summary>The floors where gold coffers off the way are fetched while no Steel is held for the boss.</summary>
     (int From, int To) SteelHunt => (0, 0);
 

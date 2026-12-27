@@ -375,7 +375,8 @@ public sealed partial class Runner
     private bool SilverTooRisky(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
         => player.CurrentHp < player.MaxHp * SilverRule.OpenFrom(HuntingSilver) && SilverNear(player.Position);
 
-    private bool HuntingSilver => floor >= Dungeon.Current.SilverHunt.From && floor <= Dungeon.Current.SilverHunt.To;
+    private bool HuntingSilver
+        => SilverRule.Hunting(floor, Dungeon.Current.SilverHunt, Dungeon.Current.StoneHunt, Run?.Kind == RunKind.Title, Snap.Stones.Count(s => s == 0));
 
     private static bool SilverNear(Vector3 at)
         => Plugin.ObjectTable.Any(o => o.BaseId == Dungeon.Current.SilverCoffer && o.IsTargetable && Vector3.Distance(o.Position, at) < 40f);
