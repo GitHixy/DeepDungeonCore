@@ -68,6 +68,7 @@ public sealed unsafe partial class Runner
     private DateTime passageWaitSince = DateTime.MinValue;
     private DateTime onCairnAt = DateTime.MinValue;
     private int cairnWalks;
+    private DateTime cairnWalkedAt;
     private float cairnWalkBest = float.MaxValue;
 
     // ---------------------------------------------------------------- exits
@@ -1700,6 +1701,8 @@ public sealed unsafe partial class Runner
                         cairnWalkBest = Math.Min(cairnWalkBest, cairnDist);
                         if (cairnWalks > 0) cairnWalks = 0;
                     }
+                    // Cut short by a fight: no sign of a wall in the way.
+                    else if (outOfCombatSince > cairnWalkedAt) cairnWalks--;
                     if (cairnWalks >= 3)
                     {
                         cairnWalks = 0;
@@ -1710,6 +1713,7 @@ public sealed unsafe partial class Runner
                     else if (SafeMoveTo(cairn.Position, PassageWalk, now))
                     {
                         cairnWalks++;
+                        cairnWalkedAt = now;
                         Note($"Floor {floor}: VBM isn't getting to the {Dungeon.Current.PassageName}, walking there myself (around the traps).");
                     }
                 }

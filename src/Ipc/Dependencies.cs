@@ -34,6 +34,14 @@ public sealed class Dependency(string name, string[] internalNames, bool require
     internal Func<bool>? Responds { get; } = responds;
 
     public bool Loaded => State != DependencyState.Missing;
+
+    /// <summary>Of the plugins that will do, the first in our order that is loaded: with both on, Mapping the Realm leaves the walking to vnavmesh.</summary>
+    public static string? FirstOf(string[] wanted, IEnumerable<string> loaded)
+    {
+        var on = loaded.ToList();
+        return wanted.Select(w => on.FirstOrDefault(l => string.Equals(l, w, StringComparison.OrdinalIgnoreCase))).FirstOrDefault(l => l != null);
+    }
+
     public bool Ok => State == DependencyState.Ready;
 }
 
@@ -126,7 +134,7 @@ public sealed class Dependencies
         All =
         [
             new("BossMod (VBM)", ["BossMod"], true, "Fights, dodges, explores each floor and opens coffers. VBM from veyn's repository (BossModReborn isn't supported).", VeynRepo, () => vbm.Available && vbm.Backend == BossModBackend.Vbm),
-            new("vnavmesh", ["vnavmesh"], true, $"Walks to {Dungeon.Current.EntryNpcName} and the vendor in {Dungeon.Current.EntryPlace}, and around boss arenas.", VeynRepo, () => navmesh.Available),
+            new("vnavmesh", ["vnavmesh", "MappingTheRealm"], true, $"Walks to {Dungeon.Current.EntryNpcName} and the vendor in {Dungeon.Current.EntryPlace}, and around boss arenas. Mapping the Realm 2.0 or later does it too, with vnavmesh off.", VeynRepo, () => navmesh.Available),
             new("Palantir", ["Palantir", "PalacePal"], true, "Known trap locations: VBM, the walks round and the stuck helpers all steer around them. Without it only revealed traps are avoided, and that has cost runs.", null),
             new("Knightshopper", ["Knightshopper"], false, "Spends tomestones between runs, before they reach the cap (Settings, Tomestones).", "https://puni.sh/api/repository/knightmore", () => knightshopper.Available),
         ];
@@ -144,7 +152,9 @@ public sealed class Dependencies
     public bool ReadyToStart => RequiredOk && !BlockingConflicts.Any();
 
     /// <summary>One line naming what's missing, for chat and errors.</summary>
-    public string MissingSummary => string.Join(", ", Missing.Select(d => d.State == DependencyState.NotResponding ? $"{d.Name} (loaded but not answering: disable and re-enable it in /xlplugins)" : d.Name));
+    public string MissingSummary => string.Join(", ", Missing.Select(d => d.State != DependencyState.NotResponding ? d.Name
+        : d.LoadedAs == "MappingTheRealm" ? "Mapping the Realm (2.0 or later) isn't standing in for vnavmesh yet: type /mtr vnavipc on, with vnavmesh off"
+        : $"{d.Name} (loaded but not answering: disable and re-enable it in /xlplugins)"));
 
     public void Refresh(bool force = false)
     {
@@ -158,7 +168,10 @@ public sealed class Dependencies
 
             foreach (var d in All)
             {
-                var hit = plugins.FirstOrDefault(p => d.InternalNames.Contains(p.InternalName, StringComparer.OrdinalIgnoreCase));
+                var name = Dependency.FirstOf(d.InternalNames, plugins.Select(p => p.InternalName));
+                var hit = plugins.FirstOrDefault(p => p.InternalName == name);
+                if (hit != null && d.InternalNames.Length > 1 && hit.InternalName != d.LoadedAs)
+                    Plugin.Log.Info("{Name}: {Loaded} {Version}", d.Name, hit.InternalName, hit.Version);
                 d.LoadedAs = hit?.InternalName;
                 d.Version = hit?.Version?.ToString();
                 if (hit == null)

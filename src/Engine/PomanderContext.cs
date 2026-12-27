@@ -73,6 +73,12 @@ public sealed class PomanderContext
     /// <summary>Seconds left on Steel and Strength (0 when not up).</summary>
     public float SteelLeft;
     public float StrengthLeft;
+    /// <summary>
+    /// Three Witchings: the next one found stays in its coffer, so two monsters are worth one too. Not for a tank with the
+    /// packs it took on purpose.
+    /// </summary>
+    public bool SpareWitching => InCombat && !TankPacks && Aggro >= 2 && !Palace.IsBossFloor && Palace.Count(Pomander.Witching) >= 3;
+
     /// <summary>Seconds left in the set's hour.</summary>
     public float SetLeft = 3600;
 

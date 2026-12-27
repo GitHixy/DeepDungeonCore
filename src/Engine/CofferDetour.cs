@@ -33,6 +33,20 @@ public static class CofferDetour
     /// </summary>
     public static bool Plenty(bool deep, System.TimeSpan setToSpare) => !deep && setToSpare >= System.TimeSpan.FromMinutes(10);
 
+    /// <summary>How far off a free gold coffer in another room is still looked at, in a straight line, and the longest walk to it.</summary>
+    public const float FarReach = 80f;
+    public const float FarWalk = 100f;
+
+    /// <summary>
+    /// A gold coffer in a room we never went into, once the way out is open: a quarter of them are left there. Only with
+    /// minutes to spare and our HP up.
+    /// </summary>
+    public static bool Far(bool deep, System.TimeSpan setToSpare, float distance, float hp)
+        => Plenty(deep, setToSpare) && distance < FarReach && hp >= 0.8f;
+
+    /// <summary>The way there once planned: through the doors it can be far longer, and a coffer isn't worth waking anyone.</summary>
+    public static bool FarWayWorth(float walk, int woken) => walk <= FarWalk && woken == 0;
+
     /// <summary>VBM's coffers are switched off for one left to its guards, or since we got stuck: the free ones nearby are ours, unless we're short of time.</summary>
     public static bool OursToOpen(bool offForGuards, bool offSinceStuck, bool hurry) => (offForGuards || offSinceStuck) && !hurry;
 

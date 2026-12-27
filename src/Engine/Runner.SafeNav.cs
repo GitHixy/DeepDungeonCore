@@ -361,10 +361,27 @@ public sealed unsafe partial class Runner
     /// </summary>
     private bool safeOptionalFailed;
     private bool safeOptional;
+    /// <summary>Not worth a long way round or waking anyone (<see cref="CofferDetour.FarWayWorth"/>).</summary>
+    private bool safeOnlyIfFree;
+
+    private bool RefuseCostly(Vector3 from, List<Vector3> path)
+    {
+        if (!safeOnlyIfFree) return false;
+        var walk = 0f;
+        foreach (var p in path)
+        {
+            walk += GameActions.FlatDistance(from, p);
+            from = p;
+        }
+        if (CofferDetour.FarWayWorth(walk, cleanAggro)) return false;
+        Plugin.Log.Debug("Floor {Floor}: {Walk:F0} y to {What}, waking {Count}: not worth it", floor, walk, safeWhat, cleanAggro);
+        safeOptionalFailed = true;
+        return true;
+    }
 
     /// <summary>Starts walking to <paramref name="goal"/>, planning around traps first. False if nothing was started.</summary>
     /// <remarks><paramref name="nothingElse"/>: nothing left to do around here, so a way past more possible traps will do.</remarks>
-    private bool SafeMoveTo(Vector3 goal, string what, DateTime now, bool optional = false, bool fewTrapsOk = false, bool nothingElse = false)
+    private bool SafeMoveTo(Vector3 goal, string what, DateTime now, bool optional = false, bool fewTrapsOk = false, bool nothingElse = false, bool onlyIfFree = false)
     {
         if (safeTask != null || safeWaitFor != null || roundWalls != null) return true;
         var player = GameActions.Player;
@@ -374,9 +391,10 @@ public sealed unsafe partial class Runner
         safeFewTrapsOk = fewTrapsOk || nothingElse;
         safeNothingElse = nothingElse;
         safeOptionalFailed = false;
+        safeOnlyIfFree = onlyIfFree;
         // No traps to mind and nobody asleep near the way: a plain walk. Not in the Palace, where the path is
         // checked for corridors the floor doesn't have (Runner.Atlas).
-        if (!Snap.InPalace && !TrapsMatter && SleepingZones(player.Position, goal).Count == 0)
+        if (!onlyIfFree && !Snap.InPalace && !TrapsMatter && SleepingZones(player.Position, goal).Count == 0)
             return Navmesh.MoveTo(goal);
 
         safeGoal = goal;
@@ -504,6 +522,7 @@ public sealed unsafe partial class Runner
                 return;
             }
             var walk = cleanPath ?? path;
+            if (RefuseCostly(player.Position, walk)) return;
             if (cleanAggro > 0)
                 Plugin.Log.Debug("Floor {Floor}: path to {What} wakes {Count} sleeping monster(s), no way round ({Tries} tries)", floor, safeWhat, cleanAggro, aggroTries);
             else if (aggroTries > 0)
@@ -516,7 +535,7 @@ public sealed unsafe partial class Runner
         // A re-plan around a monster brought a trap back: the earlier trap-free path will do.
         if (cleanPath != null)
         {
-            if (RefuseDeadly(now)) return;
+            if (RefuseDeadly(now) || RefuseCostly(player.Position, cleanPath)) return;
             Plugin.Log.Debug("Floor {Floor}: going round a monster crossed a trap spot; trap-free path to {What} waking {Count}", floor, safeWhat, cleanAggro);
             WalkPath(cleanPath, now);
             return;

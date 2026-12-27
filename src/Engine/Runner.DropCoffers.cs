@@ -40,6 +40,8 @@ public sealed partial class Runner
     private bool silverWaits;
     private ulong dropGoing;
     private DateTime dropGoingSince = DateTime.MinValue;
+    /// <summary>The one we're on is in another room, fetched only because there's time: see <see cref="CofferDetour.Far"/>.</summary>
+    private bool dropFar;
     private DateTime dropInteractAt = DateTime.MinValue;
     /// <summary>Tries at opening the one we're on: a gold coffer with a pomander we have 3 of stays shut.</summary>
     private int dropInteracts;
@@ -105,8 +107,9 @@ public sealed partial class Runner
         var coffers = Plugin.ObjectTable
             .Where(o => IsCoffer(o) && !SilverUseless(o) && (!votivesOnly || IsVotive(o))
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
-                        && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) || FetchVotive(o) || Wanted(o) ? SilverRule.Reach : reach)
-                        && (o.GameObjectId == dropGoing || Owed(o) || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o)
+                        && Vector3.Distance(o.Position, player.Position) < (o.GameObjectId == dropGoing && dropFar ? CofferDetour.FarWalk
+                            : Far(o) ? CofferDetour.FarReach : FetchSilver(o) || FetchVotive(o) || Wanted(o) ? SilverRule.Reach : reach)
+                        && (o.GameObjectId == dropGoing || Owed(o) || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o) || Far(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
                                 && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
@@ -129,7 +132,7 @@ public sealed partial class Runner
                 EndDrop(retry: SilverTooRisky(player));
                 return false;
             }
-            if (now - dropGoingSince > TimeSpan.FromSeconds(target.BaseId == Dungeon.Current.SilverCoffer && HuntingSilver ? 20 : 15))
+            if (now - dropGoingSince > TimeSpan.FromSeconds(dropFar ? 30 : target.BaseId == Dungeon.Current.SilverCoffer && HuntingSilver ? 20 : 15))
             {
                 Note($"Floor {floor}: couldn't get to the coffer, leaving it.");
                 Navmesh.Stop();
@@ -162,18 +165,26 @@ public sealed partial class Runner
                 }
                 return true;
             }
+            // A patrol got there first.
+            if (dropFar && SleepersAround(target.Position, GuardRadius).Count > 0)
+            {
+                Note($"Floor {floor}: a monster by that coffer now, leaving it.");
+                Navmesh.Stop();
+                EndDrop();
+                return false;
+            }
             // Only a trap-free way: a coffer isn't worth a trap.
             if (safeOptionalFailed)
             {
                 var ways = dropNoWays[dropGoing] = dropNoWays.GetValueOrDefault(dropGoing) + 1;
                 if (ways < DropWays) dropNoWayFrom[dropGoing] = player.Position;
-                if (ways == 1) Note($"Floor {floor}: no trap-free way to that coffer from here, looking again on the way.");
-                else if (ways == DropWays) Note($"Floor {floor}: no trap-free way to that coffer from anywhere we've been, leaving it.");
+                if (ways == 1) Note($"Floor {floor}: no {(dropFar ? "short and quiet" : "trap-free")} way to that coffer from here, looking again on the way.");
+                else if (ways == DropWays) Note($"Floor {floor}: no {(dropFar ? "short and quiet" : "trap-free")} way to that coffer from anywhere we've been, leaving it.");
                 if (!TrapsKnown) dropTrapped.Add(dropGoing);
                 EndDrop();
                 return false;
             }
-            if (!Navmesh.Busy && !SafeNavBusy) SafeMoveTo(target.Position, "a coffer", now, optional: true);
+            if (!Navmesh.Busy && !SafeNavBusy) SafeMoveTo(target.Position, "a coffer", now, optional: true, onlyIfFree: dropFar);
             return true;
         }
 
@@ -193,11 +204,12 @@ public sealed partial class Runner
             .FirstOrDefault();
         if (left == null) return false;
 
+        dropFar = !(Owed(left) || FetchSilver(left) || FetchVotive(left) || OnTheWayOut(left) || FreeWhileOff(left) || droppedByMobs.Contains(left.GameObjectId));
         dropTried.Add(left.GameObjectId);
         dropGoing = left.GameObjectId;
         dropGoingSince = now;
         dropInteracts = 0;
-        Note($"Floor {floor}: a {(IsVotive(left) ? "votive candelabra" : "coffer")} {Vector3.Distance(left.Position, player.Position):F0} y away with no monster around, {(IsVotive(left) ? "lighting" : "opening")} it.");
+        Note($"Floor {floor}: a {(IsVotive(left) ? "votive candelabra" : "coffer")} {Vector3.Distance(left.Position, player.Position):F0} y away{(dropFar ? " in another room" : "")} with no monster around, {(IsVotive(left) ? "lighting" : "opening")} it.");
         Halt("dropped coffer", true);
         // The walk to the way out would go on, and the one to the coffer never start.
         Navmesh.Stop();
@@ -252,6 +264,10 @@ public sealed partial class Runner
                && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0;
 
         bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && (SteelWanted || CofferDetour.Plenty(DeepTitleFloor, setToSpare));
+
+        bool Far(IGameObject o)
+            => o.BaseId == Dungeon.Current.GoldCoffer && Snap.PassageActive && now - onCairnAt > TimeSpan.FromSeconds(10) && !dropTried.Contains(o.GameObjectId)
+               && CofferDetour.Far(floor > Dungeon.Current.FarCoffersUpTo, setToSpare, Vector3.Distance(o.Position, player.Position), GameActions.HpRatio);
 
         // The way out open, and we're not standing on it already.
         bool OnTheWayOut(IGameObject o)
