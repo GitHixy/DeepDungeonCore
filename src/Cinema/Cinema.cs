@@ -43,10 +43,16 @@ public sealed class Cinema(Plugin plugin) : IDisposable
         if (down && !keyWasDown)
         {
             if (On) Stop("the key");
-            else Start();
+            // The four plugins may share the key: only the one playing answers.
+            else if (plugin.Runner.Running) Start();
         }
         keyWasDown = down;
         if (!On) return;
+        if (!plugin.Runner.Running)
+        {
+            Stop("the run is over");
+            return;
+        }
         if (Away())
         {
             // The game's own camera for loading screens and cutscenes; the film goes on after.

@@ -674,7 +674,7 @@ public sealed partial class MainWindow : Window
         if (ImGui.Button(pickingCinemaKey ? "Press a key…###cinemakey" : $"{(key == 0 ? "No key" : (Dalamud.Game.ClientState.Keys.VirtualKey)key)}###cinemakey", new Vector2(160, 0)))
             pickingCinemaKey = !pickingCinemaKey;
         ImGui.SameLine();
-        ImGui.TextUnformatted("Cinematic camera");
+        ImGui.TextUnformatted("Cinematic camera (during a run)");
         if (key != 0)
         {
             ImGui.SameLine();
