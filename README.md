@@ -3,7 +3,7 @@
 The shared core of GitHixy's deep dungeon plugins: AutoPalace (Palace of the Dead), and next AutoOrthos (Eureka
 Orthos), AutoHeaven (Heaven-on-High) and AutoPilgrim (Pilgrim's Traverse).
 
-It holds what works the same in every deep dungeon: VBM, vnavmesh and Palace Pal, walking and getting unstuck,
+It holds what works the same in every deep dungeon: VBM, Mapping the Realm (or vnavmesh) and Palantir, walking and getting unstuck,
 fights and defensives, potions, learning, maps, the overlay and community reporting. Each plugin adds its
 dungeon's profile (places, objects, items, floors, bosses) and its own content.
 

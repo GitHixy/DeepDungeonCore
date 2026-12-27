@@ -47,7 +47,7 @@ public sealed unsafe partial class Runner
 
         if (!Navmesh.IsReady)
         {
-            Step = $"Waiting for vnavmesh ({Math.Max(0, Navmesh.BuildProgress):P0})";
+            Step = $"Waiting for {Navmesh.Name} ({Math.Max(0, Navmesh.BuildProgress):P0})";
             return;
         }
 

@@ -104,7 +104,7 @@ public sealed unsafe partial class Runner
         combatWalkUntil = now + TimeSpan.FromSeconds(8);
         combatWalkStarted = now;
         if (SafeMoveTo(g, StuckWalk, now))
-            Note($"Floor {floor}: stuck around the same spot for {(now - areaSince).TotalSeconds:F0}s, walking off with vnavmesh.");
+            Note($"Floor {floor}: stuck around the same spot for {(now - areaSince).TotalSeconds:F0}s, walking off with {Navmesh.Name}.");
         areaSince = now;
         areaAnchor = pos;
         return true;

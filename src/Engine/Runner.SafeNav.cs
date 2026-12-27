@@ -413,7 +413,7 @@ public sealed unsafe partial class Runner
         safeTask = PlanWay(player.Position);
         if (safeTask == null)
         {
-            Plugin.Log.Debug("vnavmesh wouldn't plan a path to {What}: leaving it to VBM", what);
+            Plugin.Log.Debug("{Walker} wouldn't plan a path to {What}: leaving it to VBM", Navmesh.Name, what);
             return false;
         }
         return true;

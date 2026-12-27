@@ -102,6 +102,11 @@ public static class ClosedCorridors
     private static JArray? Doors(int dungeon, int floor, int layout)
         => layout is 1 or 2 ? Data.Value?[$"{dungeon}.{(floor - 1) / 10 + 1}"]?[layout == 1 ? "A" : "B"] as JArray : null;
 
+    /// <summary>Every door of one of a set's two maps, open today or not.</summary>
+    public static List<Ipc.WalkableMap.Door> DoorsOf(int dungeon, int floor, int layout)
+        => Doors(dungeon, floor, layout) is not { } all ? []
+            : all.Select(w => new Ipc.WalkableMap.Door(new((float)w[2]!, (float)w[3]!), (float)w[4]!, (int)w[1]! >= 2)).ToList();
+
     /// <summary>
     /// The walls for these rooms' flags (1 north, 2 south, 4 west, 8 east open; 0 no such room). Layout is the director's
     /// LayoutInitializationType: 1 and 2 are the two maps of a set, anything else has no corridors.

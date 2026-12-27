@@ -137,7 +137,7 @@ public sealed partial class Runner
     {
         if (wallPathFloor != floor) { wallPathFloor = floor; wallPathNoted.Clear(); }
         if (wallPathNoted.Add(what))
-            Note($"Floor {floor}: vnavmesh's way to {what} runs into a wall at {at.X:F0},{at.Z:F0} (a corridor this floor doesn't have), not walking it.");
+            Note($"Floor {floor}: {Navmesh.Name}'s way to {what} runs into a wall at {at.X:F0},{at.Z:F0} (a corridor this floor doesn't have), not walking it.");
     }
 
     // ------------------------------------------------------------------ walking distance

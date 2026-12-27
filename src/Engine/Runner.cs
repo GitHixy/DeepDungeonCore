@@ -102,6 +102,7 @@ public sealed partial class Runner : IDisposable
     public void Dispose()
     {
         UnhookPomanderFeedback();
+        Deps.Dispose();
         presence.Dispose();
         Community.Dispose();
         CommunityKnowledge.Stop();
@@ -133,7 +134,8 @@ public sealed partial class Runner : IDisposable
         Deps.Refresh(force: true);
         foreach (var d in Deps.Missing)
             issues.Add(d.State == DependencyState.NotResponding
-                ? $"{d.Name} is loaded but isn't answering (still starting, or a version {Dungeon.Current.PluginName} doesn't know)."
+                ? Dependencies.RealmSilent(d) ? $"{d.Name}: {Dependencies.RealmHelp}."
+                : $"{d.Name} is loaded but isn't answering (still starting, or a version {Dungeon.Current.PluginName} doesn't know)."
                 : $"{d.Name} isn't installed or is disabled.");
         foreach (var c in Deps.BlockingConflicts)
             issues.Add($"{c.Name} is in the way: {c.Why}");

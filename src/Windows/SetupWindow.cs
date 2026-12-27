@@ -86,7 +86,7 @@ public class SetupWindow : Window
             if (!d.Ok)
             {
                 if (Theme.GhostButton("Find in the plugin installer"))
-                    Dependencies.OpenInstaller(d.InternalNames[0]);
+                    Dependencies.OpenInstaller(d.Install);
                 if (d.RepoUrl != null)
                 {
                     ImGui.SameLine();
@@ -95,7 +95,12 @@ public class SetupWindow : Window
                     if (ImGui.IsItemHovered())
                         Theme.Tooltip($"{d.RepoUrl}\nAdd it in /xlsettings > Experimental > Custom Plugin Repositories, save, then install from /xlplugins.");
                 }
-                if (d.State == DependencyState.NotResponding)
+                if (Dependencies.RealmSilent(d))
+                {
+                    if (Theme.GhostButton("Have it answer now")) Dependencies.WakeRealm();
+                    if (ImGui.IsItemHovered()) Theme.Tooltip("Types /mtr vnavipc on for you. Needed once if vnavmesh was turned off with the game running.");
+                }
+                else if (d.State == DependencyState.NotResponding)
                     ImGui.TextColored(Theme.Warn, "If this lasts, disable and re-enable it in /xlplugins, or update it.");
             }
             ImGui.Unindent(44);
@@ -129,7 +134,7 @@ public class SetupWindow : Window
             var (icon, color, state) = c.Blocking
                 ? (FontAwesomeIcon.TimesCircle, Theme.Bad, "turn it off")
                 : c.Level == ConflictLevel.Warn
-                    ? (FontAwesomeIcon.ExclamationCircle, Theme.Warn, "check its settings")
+                    ? (FontAwesomeIcon.ExclamationCircle, Theme.Warn, c.Advice ?? "check its settings")
                     : (FontAwesomeIcon.InfoCircle, Theme.TextFaint, "can stay on");
             ImGui.Indent(20);
             Theme.Icon(icon, color);
@@ -141,7 +146,7 @@ public class SetupWindow : Window
             ImGui.PushTextWrapPos();
             ImGui.TextColored(Theme.TextFaint, c.Why);
             ImGui.PopTextWrapPos();
-            if (c.Blocking && Theme.GhostButton("Open it in the plugin installer"))
+            if ((c.Blocking || c.Advice != null) && Theme.GhostButton("Open it in the plugin installer"))
                 Dependencies.OpenInstaller(c.InternalNames[^1]);
             ImGui.Unindent(44);
             ImGui.Spacing();
@@ -157,8 +162,8 @@ public class SetupWindow : Window
         ImGui.Spacing();
         ImGui.PushTextWrapPos();
         ImGui.TextColored(Theme.TextMuted,
-            $"Not required. In /xlplugins, open Plugin Collections and make one called {Dungeon.Current.PluginName} with {Dungeon.Current.PluginName}, VBM, vnavmesh "
-            + "and Palantir, plus anything you like to keep (Pandora's Box, YesAlready). Keep RotationSolver and AutoDuty in your "
+            $"Not required. In /xlplugins, open Plugin Collections and make one called {Dungeon.Current.PluginName} with {Dungeon.Current.PluginName}, VBM, Mapping the "
+            + "Realm and Palantir, plus anything you like to keep (Pandora's Box, YesAlready). Keep RotationSolver and AutoDuty in your "
             + "everyday collection. Then switch with one chat command, no clicking through the plugin list:");
         ImGui.PopTextWrapPos();
         ImGui.Indent(20);

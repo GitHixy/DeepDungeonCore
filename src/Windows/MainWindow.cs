@@ -320,7 +320,7 @@ public sealed partial class MainWindow : Window
         {
             Theme.Icon(FontAwesomeIcon.CheckCircle, Theme.Good);
             ImGui.SameLine();
-            ImGui.TextColored(Theme.TextMuted, "Plugins ready: " + string.Join(" · ", deps.All.Where(d => d.Ok).Select(d => d.LoadedAs ?? d.Name)));
+            ImGui.TextColored(Theme.TextMuted, "Plugins ready: " + string.Join(" · ", deps.All.Where(d => d.Ok).Select(d => d.LoadedAs == "MappingTheRealm" ? d.Name : d.LoadedAs ?? d.Name)));
             if (conflicts.Count > 0)
             {
                 ImGui.SameLine();
@@ -365,7 +365,7 @@ public sealed partial class MainWindow : Window
             if (!d.Ok)
             {
                 if (Theme.GhostButton("Find in the plugin installer"))
-                    Ipc.Dependencies.OpenInstaller(d.InternalNames[0]);
+                    Ipc.Dependencies.OpenInstaller(d.Install);
                 if (d.RepoUrl != null)
                 {
                     ImGui.SameLine();
@@ -374,7 +374,12 @@ public sealed partial class MainWindow : Window
                     if (ImGui.IsItemHovered())
                         Theme.Tooltip($"{d.RepoUrl}\nAdd it in /xlsettings > Experimental > Custom Plugin Repositories, save, then install from /xlplugins.");
                 }
-                if (d.State == Ipc.DependencyState.NotResponding)
+                if (Ipc.Dependencies.RealmSilent(d))
+                {
+                    if (Theme.GhostButton("Have it answer now")) Ipc.Dependencies.WakeRealm();
+                    if (ImGui.IsItemHovered()) Theme.Tooltip("Types /mtr vnavipc on for you. Needed once if vnavmesh was turned off with the game running.");
+                }
+                else if (d.State == Ipc.DependencyState.NotResponding)
                     ImGui.TextColored(Theme.Warn, "If this lasts, disable and re-enable it in /xlplugins or update it.");
             }
             ImGui.Unindent(24);

@@ -339,7 +339,7 @@ public sealed class StatusOverlay
         }
     }
 
-    /// <summary>Who's in charge right now: VBM fighting, AutoPalace holding it for something, vnavmesh walking.</summary>
+    /// <summary>Who's in charge right now: VBM fighting, AutoPalace holding it for something, the walker and its mesh.</summary>
     private static void Badges(Runner runner)
     {
         var list = new List<(string Label, Vector4 Color, bool Filled, string Tip)>();
@@ -355,6 +355,7 @@ public sealed class StatusOverlay
                 + $"for 1.5 s, {Dungeon.Current.PluginName} steps a few yards to the most open side (the badge fills while it does)."
                 + (count > 0 ? $" This floor: {count} time{(count == 1 ? "" : "s")} out of a wall or a stuck spot." : string.Empty)));
         }
+        list.Add(MeshBadge(runner.Navmesh));
         var halts = runner.HaltReasons;
         if (halts.Count > 0)
         {
@@ -371,8 +372,6 @@ public sealed class StatusOverlay
         {
             list.Add(("VBM off", Theme.Bad, false, "VBM's AI isn't running."));
         }
-        if (runner.Navmesh.Busy)
-            list.Add(("vnavmesh walking", Theme.Crystal, false, $"vnavmesh is walking a route {Dungeon.Current.PluginName} planned (around traps and sleeping monsters)."));
         if (runner.HeldTarget is { } held)
             list.Add(($"Target: {held}", Theme.Crystal, true, $"Two or more on us: {Dungeon.Current.PluginName} picked who dies first and every action goes on it."));
         if (runner.DangerName is { } danger)
@@ -395,11 +394,12 @@ public sealed class StatusOverlay
 
         var avail = W;
         var first = true;
-        // The AntiStuck badge (first) is as wide as its widest value, so nothing after it moves.
-        var pinned = ImGui.CalcTextSize("AntiStuck 00.0 y").X + 14;
+        // The first two badges are as wide as their widest value, so nothing after them moves.
+        var at = 0;
+        var pinned = new[] { ImGui.CalcTextSize("AntiStuck 00.0 y").X + 14, ImGui.CalcTextSize($"{runner.Navmesh.ShortName}: mesh ready").X + 14 };
         foreach (var (label, color, filled, tip) in list)
         {
-            var min = label.StartsWith("AntiStuck", StringComparison.Ordinal) ? pinned : 0f;
+            var min = at < pinned.Length ? pinned[at++] : 0f;
             var width = Math.Max(ImGui.CalcTextSize(label).X + 14, min);
             if (!first)
             {
@@ -411,6 +411,20 @@ public sealed class StatusOverlay
             avail -= width + 6;
             first = false;
         }
+    }
+
+    /// <summary>What walks the character and the ground it plans on: ready, being built, or a route under way.</summary>
+    private static (string Label, Vector4 Color, bool Filled, string Tip) MeshBadge(Ipc.Navmesh walker)
+    {
+        var (ready, progress) = walker.Mesh;
+        var plugin = Dungeon.Current.PluginName;
+        if (walker.Busy)
+            return ($"{walker.ShortName}: walking", Theme.Crystal, true, $"{walker.Name} is walking a route {plugin} planned (around traps and sleeping monsters).");
+        if (ready)
+            return ($"{walker.ShortName}: mesh ready", Theme.Good, false, $"{walker.Name} knows the ground here (its mesh): {plugin} can plan routes on it.");
+        return progress >= 0
+            ? ($"{walker.ShortName}: mesh {progress:P0}", Theme.Warn, true, $"{walker.Name} is still building the ground here (its mesh). Until it's done VBM does the walking.")
+            : ($"{walker.ShortName}: no mesh", Theme.Bad, false, $"{walker.Name} has no ground (mesh) for this place yet, so {plugin} can't plan routes: VBM does the walking.");
     }
 
     /// <summary>Pomanders: mini cards by theme, a pip per one held.</summary>

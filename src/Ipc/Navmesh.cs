@@ -6,7 +6,7 @@ using Dalamud.Plugin.Ipc;
 
 namespace AutoPalace.Ipc;
 
-/// <summary>vnavmesh: walking to a point, used outside the Palace and in boss arenas.</summary>
+/// <summary>What walks the character: Mapping the Realm, or vnavmesh. Both answer to vnavmesh's calls.</summary>
 public sealed class Navmesh
 {
     private readonly ICallGateSubscriber<bool> isReady;
@@ -20,6 +20,13 @@ public sealed class Navmesh
     private readonly ICallGateSubscriber<List<Vector3>, bool, object> pathMoveTo;
 
     private readonly ICallGateSubscriber<Vector3, float, float, Vector3?> nearestPoint;
+    private readonly ICallGateSubscriber<(uint Territory, bool Ground, bool Flight, bool Jumps, bool Building, float Progress)> meshStatus;
+
+    /// <summary>The one in use, as players know it.</summary>
+    public string Name { get; internal set; } = "Mapping the Realm";
+
+    /// <summary>The same for a badge.</summary>
+    public string ShortName => Name == "vnavmesh" ? "vnav" : "MTR";
 
     public Navmesh()
     {
@@ -33,6 +40,7 @@ public sealed class Navmesh
         pathfind = pi.GetIpcSubscriber<Vector3, Vector3, bool, Task<List<Vector3>>>("vnavmesh.Nav.Pathfind");
         pathfindAvoid = pi.GetIpcSubscriber<Vector3, Vector3, bool, Vector3, float, Task<List<Vector3>>>("vnavmesh.Nav.PathfindAvoid");
         pathMoveTo = pi.GetIpcSubscriber<List<Vector3>, bool, object>("vnavmesh.Path.MoveTo");
+        meshStatus = pi.GetIpcSubscriber<(uint, bool, bool, bool, bool, float)>("MappingTheRealm.GetMeshStatus");
         nearestPoint = pi.GetIpcSubscriber<Vector3, float, float, Vector3?>("vnavmesh.Query.Mesh.NearestPoint");
     }
 
@@ -41,6 +49,24 @@ public sealed class Navmesh
     public bool IsReady => Try(() => isReady.InvokeFunc(), false);
 
     public float BuildProgress => Try(() => buildProgress.InvokeFunc(), -1f);
+
+    private (bool Ready, float Progress) mesh;
+    private DateTime meshAskedAt = DateTime.MinValue;
+
+    /// <summary>The ground of this zone: ready to plan on, or how far it's built (0 to 1, below 0 when nothing is building). Asked twice a second.</summary>
+    public (bool Ready, float Progress) Mesh
+    {
+        get
+        {
+            if (DateTime.UtcNow - meshAskedAt < TimeSpan.FromSeconds(0.5)) return mesh;
+            meshAskedAt = DateTime.UtcNow;
+            var ready = Try(() => isReady.InvokeFunc(), false, quiet: true);
+            var progress = Name == "vnavmesh"
+                ? Try(() => buildProgress.InvokeFunc(), -1f, quiet: true)
+                : Try(() => meshStatus.InvokeFunc() is { Building: true } s ? s.Progress : -1f, -1f, quiet: true);
+            return mesh = (ready, progress);
+        }
+    }
 
     /// <summary>True while a path is being computed or followed.</summary>
     public bool Busy => Try(() => pathfindInProgress.InvokeFunc() || pathIsRunning.InvokeFunc(), false);
@@ -62,7 +88,7 @@ public sealed class Navmesh
             return true;
         }
         planning = destination;
-        Plugin.Log.Debug("vnavmesh: {How} to {X:F1}, {Y:F1}, {Z:F1}", fly ? "fly" : "move", destination.X, destination.Y, destination.Z);
+        Plugin.Log.Debug("{Walker}: {How} to {X:F1}, {Y:F1}, {Z:F1}", Name, fly ? "fly" : "move", destination.X, destination.Y, destination.Z);
         return Try(() => pathfindAndMoveTo.InvokeFunc(destination, fly), false);
     }
 
@@ -87,7 +113,7 @@ public sealed class Navmesh
     public bool Follow(List<Vector3> waypoints)
     {
         waiting = null;
-        Plugin.Log.Debug("vnavmesh: following {Count} waypoints", waypoints.Count);
+        Plugin.Log.Debug("{Walker}: following {Count} waypoints", Name, waypoints.Count);
         return Try(() => { pathMoveTo.InvokeAction(waypoints, false); return true; }, false);
     }
 

@@ -17,10 +17,14 @@ public enum DependencyState
 }
 
 /// <summary>One plugin AutoPalace works with, and whether it's there.</summary>
-public sealed class Dependency(string name, string[] internalNames, bool required, string why, string? repoUrl, Func<bool>? responds = null)
+public sealed class Dependency(string name, string[] internalNames, bool required, string why, string? repoUrl, Func<bool>? responds = null, string? install = null)
 {
     public string Name { get; } = name;
     public string[] InternalNames { get; } = internalNames;
+
+    /// <summary>The one to look for in the installer, when several will do.</summary>
+    public string Install { get; } = install ?? internalNames[0];
+
     public bool Required { get; } = required;
     public string Why { get; } = why;
 
@@ -59,8 +63,10 @@ public enum ConflictLevel
 }
 
 /// <summary>A plugin that does some of AutoPalace's job too and could fight it.</summary>
+/// <param name="AllTogether">In the way only when all of the names are loaded.</param>
+/// <param name="Advice">What to do about it, in a few words; without one, by its level.</param>
 /// <param name="Busy">For a blocking plugin that is harmless while idle: true while it's actually doing something.</param>
-public sealed record Conflict(string Name, string[] InternalNames, string Why, ConflictLevel Level, bool AllTogether = false, Func<bool>? Busy = null)
+public sealed record Conflict(string Name, string[] InternalNames, string Why, ConflictLevel Level, bool AllTogether = false, Func<bool>? Busy = null, string? Advice = null)
 {
     public bool Loaded { get; internal set; }
 
@@ -69,9 +75,13 @@ public sealed record Conflict(string Name, string[] InternalNames, string Why, C
 }
 
 /// <summary>Checks which plugins AutoPalace drives are installed, loaded and answering, and which would get in its way.</summary>
-public sealed class Dependencies
+public sealed class Dependencies : IDisposable
 {
     private const string VeynRepo = "https://puni.sh/api/repository/veyn";
+    private const string RealmRepo = "https://love.puni.sh/ment.json";
+
+    /// <summary>Has Mapping the Realm answer the calls made to vnavmesh, which is how we talk to it.</summary>
+    private const string RealmAnswers = "/mtr vnavipc on";
 
     public IReadOnlyList<Dependency> All { get; }
 
@@ -81,6 +91,7 @@ public sealed class Dependencies
         new("AutoDuty", ["AutoDuty"], "Fine while idle. While it's running a duty it drives VBM and walks the character too, so the two fight over every step: stop it before starting.", ConflictLevel.Block, Busy: AutoDutyBusy),
         new("BossModReborn", ["BossModReborn"], "Not supported any more: its December 13 update removed its rotations, so nothing attacks, and it takes over VBM's IPC. Disable or uninstall it and use VBM (BossMod, veyn's repository).", ConflictLevel.Block),
         new("Wrath Combo", ["WrathCombo"], $"Its combos are fine. Its Auto-Rotation presses buttons on top of VBM's: turn Auto-Rotation off while {Dungeon.Current.PluginName} runs.", ConflictLevel.Block, Busy: WrathRotationOn),
+        new("vnavmesh", ["MappingTheRealm", "vnavmesh"], "Mapping the Realm took its place, and leaves the walking to it while both are on. Turn vnavmesh off: Mapping the Realm answers the other plugins that ask for it.", ConflictLevel.Warn, AllTogether: true, Advice: "turn it off"),
         new("Pandora's Box", ["PandorasBox"], "Usually fine. If coffers or doors start acting strange, turn off its auto-open coffer and auto-interact features.", ConflictLevel.Info),
         new("YesAlready", ["YesAlready"], $"Usually fine: it may answer {Dungeon.Current.EntryNpcName}'s prompts first, which {Dungeon.Current.PluginName} copes with.", ConflictLevel.Info),
     ];
@@ -118,7 +129,7 @@ public sealed class Dependencies
     [
         "RotationSolver", "WrathCombo", "XIVSlothCombo", "BossModReborn", "AEAssist", "AEAssistV3", "ReAction", "ReActionEx", "Redirect", "MOAction",
         "Orbwalker", "NoClippy", "AutoDuty", "Automaton", "SomethingNeedDoing", "Questionable", "PandorasBox", "TextAdvance", "YesAlready",
-        "visland", "Henchman", "AutoRetainer", "NecroLens", "PalacePal",
+        "visland", "Henchman", "AutoRetainer", "NecroLens", "PalacePal", "vnavmesh", "MappingTheRealm",
     ];
 
     /// <summary>The <see cref="Watched"/> plugins loaded at the last check.</summary>
@@ -129,12 +140,19 @@ public sealed class Dependencies
     /// <summary>Bumped when anything changes, so the UI and chat only react to changes.</summary>
     public int Revision { get; private set; }
 
+    private readonly Navmesh navmesh;
+    private readonly ObstacleMaps maps;
+
+    public void Dispose() => maps.Dispose();
+
     public Dependencies(Vbm vbm, Navmesh navmesh, Knightshopper knightshopper)
     {
+        this.navmesh = navmesh;
+        maps = new ObstacleMaps(() => navmesh.Available);
         All =
         [
             new("BossMod (VBM)", ["BossMod"], true, "Fights, dodges, explores each floor and opens coffers. VBM from veyn's repository (BossModReborn isn't supported).", VeynRepo, () => vbm.Available && vbm.Backend == BossModBackend.Vbm),
-            new("vnavmesh", ["vnavmesh", "MappingTheRealm"], true, $"Walks to {Dungeon.Current.EntryNpcName} and the vendor in {Dungeon.Current.EntryPlace}, and around boss arenas. Mapping the Realm 2.0 or later does it too, with vnavmesh off.", VeynRepo, () => navmesh.Available),
+            new("Mapping the Realm", ["vnavmesh", "MappingTheRealm"], true, $"Walks to {Dungeon.Current.EntryNpcName} and the vendor in {Dungeon.Current.EntryPlace}, and every route {Dungeon.Current.PluginName} plans on the floors. Version 2.0 or later. If you still have vnavmesh, that works too.", RealmRepo, () => navmesh.Available, install: "MappingTheRealm"),
             new("Palantir", ["Palantir", "PalacePal"], true, "Known trap locations: VBM, the walks round and the stuck helpers all steer around them. Without it only revealed traps are avoided, and that has cost runs.", null),
             new("Knightshopper", ["Knightshopper"], false, "Spends tomestones between runs, before they reach the cap (Settings, Tomestones).", "https://puni.sh/api/repository/knightmore", () => knightshopper.Available),
         ];
@@ -153,8 +171,16 @@ public sealed class Dependencies
 
     /// <summary>One line naming what's missing, for chat and errors.</summary>
     public string MissingSummary => string.Join(", ", Missing.Select(d => d.State != DependencyState.NotResponding ? d.Name
-        : d.LoadedAs == "MappingTheRealm" ? "Mapping the Realm (2.0 or later) isn't standing in for vnavmesh yet: type /mtr vnavipc on, with vnavmesh off"
+        : RealmSilent(d) ? $"{d.Name} ({RealmHelp})"
         : $"{d.Name} (loaded but not answering: disable and re-enable it in /xlplugins)"));
+
+    /// <summary>Mapping the Realm is on and doesn't answer in vnavmesh's place: an old version, or vnavmesh was turned off with the game already running.</summary>
+    public static bool RealmSilent(Dependency d) => d.State == DependencyState.NotResponding && d.LoadedAs == "MappingTheRealm";
+
+    public static string RealmHelp => $"it isn't answering yet: type {RealmAnswers}, and update it if it's older than 2.0";
+
+    /// <summary>The same as typing the command, from the button beside it.</summary>
+    public static void WakeRealm() => Plugin.CommandManager.ProcessCommand(RealmAnswers);
 
     public void Refresh(bool force = false)
     {
@@ -173,6 +199,7 @@ public sealed class Dependencies
                 if (hit != null && d.InternalNames.Length > 1 && hit.InternalName != d.LoadedAs)
                     Plugin.Log.Info("{Name}: {Loaded} {Version}", d.Name, hit.InternalName, hit.Version);
                 d.LoadedAs = hit?.InternalName;
+                if (hit?.InternalName is "vnavmesh" or "MappingTheRealm") navmesh.Name = hit.InternalName == "vnavmesh" ? "vnavmesh" : "Mapping the Realm";
                 d.Version = hit?.Version?.ToString();
                 if (hit == null)
                     d.State = DependencyState.Missing;
@@ -185,6 +212,7 @@ public sealed class Dependencies
                     ? c.InternalNames.All(n => plugins.Any(p => string.Equals(p.InternalName, n, StringComparison.OrdinalIgnoreCase)))
                     : plugins.Any(p => c.InternalNames.Contains(p.InternalName, StringComparer.OrdinalIgnoreCase));
 
+            maps.Refresh();
             if (Signature() != before)
                 Revision++;
         }
