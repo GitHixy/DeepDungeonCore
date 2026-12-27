@@ -3,6 +3,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.Types;
 
 namespace AutoPalace.Engine;
 
@@ -95,14 +96,58 @@ public sealed unsafe partial class Runner
             Note(useless
                 ? Snap.IsBossFloor ? $"Floor {floor}: still transformed at the boss, back to normal form for the fight."
                     : $"Floor {floor}: knockbacks are disabled here and this form kills nothing, back to normal form."
-                : forCoffer ? $"Floor {floor}: the way out is open and a coffer is close, back to normal form to open it."
+                : forCoffer ? $"Floor {floor}: the way out is open and a coffer or a candelabra is close, back to normal form for it."
                 : $"Floor {floor}: HP {GameActions.HpRatio:P0} while transformed, back to normal form to heal.");
     }
 
-    /// <summary>A gold coffer or a silver one of use close by, with no monster asleep next to it.</summary>
+    private ulong formPrey;
+    private DateTime nextFormWalk = DateTime.MinValue;
+
+    private bool FormPreyInReach(IGameObject player)
+        => formPrey != 0 && Plugin.ObjectTable.SearchById(formPrey) is { } prey && FormHits(player, prey);
+
+    private static bool FormHits(IGameObject player, IGameObject prey)
+        => Vector3.Distance(player.Position, prey.Position) <= VotiveRule.FormReach + prey.HitboxRadius
+           && !Walls.SightBlocked(player.Position, prey.Position);
+
+    /// <summary>In a votive's form with another candelabra in sight: on to the next monster, VBM held until it can be hit.</summary>
+    private bool FormWalk(DateTime now, IGameObject player)
+    {
+        if (now < nextFormWalk || SafeNavBusy || Navmesh.Busy || backingOff || holdingForRecovery || Snap.IsBossFloor
+            || !VotiveRule.DrawsTheForm(GameActions.HasStatus(Ids.VotiveForm), Plugin.ObjectTable.Any(o => IsVotive(o) && o.IsTargetable),
+                Snap.PassageActive, GameActions.InCombat)) return false;
+        nextFormWalk = now + TimeSpan.FromSeconds(2);
+        var prey = Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable && !NeverWake(n)
+                        && Vector3.Distance(n.Position, player.Position) < 80f)
+            .MinBy(n => Vector3.Distance(n.Position, player.Position));
+        if (prey == null) return false;
+        Plugin.TargetManager.Target = prey;
+        if (FormHits(player, prey)) return false;
+        Halt("combat-walk", true);
+        combatWalkUntil = now + TimeSpan.FromSeconds(15);
+        combatWalkStarted = now;
+        escapeWalk = true;
+        formPrey = prey.GameObjectId;
+        if (!SafeMoveTo(prey.Position, prey.En(), now, optional: true, fewTrapsOk: floor < Dungeon.Current.DeepFloor))
+        {
+            combatWalkUntil = DateTime.MinValue;
+            escapeWalk = false;
+            formPrey = 0;
+            Halt("combat-walk", false);
+            return false;
+        }
+        Note($"Floor {floor}: a candelabra can't be lit in this form, on to {prey.En()} ({Vector3.Distance(prey.Position, player.Position):F0} y).");
+        return true;
+    }
+
+    /// <summary>
+    /// A gold coffer or a silver one of use close by, or a candelabra there's still time for, with no monster asleep next to it.
+    /// </summary>
     private bool CofferForUs()
         => Plan is { OpenChests: true } && GameActions.Player is { } player && Plugin.ObjectTable
-            .Any(o => (o.BaseId == Dungeon.Current.GoldCoffer || (o.BaseId == Dungeon.Current.SilverCoffer && !SilverUseless(o) && !SilverTooRisky(player)))
+            .Any(o => (o.BaseId == Dungeon.Current.GoldCoffer || (o.BaseId == Dungeon.Current.SilverCoffer && !SilverUseless(o) && !SilverTooRisky(player))
+                       || (IsVotive(o) && !dropTried.Contains(o.GameObjectId) && !VotiveRule.Late(SetTime, 8 - (floor - 1) % 10)))
                       && o.IsTargetable && Vector3.Distance(o.Position, player.Position) < DropReach
                       && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
                       && SleepersAround(o.Position, GuardRadius).Count == 0);

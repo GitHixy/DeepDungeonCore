@@ -328,7 +328,7 @@ public sealed unsafe partial class Runner
         if (combatWalkUntil != DateTime.MinValue)
         {
             // Walking to another monster: once something is on us, the fight is VBM's.
-            if (escapeWalk && inCombat) combatWalkUntil = now;
+            if (escapeWalk && (inCombat || FormPreyInReach(player))) combatWalkUntil = now;
             if (now < combatWalkUntil && (Navmesh.Busy || SafeNavBusy || roundWalls != null || now - combatWalkStarted < TimeSpan.FromSeconds(2)))
             {
                 watchSince = DateTime.MinValue;
@@ -336,6 +336,7 @@ public sealed unsafe partial class Runner
             }
             combatWalkUntil = DateTime.MinValue;
             escapeWalk = false;
+            formPrey = 0;
             if (Navmesh.Busy) Navmesh.Stop();
             Halt("combat-walk", false);
             combatWatchSince = now;
@@ -353,6 +354,7 @@ public sealed unsafe partial class Runner
         }
 
         if (inCombat && NoProgress(now, player)) return true;
+        if (FormWalk(now, player)) return true;
 
         if (combatWatchSince == DateTime.MinValue || Vector3.Distance(player.Position, combatWatchPos) > 1.5f)
         {

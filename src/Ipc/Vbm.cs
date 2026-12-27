@@ -242,17 +242,21 @@ public sealed class Vbm
         return ok;
     }
 
-    /// <summary>
-    /// The Machinist's tools, Queen and Hypercharge wait, or are VBM's again. Wildfire is left alone: it's lost on a target
-    /// that dies under it, and held back it would keep VBM from Hypercharge.
-    /// </summary>
-    public bool HoldMachinistBurst(string preset, bool on)
+    private uint burstJob;
+
+    /// <summary>This job's burst waits (BurstTracks). 0: VBM's own choice again.</summary>
+    public bool HoldBurst(string preset, uint job)
     {
+        if (job == burstJob) return true;
         var ok = true;
         foreach (var name in new[] { preset, FocusName(preset) })
-            foreach (var (track, option) in new[] { ("Tools", "Delay"), ("Queen", "Never"), ("Hypercharge", "Delay") })
-                if (on) ok &= SetTransient(name, MachinistModule, track, option);
-                else ClearTransient(name, MachinistModule, track);
+        {
+            if (Engine.BurstTracks.Module(burstJob) is { } old)
+                foreach (var (track, _) in Engine.BurstTracks.For(burstJob)) ClearTransient(name, old, track);
+            if (Engine.BurstTracks.Module(job) is { } module)
+                foreach (var (track, option) in Engine.BurstTracks.For(job)) ok &= SetTransient(name, module, track, option);
+        }
+        burstJob = job;
         return ok;
     }
 
@@ -287,7 +291,6 @@ public sealed class Vbm
     }
 
     private const string WarriorModule = "BossMod.Autorotation.VeynWAR";
-    private const string MachinistModule = "BossMod.Autorotation.xan.MCH";
 
     /// <summary>
     /// VBM can hold the character still until its cast is over (a setting of its own). For a walk that can't wait it's

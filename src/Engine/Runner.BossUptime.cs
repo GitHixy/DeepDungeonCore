@@ -27,8 +27,8 @@ public sealed unsafe partial class Runner
     private bool? burstHeld;
 
     /// <summary>
-    /// Where a boss's adds have to die in time, a Warrior's or Machinist's burst waits for them: every minute VBM spends it
-    /// on the boss just before they can be hit. A Warrior's also before a last phase that only ends with the boss dead.
+    /// Where a boss's adds have to die in time, the job's burst waits for them: every minute VBM spends it on the boss just
+    /// before they can be hit. A Warrior's also before a last phase that only ends with the boss dead.
     /// </summary>
     private void BurstForAdds()
     {
@@ -43,7 +43,7 @@ public sealed unsafe partial class Runner
         // Given back whatever the job is now: it can have changed since.
         var ok = true;
         if (want == null || job == BossRule.Warrior) ok &= Vbm.HoldWarriorBurst(Config.VbmPreset, want);
-        if (want == null || job == BossRule.Machinist) ok &= Vbm.HoldMachinistBurst(Config.VbmPreset, want == true);
+        ok &= Vbm.HoldBurst(Config.VbmPreset, want == true ? job : 0);
         Plugin.Log.Debug("Floor {Floor}: burst {Burst}: {Ok}", floor, want switch { true => "kept", false => "now", _ => "back to VBM" }, ok);
     }
 

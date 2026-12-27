@@ -25,6 +25,16 @@ public static class VotiveRule
     public static bool FormDone(bool passageOpen, bool inCombat, bool late, bool cofferNear)
         => passageOpen && !inCombat && !late && cofferNear;
 
+    /// <summary>
+    /// VBM goes to light any candelabra it sees, transformed too: a form can't, and it would stay there trying. The next
+    /// monster is walked to instead.
+    /// </summary>
+    public static bool DrawsTheForm(bool form, bool votiveInSight, bool passageOpen, bool inCombat)
+        => form && votiveInSight && !passageOpen && !inCombat;
+
+    /// <summary>Yalms from a monster's edge at which a form can already hit it.</summary>
+    public const float FormReach = 13f;
+
     /// <summary>Someone's lighting it: a step more would interrupt that.</summary>
     public static bool Lighting(bool votive, bool busy, float distance) => votive && busy && distance < LightFrom;
 
