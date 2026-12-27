@@ -77,12 +77,20 @@ public sealed class Navmesh
     /// <summary>Walks (or, with <paramref name="fly"/>, flies: mounted, where the zone allows it) to a spot.</summary>
     /// <remarks>
     /// vnavmesh refuses a new goal while it still plans the last one: that goal waits here and <see cref="Tick"/> hands
-    /// it over when the planning is done.
+    /// it over when the planning is done. Where <see cref="Direct"/> says so, there is nothing to plan.
     /// </remarks>
     public bool MoveTo(Vector3 destination, bool fly = false)
     {
         waiting = null;
-        if (Try(() => pathfindInProgress.InvokeFunc(), false))
+        var busy = Try(() => pathfindInProgress.InvokeFunc(), false);
+        // vnavmesh would still walk the route it's planning, over this one.
+        if (!fly && !(busy && Name == "vnavmesh") && Direct?.Invoke(destination) == true)
+        {
+            if (busy) Stop();
+            Plugin.Log.Debug("{Walker}: straight to {X:F1}, {Y:F1}, {Z:F1}", Name, destination.X, destination.Y, destination.Z);
+            return Follow([destination]);
+        }
+        if (busy)
         {
             if (destination != planning) waiting = (destination, fly, DateTime.UtcNow);
             return true;
@@ -91,6 +99,9 @@ public sealed class Navmesh
         Plugin.Log.Debug("{Walker}: {How} to {X:F1}, {Y:F1}, {Z:F1}", Name, fly ? "fly" : "move", destination.X, destination.Y, destination.Z);
         return Try(() => pathfindAndMoveTo.InvokeFunc(destination, fly), false);
     }
+
+    /// <summary>The spot can be walked to in a straight line from where we are.</summary>
+    public Func<Vector3, bool>? Direct { get; set; }
 
     private Vector3 planning;
     private (Vector3 Goal, bool Fly, DateTime Asked)? waiting;

@@ -154,6 +154,7 @@ this file changes.
 - Stuck with possible traps next to us: a Safety with three or more around, else a Sight, else they are ignored for 12 seconds. With none next to us nothing is spent, and after 20 seconds we walk to another monster (or to the open way out) ourselves.
 - No clean way: another way round, up to 40 yalms longer if it wakes no more monsters, then a Safety or a Sight, then VBM, and last the way past the fewest spots. At most one on deep floors, three above with 80% HP. To an open exit, up to six from 90% HP once VBM has had half a minute.
 - Stuck in one spot for 20 seconds with possible traps on every way out: the same Safety, Sight or 12 seconds of ignoring them, at once. After two of those on a floor, from 90% HP, the way past the fewest spots.
+- With nothing between us and a spot up to 15 yalms away, we walk straight there. The route is planned only when something is in the way: a planned one may include a jump, and backs up for the run-up first.
 - Corridors the floor doesn't have are known, and walks go through the middle of the open doors.
 - No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.
 - Running into a wall is noticed in a second and a half, and the character steps to where the room is.

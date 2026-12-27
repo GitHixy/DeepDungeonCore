@@ -2,6 +2,7 @@ using System;
 using System.Linq;
 using System.Numerics;
 using AutoPalace.Game;
+using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 
 namespace AutoPalace.Engine;
@@ -17,6 +18,11 @@ public sealed unsafe partial class Runner
     private DateTime stoodSince;
     private DateTime nextStepOut;
     private bool steppingOut;
+
+    /// <summary>Inside a dungeon, nothing is between us and the spot: no wall, ledge, closed corridor or place that stopped us before.</summary>
+    private bool StraightTo(Vector3 spot)
+        => Plugin.Condition[ConditionFlag.InDeepDungeon] && GameActions.Player is { } player
+           && DirectWalk.Works(player.Position, spot, (from, to) => !IntoBump(from, to) && !Walls.WalkBlocked(from, to) && Walls.Clear(from, to), Navmesh.Ground);
 
     /// <summary>True while the movement is ours for it.</summary>
     private bool StepOut(DateTime now, IPlayerCharacter player)

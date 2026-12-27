@@ -96,6 +96,7 @@ public sealed partial class Runner : IDisposable
         Fights = new FightSender(dir, Config.InstallId, () => SharesFights);
         presence = new RunPresence(Config.InstallId, () => Running && Config.ShareAnonymousStats);
         Deps = new Dependencies(Vbm, Navmesh, Knightshopper);
+        Navmesh.Direct = StraightTo;
         HookPomanderFeedback();
     }
 
