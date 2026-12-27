@@ -601,19 +601,20 @@ public sealed class StatusOverlay
             Theme.Tooltip("How likely HP is to fall under 30% in the next ten seconds, learned from the fights players share. "
                           + $"The line is the last minute. It runs on this PC, ten looks a second. Amber, from {model.Threshold:P0}: it's careful, but three times in four nothing happens. Red, past the dashed line at 30%: likely to go badly. From amber on, a tank's short defensive and a spare instant potion go in sooner.");
         EchoNumbers(echo, model.Threshold);
-        Line(!echo.Fighting ? $"Waiting for a fight. {echo.Looks} looks on this floor."
-                : echo.Reasons.Count > 0 ? $"Because of: {string.Join(", ", echo.Reasons.Take(3))}" : $"Sees: {echo.Sees}",
+        // Every line below is always there, so the overlay keeps its height as fights come and go.
+        Line(!echo.Fighting ? "Waiting for a fight."
+                : echo.Reasons.Count > 0 ? $"Because of: {string.Join(", ", echo.Reasons.Take(3))}" : "Nothing raises the risk.",
             echo.Warns ? Theme.Text : Theme.TextMuted);
-        if (echo.Fighting && echo.Reasons.Count > 0) Line($"Sees: {echo.Sees}", Theme.TextFaint);
-        if (echo.Help is { Times: > 0 } help)
+        Line(echo.Fighting ? $"Sees: {echo.Sees}" : $"{echo.Looks} looks on this floor.", Theme.TextFaint);
+        if (echo.Help is not { Times: > 0 } help) Pair("Helped", "not yet", Theme.TextMuted);
+        else
         {
             var ago = TimeSpan.FromMilliseconds(Environment.TickCount64 - help.At);
             Pair("Helped", $"{help.What}, {(ago.TotalMinutes < 1 ? $"{ago.TotalSeconds:0} s" : $"{ago.TotalMinutes:0} min")} ago ({help.Times} in all)", ago.TotalSeconds < 10 ? Theme.Crystal : Theme.TextMuted);
             if (ImGui.IsItemHovered()) Theme.Tooltip("What went in because EchoAI warned, when the usual rules would have waited. Counted since the plugin started.");
         }
         var score = echo.Score;
-        if (score.Dangers == 0) return;
-        Pair("Dangers it saw coming", $"{score.Right} of {score.Dangers}", Theme.TextMuted);
+        Pair("Dangers it saw coming", score.Dangers == 0 ? "none yet" : $"{score.Right} of {score.Dangers}", Theme.TextMuted);
         if (ImGui.IsItemHovered())
             Theme.Tooltip($"Times HP fell under 30% in a fight, and those it had warned of within the ten seconds before, since this model came. "
                           + $"It warned {score.Warnings} times in all: a danger a potion or a pomander stopped in time doesn't count as one.");
