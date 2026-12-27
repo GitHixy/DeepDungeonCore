@@ -113,7 +113,8 @@ this file changes.
 - Caught inside an area as it lands, on the deep floors (Palace from 101, Heaven-on-High and Pilgrim's Traverse from 71, Orthos from 31): the invulnerability goes up in the last second, whatever HP is left. The same on 61-70 of Heaven-on-High and Pilgrim's Traverse, under 85% HP. Not on boss floors.
 - Gudanna and Dendainsonne (Palace of the Dead, 80 and 180): the invulnerability is kept for Ecliptic Meteor once it wouldn't be back in time for it, and goes up 1.5 seconds before the hit, only under 85% HP. Under 20% HP it still goes up at any time. On 180 a Warrior also keeps Inner Release and its gauge from 25% of the boss's HP and spends them as the meteors begin.
 - How hard each cast hits is measured, and shared between players. Before one that would leave us under 20%, a potion goes in.
-- Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more. On a boss it also throws its axe under Inner Release, while out of reach.
+- Tanks with one or two monsters on them hit one at a time while another sleeps within their AoE, if waking it makes more than they take at once, or with the exit open. With three or more on them the AoE goes on.
+- Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more. Not when the line above says one at a time. On a boss it also throws its axe under Inner Release, while out of reach.
 - Dark Knight: Abyssal Drain is kept as a heal.
 - Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
 - Raw Intuition, Sheltron and the big defensives are also used under the names they take from level 82 and 92 (Bloodwhetting, Holy Sheltron, Damnation, Guardian, Shadowed Vigil, Great Nebula).
@@ -205,11 +206,12 @@ this file changes.
 - With HP low, no Steel is used when the only monster on us will be dead within 4 seconds at the pace of the fight. Under 25% HP it is.
 - Each plugin has its own rules for what to use and when. The core checks that it went through and tries again if not.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
+- Palace title runs past 100, no Witching for the pack: a Rage on three monsters, or two under 75% HP. Witched ones don't count.
 - Three Witchings held: one goes on two monsters already, not three. Three Rages (Palace of the Dead title runs, 21-180): one for the kills, with three monsters near, 60% HP and the Cairn still far from open. Neither while a tank takes packs.
 - Seven minutes left and the boss not reached: the last Strength is used at once, as it lasts to the end of the set.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
-- After a Concealment, used with the exit open and monsters asleep across the way, VBM is off and we walk straight onto the exit. Nothing is used on the way, because any action would show us.
-- Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, where almost every run ends. HP running low still uses one.
+- After a Concealment (exit open, monsters asleep across the way) VBM is off and we walk straight onto the exit. Nothing is used on the way: it would show us.
+- Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, where almost every run ends. Low HP still uses one.
 - A Safety or a Sight counts only once the game has confirmed it.
 - Flight (fewer monsters on the next floor) saves the most time on the deep floors, so two are saved up for them: before floor 101 of the Palace, 70 of Heaven-on-High and 70 of Pilgrim's Traverse one is used only with three in the bag, or when the set runs late. In Eureka Orthos it saves the same everywhere: there only one is kept, up to floor 30.
 - Alteration (a room of mimics or mandragoras on the next floor): only with three held, on title runs, for Palace floors 21-98 and up to 58 in Heaven and Pilgrim. Never before a boss or with a Flight. A Fortune goes on the next floor.
@@ -217,8 +219,8 @@ this file changes.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills only under 25% while the fight lasts. In a form, attacks that take 30% or more of our HP are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled, where it kills nothing.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
 - Whoever a stone calls (magicite, demiclone, incense) is on our side: never counted among the monsters around us, and nothing is learned from its casts.
-- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit. A form one of them gave us is dropped once the way out is open, out of combat and with time to spare, when a gold coffer, a useful silver one or another candelabra is within 30 yalms with nothing asleep next to it. Until then the form can light nothing: with a candelabra in sight it walks on to the next monster.
-- On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either, VBM can't tell which room we're in and stands still. We walk ourselves: to the closest monsters, then from room to room until the way out is in sight.
+- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit. A form one of them gave us is dropped once the way out is open, out of combat and with time to spare, when a gold coffer, a useful silver one or another candelabra is within 30 yalms with nothing asleep next to it. Until then a form lights nothing: it walks on to the next monster.
+- On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either VBM stands still, so we walk ourselves: to the closest monsters, then from room to room until the way out is in sight.
 - Outside a fight, magicite, demiclones and incense wait for the character to stand still.
 - In Heaven-on-High, Komainu, Inugami and Senri are visited for their buff when one is within 45 yalms and the way is safe.
 

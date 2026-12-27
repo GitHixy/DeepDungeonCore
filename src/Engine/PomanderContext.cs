@@ -32,6 +32,8 @@ public sealed class PomanderContext
     public TimeSpan SinceStorms = TimeSpan.MaxValue;
     /// <summary>Enemies on us that the last Witching didn't catch (a new pack).</summary>
     public int FreshAggro;
+    /// <summary>How many of those on us are witched right now, or held in another way that keeps them from hitting.</summary>
+    public int Witched;
     /// <summary>Everything on us is witched: next to no damage until it wears off.</summary>
     public bool AllWitched;
     public HashSet<Pomander> UsedThisFloor = [];

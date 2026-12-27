@@ -2094,9 +2094,9 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player!;
         var onUs = Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == player.GameObjectId)
-            .Select(n => n.GameObjectId).ToList();
+            .ToList();
         var aggro = onUs.Count;
-        var freshAggro = onUs.Count(id => !witchedIds.Contains(id));
+        var freshAggro = onUs.Count(n => !witchedIds.Contains(n.GameObjectId));
 
         var ctx = new PomanderContext
         {
@@ -2116,6 +2116,7 @@ public sealed unsafe partial class Runner
             TankPacks = TankPacks,
             Dps = ClearsAsItGoes,
             FreshAggro = freshAggro,
+            Witched = onUs.Count(n => n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))),
             AllWitched = witchedFight,
             SinceWitching = pomanderLastUsed.TryGetValue(Pomander.Witching, out var wAt) ? now - wAt : TimeSpan.MaxValue,
             SincePetrification = pomanderLastUsed.TryGetValue(Pomander.Petrification, out var pAt) ? now - pAt : TimeSpan.MaxValue,
@@ -2147,7 +2148,7 @@ public sealed unsafe partial class Runner
         };
 
         var choice = DecidePomander(ctx);
-        if (choice is { Pomander: Pomander.Steel } && onUs.Count == 1 && Plugin.ObjectTable.SearchById(onUs[0]) is IBattleNpc { MaxHp: > 0 } last
+        if (choice is { Pomander: Pomander.Steel } && onUs.Count == 1 && onUs[0] is { MaxHp: > 0 } last
             && FightEnd.KeepsSteel(onUs.Count, (float)last.CurrentHp / last.MaxHp, SecondsInFight(last, now), GameActions.HpRatio, Snap.IsBossFloor)) return;
         if (behindSchedule && ctx.InCombat && aggro >= 2 && !Snap.PassageActive && now - lateBagLogged > TimeSpan.FromSeconds(10))
         {

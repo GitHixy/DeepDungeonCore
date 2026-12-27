@@ -27,6 +27,12 @@ public sealed class Cinema(Plugin plugin) : IDisposable
     private float length, facing, heading, panning, reach, lost;
     private Vector3 stand, body, looked;
     private bool mirrored, wasFighting, waiting, keyWasDown;
+    /// <summary>The monster in the picture, by its id: it stays the same for the whole shot, whatever we target meanwhile.</summary>
+    private ulong filmed;
+    private Foe? foe;
+    private float foeGone, towards;
+    /// <summary>Farther than this a monster isn't in the same picture as us.</summary>
+    private const float FoeWithin = 25f;
 
     public bool On { get; private set; }
 
@@ -114,6 +120,9 @@ public sealed class Cinema(Plugin plugin) : IDisposable
         lastFrame = DateTime.UtcNow;
         heading = rotation;
         wasFighting = GameActions.InCombat;
+        filmed = 0;
+        foe = null;
+        FindFoe(feet, wasFighting, 0f);
         Cut(feet, wasFighting, lastFrame, true);
         if (!camera.Start(stand, looked))
         {
@@ -143,14 +152,18 @@ public sealed class Cinema(Plugin plugin) : IDisposable
         var age = (float)(now - shotAt).TotalSeconds;
         body = ShotRule.Trail(body, ShotRule.Look(feet), passed);
         var distance = Vector3.Distance(stand, body);
+        FindFoe(feet, fighting, passed);
+        var boss = plugin.Runner.Snap.IsBossFloor;
+        // A boss fight has its own beginning and its own end.
+        Shot? asked = !boss || fighting == wasFighting || GameActions.IsDead ? null : fighting ? Shot.Reveal : Shot.Victory;
         lost = Hidden(stand, body) || distance < ShotRule.Squeezed ? lost + passed : 0f;
-        if (ShotRule.Over(shot, age, length, distance) || (fighting && !wasFighting && age > ShotRule.Shortest)
+        if (asked != null || ShotRule.Over(shot, age, length, distance) || (ShotRule.NeedsFoe(shot) && foeGone > 1.2f) || (fighting && !wasFighting && age > ShotRule.Shortest)
             || (lost > ShotRule.LostFor && age > ShotRule.Shortest))
         {
             var was = shot;
             var why = lost > ShotRule.LostFor ? $"lost from view ({(distance < ShotRule.Squeezed ? "no room" : hiddenBy)})" : "over";
             // With no better one to go to, one that moves with us goes on.
-            if (Cut(feet, fighting, now, ShotRule.Stands(shot) || age >= length))
+            if (Cut(feet, fighting, now, ShotRule.Stands(shot) || age >= length || foeGone > 1.2f, asked))
             {
                 Plugin.Log.Debug($"Cinematic camera: {was} {why} after {age:F1}s, now {shot}");
                 age = 0f;
@@ -159,42 +172,72 @@ public sealed class Cinema(Plugin plugin) : IDisposable
         wasFighting = fighting;
         heading = ShotRule.Heading(heading, player.Rotation);
         // The circle has its own turn: following ours on top would make it lurch.
-        if (shot != Shot.Orbit) facing = ShotRule.Pan(facing, heading, ref panning, passed);
-        var enemy = fighting ? player.TargetObject : null;
-        looked = ShotRule.Trail(looked, enemy == null ? body : ShotRule.Lean(body, ShotRule.Look(enemy.Position)), passed * 0.3f);
+        if (shot is not (Shot.Orbit or Shot.Victory)) facing = ShotRule.Pan(facing, Heading(shot), ref panning, passed);
+        var done = ShotRule.Progress(age, length);
+        looked = ShotRule.Trail(looked, ShotRule.Aim(shot, body, foe, done), passed * 0.3f);
         if (!ShotRule.Stands(shot))
         {
             var spot = Spot(shot, age);
             reach = ShotRule.Reach(reach, Vector3.Distance(body, InSight(body, spot)), passed);
             stand = body + Vector3.Normalize(spot - body) * reach;
         }
-        looked = ShotRule.Centred(stand, ShotRule.Look(feet), looked, enemy == null ? ShotRule.OffCentre : ShotRule.OffCentreFighting);
+        looked = ShotRule.Centred(stand, ShotRule.Look(feet), looked, ShotRule.Off(shot, foe != null, done));
         camera.Place(stand, looked);
     }
 
-    private Vector3 Spot(Shot s, float seconds) => ShotRule.Spot(s, body - ShotRule.Look(Vector3.Zero), facing, mirrored, seconds);
+    private Vector3 Spot(Shot s, float seconds) => ShotRule.Spot(s, body - ShotRule.Look(Vector3.Zero), facing, mirrored, seconds, length, foe ?? default);
+
+    /// <summary>Where a shot is built from: the way to the monster, or the way we face.</summary>
+    private float Heading(Shot s) => ShotRule.NeedsFoe(s) ? towards : heading;
+
+    /// <summary>
+    /// The monster to film: the one in the picture while it's there, then the one we target. Dead or gone, the shot keeps
+    /// the place where it was for a moment.
+    /// </summary>
+    private void FindFoe(Vector3 feet, bool fighting, float passed)
+    {
+        IBattleNpc? Near(IGameObject? o)
+            => o is IBattleNpc { IsDead: false } n && GameActions.IsEnemy(n) && Vector3.Distance(n.Position, feet) < FoeWithin ? n : null;
+        var now = filmed == 0 ? null : Near(Plugin.ObjectTable.SearchById(filmed));
+        if (now == null || !ShotRule.NeedsFoe(shot)) now = (fighting ? Near(Plugin.TargetManager.Target) : null) ?? now;
+        if (now == null)
+        {
+            foeGone += passed;
+            if (foeGone > 1.2f || !ShotRule.NeedsFoe(shot)) (foe, filmed) = (null, 0);
+            return;
+        }
+        foeGone = 0f;
+        var same = filmed == now.GameObjectId && foe != null;
+        filmed = now.GameObjectId;
+        foe = new Foe(same ? ShotRule.Trail(foe!.Value.Feet, now.Position, passed * 0.5f) : now.Position, now.HitboxRadius);
+        var way = ShotRule.Towards(feet, now.Position);
+        towards = same ? ShotRule.Heading(towards, way) : way;
+    }
 
     /// <summary>Another shot; false when none has a clear view and the one going on may stay.</summary>
-    private bool Cut(Vector3 feet, bool fighting, DateTime now, bool must)
+    /// <param name="asked">The one this moment calls for, when there's room for it.</param>
+    private bool Cut(Vector3 feet, bool fighting, DateTime now, bool must, Shot? asked = null)
     {
         lost = 0f;
+        var lengthBefore = length;
+        length = 6f + 4f * random.NextSingle();
         var (oldBody, oldFacing, oldSide) = (body, facing, mirrored);
         body = ShotRule.Look(feet);
         // Behind a cut nobody sees the camera turn.
-        facing = heading;
         mirrored = random.Next(2) == 0;
-        var next = ShotRule.Next(fighting, shot, shotBefore, random.NextDouble, Fits);
+        var next = asked is { } special && (foe != null || !ShotRule.NeedsFoe(special)) && Fits(special) ? special
+            : ShotRule.Next(fighting, shot, shotBefore, random.NextDouble, Fits, foe, plugin.Runner.Snap.IsBossFloor);
         if (next == null && !must)
         {
-            (body, facing, mirrored) = (oldBody, oldFacing, oldSide);
+            (body, facing, mirrored, length) = (oldBody, oldFacing, oldSide, lengthBefore);
             return false;
         }
-        looked = body;
         panning = 0f;
         (shotBefore, shot) = (shot, next ?? Shot.Follow);
+        facing = Heading(shot);
+        looked = ShotRule.Aim(shot, body, foe, 0f);
         stand = InSight(body, Spot(shot, 0f));
         reach = Vector3.Distance(body, stand);
-        length = 6f + 4f * random.NextSingle();
         shotAt = now;
         return true;
     }
@@ -202,13 +245,15 @@ public sealed class Cinema(Plugin plugin) : IDisposable
     /// <summary>There's room for it and nothing hides us, on one side of us or the other.</summary>
     private bool Fits(Shot s)
     {
+        facing = Heading(s);
         for (var side = 0; side < 2; side++)
         {
-            var spot = Spot(s, 0f);
-            if (Walls.Free(body, spot) >= Vector3.Distance(body, spot) * ShotRule.Room && !Hidden(InSight(body, spot), body)) return true;
+            if (Room(Spot(s, 0f)) && (!ShotRule.Travels(s) || Room(Spot(s, length)))) return true;
             mirrored = !mirrored;
         }
         return false;
+
+        bool Room(Vector3 spot) => Walls.Free(body, spot) >= Vector3.Distance(body, spot) * ShotRule.Room && !Hidden(InSight(body, spot), body, s);
     }
 
     private string hiddenBy = "";
@@ -217,7 +262,7 @@ public sealed class Cinema(Plugin plugin) : IDisposable
     /// Most of the character can't be seen from there: rays to the head, the knees and both shoulders, from the camera and
     /// back, since some walls stop a ray from one side only. Then the bodies in between.
     /// </summary>
-    private bool Hidden(Vector3 from, Vector3 look)
+    private bool Hidden(Vector3 from, Vector3 look, Shot? of = null)
     {
         var way = look - from;
         var side = Vector3.Normalize(new Vector3(way.Z, 0f, -way.X) + new Vector3(1e-4f, 0f, 0f)) * 0.35f;
@@ -233,7 +278,7 @@ public sealed class Cinema(Plugin plugin) : IDisposable
             return true;
         }
         var other = Plugin.ObjectTable.OfType<IBattleNpc>()
-            .FirstOrDefault(n => !n.IsDead && n.HitboxRadius > 0.5f && ShotRule.Covers(n.Position, n.HitboxRadius, from, look));
+            .FirstOrDefault(n => !n.IsDead && !(n.GameObjectId == filmed && (of ?? shot) == Shot.Eyes) && n.HitboxRadius > 0.5f && ShotRule.Covers(n.Position, n.HitboxRadius, from, look));
         if (other != null) hiddenBy = $"{other.Name} in between";
         return other != null;
     }
