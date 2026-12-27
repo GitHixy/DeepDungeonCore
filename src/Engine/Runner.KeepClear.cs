@@ -63,7 +63,9 @@ public sealed partial class Runner
             nextClear = DateTime.MinValue;
             nextClearPassage = DateTime.MinValue;
             clearToPassage = false;
+            wayBlocker = 0;
         }
+        if (PullFromWay(now, player)) return true;
         var at = player.Position;
         var ahead = NeverWakes(at, KeepClearRule.TurnAt).Where(n => !Walls.SightBlocked(at, n.Position)).ToList();
         if (clearing && clearSpent + (now - clearSince) <= ClearBudget && (SlipPast(now, at) || WayPast(now, at))) return Hold(ahead);

@@ -5,6 +5,8 @@ using System.Numerics;
 using System.Threading.Tasks;
 using AutoPalace.Dungeons;
 using AutoPalace.Game;
+using Dalamud.Game.ClientState.Objects.SubKinds;
+using Dalamud.Game.ClientState.Objects.Types;
 
 namespace AutoPalace.Engine;
 
@@ -23,8 +25,16 @@ public sealed partial class Runner
     private DateTime pastSince = DateTime.MinValue;
     private DateTime pastMovedAt, nextPast;
 
+    /// <summary>Asleep on the way to the open passage: pulled out and fought back here first, as nothing leaves the floor in a fight.</summary>
+    private ulong wayBlocker;
+    /// <summary>The one to pull if none of this round's ways is free of sleepers.</summary>
+    private ulong wayBlockerSeen;
+    private bool wayFree;
+
     private void ForgetWayPast()
     {
+        wayBlockerSeen = 0;
+        wayFree = false;
         pastPlan = null;
         pastPath = null;
         pastGoals.Clear();
@@ -72,7 +82,7 @@ public sealed partial class Runner
             pastPlan = null;
             if (plan.IsCompletedSuccessfully && plan.Result is { Count: > 0 } way && !PathHitsWall(at, way, out _)
                 && (!TrapsMatter || TrapsOnPath(at, way, way[^1]).Count <= BearableTraps)
-                && (!open || AggroOnPath(at, way, way[^1]).TrueForAll(w => NeverWake(w.Mob))))
+                && (passage is not { } door || NobodyWoken(at, way, door)))
             {
                 List<Vector3> path = [at, .. way];
                 if (beasts.All(n => KeepClearRule.UnseenAlong(path, 0, n.Position, n.Rotation)))
@@ -88,6 +98,12 @@ public sealed partial class Runner
         }
         if (pastPlan == null)
         {
+            if (open && pastGoals.Count == 0 && !wayFree && wayBlockerSeen != 0 && (GameActions.HpRatio > 0.8f || GameActions.NoNaturalRegen))
+            {
+                wayBlocker = wayBlockerSeen;
+                EndKeepClear(now);
+                return true;
+            }
             if (pastGoals.Count == 0)
             {
                 // Wide round it, out of its notice whichever way it looks; where the room is too small, close behind its back.
@@ -96,10 +112,45 @@ public sealed partial class Runner
                     foreach (var goal in rooms) pastGoals.Enqueue((goal, radius));
             }
             if (!pastGoals.TryDequeue(out var to)) return false;
+            // A new round of ways.
+            if (pastGoals.Count == 1) { wayBlockerSeen = 0; wayFree = false; }
             Navmesh.Stop();
             pastPlan = Navmesh.Pathfind(at, to.Goal, beast.Position, to.Radius);
         }
         return true;
+    }
+
+    /// <summary>No sleeper on this way out, nor at the passage itself. Otherwise the nearest one we may pull is noted.</summary>
+    private bool NobodyWoken(Vector3 at, List<Vector3> way, Vector3 passage)
+    {
+        var woken = AggroOnPath(at, way, passage).ConvertAll(w => w.Mob).FindAll(n => !NeverWake(n));
+        var asleep = woken.Count;
+        woken.AddRange(SleepersAround(passage, AggroReach).Where(n => !NeverWake(n) && !woken.Contains(n)));
+        var pick = KeepClearRule.PullFirst(woken.ConvertAll(n => (GameActions.FlatDistance(n.Position, at), CanPullOut(n, at))));
+        if (pick >= 0) wayBlockerSeen = woken[pick].GameObjectId;
+        // Those at the passage that can't be pulled: it has worked next to a sleeper before.
+        var free = asleep == 0 && pick < 0;
+        wayFree |= free;
+        return free;
+    }
+
+    private bool CanPullOut(IBattleNpc n, Vector3 at)
+        => GameActions.Player is { } me && (CanPullFromRange(me) || GameActions.HasRangedPull) && Vbm.HasFocusPreset
+           && !GameActions.Transformed && !NeverWake(n) && !KeptAtRange(n) && MayLure(n, at);
+
+    /// <summary>True while pulling out the sleeper that keeps us from the passage. Off the moment the beast comes near.</summary>
+    private bool PullFromWay(DateTime now, IPlayerCharacter player)
+    {
+        if (wayBlocker == 0) return false;
+        if (Snap.PassageActive && Plugin.ObjectTable.SearchById(wayBlocker) is IBattleNpc { IsDead: false, IsTargetable: true } mob && !InFight(mob)
+            && NeverWakes(player.Position, KeepClearRule.WayClear).Count == 0)
+        {
+            if (Lure(now, player, mob, $"asleep on the way to the {Dungeon.Current.PassageName}") == LureState.Busy) return true;
+            lureFailed.Add(mob.GameObjectId);
+        }
+        wayBlocker = 0;
+        EndLure();
+        return false;
     }
 
     /// <summary>The rooms on its far side and clear of the others, those not seen yet first, then the nearest.</summary>

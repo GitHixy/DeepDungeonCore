@@ -44,6 +44,15 @@ public static class KeepClearRule
     /// <summary>How near one we stand and watch it for a chance: farther off with the passage open, where nothing else presses.</summary>
     public static float WatchFrom(bool passageOpen) => passageOpen ? WayClear : Noticed;
 
+    /// <summary>Which sleeper on the way out to pull away first: the nearest that can be. -1 for none.</summary>
+    public static int PullFirst(IReadOnlyList<(float Far, bool Can)> asleep)
+    {
+        var best = -1;
+        for (var i = 0; i < asleep.Count; i++)
+            if (asleep[i].Can && (best < 0 || asleep[i].Far < asleep[best].Far)) best = i;
+        return best;
+    }
+
     /// <summary>More than 110 degrees off its nose nobody was noticed from farther than 6 y, and some passed at 2.</summary>
     public const float BehindIt = 7f;
 
