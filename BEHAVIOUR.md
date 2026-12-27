@@ -84,7 +84,7 @@ this file changes.
 - A cast slowed by Lethargy is answered late, so hits aren't lost.
 - Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or at least 11 yalms away.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
-- Before a boss's push: near the middle, so it doesn't throw us into the edge.
+- Before a boss's push: still, where it throws us clear of edge and puddles.
 - Fights that drift towards sleeping monsters are moved to a quiet spot, also during attacks that miss us.
 - Turned into an owlet or toad with two or more on us: we run until it ends. The HP lost as it ends (half, 30% for a toad) is blamed on no monster.
 

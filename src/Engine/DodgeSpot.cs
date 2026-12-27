@@ -227,6 +227,30 @@ public static class DodgeSpot
     }
 
     /// <summary>
+    /// The nearest good spot around the middle that a straight walk through no hazard reaches, with as much room to stop
+    /// short as there is: the good places are often a yalm across.
+    /// </summary>
+    public static Vector3? WithRoom(Vector3 from, Vector3 middle, float around, float reach, Func<Vector3, bool> good, IReadOnlyCollection<Zone> hazards)
+    {
+        const float grid = 0.25f;
+        var steps = (int)(around / grid);
+        var spots = new List<Vector3>();
+        for (var x = -steps; x <= steps; x++)
+            for (var z = -steps; z <= steps; z++)
+            {
+                var spot = new Vector3(middle.X + x * grid, from.Y, middle.Z + z * grid);
+                if (Flat(spot, from) <= reach && good(spot)
+                    && hazards.All(h => SegmentDistance(h.Center, from, spot) >= Math.Min(h.Radius, Flat(h.Center, from)) - 0.01f)) spots.Add(spot);
+            }
+        spots.Sort((a, b) => Flat(a, from).CompareTo(Flat(b, from)));
+        foreach (var room in new[] { 0.6f, 0.4f, 0.2f })
+            foreach (var s in spots)
+                if (good(s with { X = s.X + room }) && good(s with { X = s.X - room }) && good(s with { Z = s.Z + room }) && good(s with { Z = s.Z - room }))
+                    return s;
+        return null;
+    }
+
+    /// <summary>
     /// Thrown from here straight away from the middle, we stay half a yalm inside the arena and pass through no hazard.
     /// A yalm from the middle at least: on top of it the direction is anyone's guess.
     /// </summary>
