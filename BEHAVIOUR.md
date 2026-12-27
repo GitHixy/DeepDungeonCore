@@ -139,6 +139,7 @@ this file changes.
 
 ## 11. Traps and walls
 
+- An attack that throws us or draws us in, with a known or possible trap on the way: Arm's Length or Surecast goes up just before it lands, if ready.
 - Walks avoid every spot where a trap can be. After a Safety there are none, after a Sight only the real ones. A walk to another room or to any open spot also ends clear of them; only a coffer, a monster or the way out can be right next to one.
 - Standing still for 5 seconds in the opening between two rooms, out of combat: we walk 14 yalms on into the room we were coming to, when there is a way clear of possible traps. Once per opening, then the rules below.
 - After getting stuck, coffers are left alone for the rest of the floor only if one is within 45 yalms: it may be what we couldn't get to.

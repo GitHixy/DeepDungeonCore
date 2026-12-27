@@ -47,6 +47,7 @@ public sealed class Plugin : IDalamudPlugin
     public MainWindow MainWindow { get; }
     public StatusOverlay Overlay { get; }
     public ChangelogWindow ChangelogWindow { get; }
+    public NoticeCard NoticeCard { get; }
     public LeaderboardWindow LeaderboardWindow { get; }
     public SetupWindow SetupWindow { get; }
     public BugReportWindow BugReportWindow { get; }
@@ -69,6 +70,7 @@ public sealed class Plugin : IDalamudPlugin
             MainWindow = new MainWindow(this);
             Overlay = new StatusOverlay(this);
             ChangelogWindow = new ChangelogWindow(this);
+            NoticeCard = new NoticeCard(this);
             LeaderboardWindow = new LeaderboardWindow(this);
             SetupWindow = new SetupWindow(this);
             BugReportWindow = new BugReportWindow(this);
@@ -112,6 +114,7 @@ public sealed class Plugin : IDalamudPlugin
             Runner?.Dispose();
             MainWindow?.Dispose();
             ChangelogWindow?.Dispose();
+            NoticeCard?.Dispose();
             LeaderboardWindow?.Dispose();
             SetupWindow?.Dispose();
             BugReportWindow?.Dispose();
@@ -166,8 +169,14 @@ public sealed class Plugin : IDalamudPlugin
             return;
         }
 
-        if (Configuration.LastSeenVersion != current)
-            ChangelogWindow.ShowSince(Configuration.LastSeenVersion);
+        if (Configuration.LastSeenVersion == current) return;
+        var news = Changelog.Since(Configuration.LastSeenVersion);
+        switch (Configuration.AfterUpdate)
+        {
+            case UpdateNotice.Card: NoticeCard.Updated(news); break;
+            case UpdateNotice.Window when news.Count > 0: ChangelogWindow.ShowReleases(news); break;
+            default: ChangelogWindow.MarkSeen(); break;
+        }
     }
 
     private void OnFrameworkUpdate(IFramework framework)
@@ -181,7 +190,7 @@ public sealed class Plugin : IDalamudPlugin
             if (Runner.DependenciesNeedAttention)
             {
                 Runner.DependenciesNeedAttention = false;
-                MainWindow.ShowDependencies();
+                NoticeCard.MissingPlugin();
             }
         }
         catch (Exception ex)
@@ -199,6 +208,7 @@ public sealed class Plugin : IDalamudPlugin
             Overlay.Draw();
             MainWindow.Draw();
             ChangelogWindow.Draw();
+            NoticeCard.Draw();
             LeaderboardWindow.Draw();
             SetupWindow.Draw();
             BugReportWindow.Draw();

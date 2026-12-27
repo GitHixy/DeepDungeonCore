@@ -62,10 +62,19 @@ public sealed class TitleRunState
     public int RaisingSet { get; set; }
 }
 
+/// <summary>How the news of an update shows up.</summary>
+public enum UpdateNotice
+{
+    Card,
+    Window,
+    Nothing,
+}
+
 public sealed class Configuration
 {
     public int Version { get; set; } = 1;
     public string LastSeenVersion { get; set; } = string.Empty;
+    public UpdateNotice AfterUpdate { get; set; } = UpdateNotice.Card;
 
     // ---------------------------------------------------------------- campaign
     public CampaignGoal Goal { get; set; } = CampaignGoal.Floor200;

@@ -74,7 +74,7 @@ public sealed unsafe partial class Runner
         return null;
     }
 
-    /// <summary>Arm's Length or Surecast just before a timed draw-in they stop (the Wisent's, 30s in).</summary>
+    /// <summary>Arm's Length or Surecast just before a timed draw-in they stop (the Wisent's, 30s in), or a throw onto a trap.</summary>
     private void KnockbackGuard(DateTime now)
     {
         var player = GameActions.Player;
@@ -88,6 +88,19 @@ public sealed unsafe partial class Runner
             var into = SecondsInFight(n, now);
             if (into < pull.AfterPullSeconds - 3 || into > pull.AfterPullSeconds + 0.5) continue;
             StandFirm(n, pull.ActionId, now, player);
+            return;
+        }
+        ThrownOntoTraps(now, player);
+    }
+
+    /// <summary>A throw about to land whose way goes over a known or possible trap: Arm's Length or Surecast stops it.</summary>
+    private void ThrownOntoTraps(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || CastLeft(n) is <= 0f or > 1.5f || Vector3.Distance(n.Position, player.Position) > 30f) continue;
+            if (ThrowRule.Ends(n.CastActionId, player.Position, n.Position, n.HitboxRadius) is not { } end || StraightLineClear(player.Position, end)) continue;
+            StandFirm(n, n.CastActionId, now, player);
             return;
         }
     }

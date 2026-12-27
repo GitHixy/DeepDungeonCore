@@ -271,7 +271,7 @@ public sealed partial class MainWindow : Window
         DrawDependencies();
     }
 
-    /// <summary>Opens the window on the Run tab, where the missing plugins are listed.</summary>
+    /// <summary>Opens the window on the Run tab, where the missing plugins are listed: only when asked, never by itself at login.</summary>
     public void ShowDependencies()
     {
         IsOpen = true;
@@ -582,6 +582,13 @@ public sealed partial class MainWindow : Window
         Toggle("Status overlay while running", () => Config.ShowOverlay, v => Config.ShowOverlay = v);
         Toggle("Close this window when a run starts", () => Config.HideWindowWhileRunning, v => Config.HideWindowWhileRunning = v);
         Toggle("Lock the overlay", () => Config.OverlayLocked, v => Config.OverlayLocked = v);
+        var notice = (int)Config.AfterUpdate;
+        ImGui.SetNextItemWidth(260);
+        if (ImGui.Combo("After an update", ref notice, UpdateNoticeLabels, UpdateNoticeLabels.Length))
+        {
+            Config.AfterUpdate = (UpdateNotice)notice;
+            Changed();
+        }
         Toggle("Share anonymous stats", () => Config.ShareAnonymousStats, v => Config.ShareAnonymousStats = v,
             "Sends each floor (job, floor, time, lowest HP, deaths and what caused them, pomanders, aetherpool, how many trap spots Palantir knows, which plugins known to get in the way are loaded) to the plugin site for the community records "
             + "and to improve the bot, and that a run is going on, for the site's live counter. No character name, world or chat; a random id tells installations apart.");
@@ -634,6 +641,8 @@ public sealed partial class MainWindow : Window
     }
 
     // ------------------------------------------------------------------ Diagnostics
+
+    private static readonly string[] UpdateNoticeLabels = ["A small card in the corner", "The full what's new window", "Nothing"];
 
     private static readonly string[] AfterDeathLabels =
     [

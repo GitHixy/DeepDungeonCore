@@ -9,7 +9,7 @@ using AutoPalace.UI;
 namespace AutoPalace.Windows;
 
 /// <summary>
-/// The "what's new" panel shown once after the plugin updates, and on demand from
+/// The "what's new" panel: from the card after an update, or by itself when the settings say so, and on demand from
 /// Settings → About.
 /// </summary>
 public class ChangelogWindow : Window
@@ -29,12 +29,9 @@ public class ChangelogWindow : Window
         CenterOnAppearing = true;
     }
 
-    /// <summary>Opens the notes published since the given version.</summary>
-    public void ShowSince(string lastSeenVersion)
+    public void ShowReleases(IReadOnlyList<Release> since)
     {
-        releases = Changelog.Since(lastSeenVersion);
-        if (releases.Count == 0) return;
-
+        releases = since;
         IsOpen = true;
     }
 
@@ -77,7 +74,7 @@ public class ChangelogWindow : Window
             }
         }
 
-        DrawFooter(current);
+        DrawFooter();
     }
 
     private static void DrawRelease(Release release, bool isLatest)
@@ -135,13 +132,14 @@ public class ChangelogWindow : Window
         Theme.Rule(4f);
     }
 
-    private void DrawFooter(string current)
+    private void DrawFooter()
     {
         ImGui.Dummy(new Vector2(0, 2));
 
         if (Theme.PrimaryButton("Got it", new Vector2(130, ImGui.GetFrameHeight() + 6)))
         {
-            Dismiss(current);
+            MarkSeen();
+            IsOpen = false;
         }
 
         ImGui.SameLine(0, 10);
@@ -163,16 +161,16 @@ public class ChangelogWindow : Window
         }
     }
 
-    private void Dismiss(string current)
+    /// <summary>This version's notes won't be announced again.</summary>
+    public void MarkSeen()
     {
-        plugin.ConfigService.Configuration.LastSeenVersion = current;
+        plugin.ConfigService.Configuration.LastSeenVersion = Changelog.CurrentVersion;
         plugin.ConfigService.Save();
-        IsOpen = false;
     }
 
     /// <summary>
     /// Closing with the title-bar button counts as having read the notes, so an update
     /// never nags twice. Unloading without closing does not, so notes survive a logout.
     /// </summary>
-    protected override void OnClosed() => Dismiss(Changelog.CurrentVersion);
+    protected override void OnClosed() => MarkSeen();
 }
