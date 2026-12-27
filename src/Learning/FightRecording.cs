@@ -124,16 +124,16 @@ public sealed class FightRecording : IDisposable
         if (Begin(Event.Hp, sec, who)) writer.Write(share);
     }
 
-    public void StatusOn(double sec, uint status, float left)
+    public void StatusOn(double sec, uint status, float left, int who = 0)
     {
-        if (!Begin(Event.StatusOn, sec, 0)) return;
+        if (!Begin(Event.StatusOn, sec, who)) return;
         writer.Write7BitEncodedInt64(status);
         writer.Write7BitEncodedInt((int)Math.Clamp(left * 10f, 0f, 36000f));
     }
 
-    public void StatusOff(double sec, uint status)
+    public void StatusOff(double sec, uint status, int who = 0)
     {
-        if (Begin(Event.StatusOff, sec, 0)) writer.Write7BitEncodedInt64(status);
+        if (Begin(Event.StatusOff, sec, who)) writer.Write7BitEncodedInt64(status);
     }
 
     public void Dead(double sec, int who) => Begin(Event.Dead, sec, who);

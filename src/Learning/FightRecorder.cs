@@ -27,7 +27,11 @@ public sealed unsafe class FightRecorder : IDisposable
         public float CastElapsed;
         public bool OnUs;
         public bool Dead;
+        public readonly Dictionary<uint, float> Statuses = [];
     }
+
+    /// <summary>Slows and Heavies: they lock nothing, so the game's sheet doesn't tell them from any other status.</summary>
+    private static readonly HashSet<uint> Slowing = [9, 10, 14, 193, 240, 442, 561, 1107, 1141, 1344, 1346, 1509, 1595, 1796];
 
     private readonly Dictionary<ulong, Seen> actors = [];
     private readonly Dictionary<uint, float> statuses = [];
@@ -96,7 +100,7 @@ public sealed unsafe class FightRecorder : IDisposable
 
         if (inCombat != GameActions.InCombat) recording.Combat(sec, inCombat = GameActions.InCombat);
         Follow(sec, us, player);
-        Statuses(sec, player);
+        Statuses(sec, 0, player, statuses, _ => true);
 
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
@@ -108,6 +112,7 @@ public sealed unsafe class FightRecorder : IDisposable
                 recording.Actor(sec, seen.Index, (byte)n.BattleNpcKind, n.NameId, n.BaseId, n.MaxHp, n.HitboxRadius);
             }
             Follow(sec, seen, n);
+            Statuses(sec, seen.Index, n, seen.Statuses, HoldsBack);
             var onUs = !n.IsDead && GameActions.IsEnemy(n) && n.TargetObjectId == player.GameObjectId;
             if (onUs != seen.OnUs) recording.OnUs(sec, seen.Index, seen.OnUs = onUs);
         }
@@ -184,14 +189,19 @@ public sealed unsafe class FightRecorder : IDisposable
         seen.Dead = c.IsDead;
     }
 
-    private void Statuses(double sec, IBattleChara player)
+    /// <summary>Stunned, asleep, bound, slowed: why a monster stands still or hits less.</summary>
+    private static bool HoldsBack(uint status)
+        => Slowing.Contains(status)
+           || Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>().GetRowOrDefault(status) is { } s && (s.LockMovement || s.LockActions);
+
+    private void Statuses(double sec, int who, IBattleChara chara, Dictionary<uint, float> statuses, Func<uint, bool> counts)
     {
         var now = new Dictionary<uint, float>();
-        foreach (var s in player.StatusList)
-            if (s.StatusId != 0) now[s.StatusId] = s.RemainingTime;
+        foreach (var s in chara.StatusList)
+            if (s.StatusId != 0 && counts(s.StatusId)) now[s.StatusId] = s.RemainingTime;
         foreach (var (id, left) in now)
-            if (!statuses.TryGetValue(id, out var before) || left > before + 1f) recording!.StatusOn(sec, id, left);
-        foreach (var id in statuses.Keys.Where(k => !now.ContainsKey(k))) recording!.StatusOff(sec, id);
+            if (!statuses.TryGetValue(id, out var before) || left > before + 1f) recording!.StatusOn(sec, id, left, who);
+        foreach (var id in statuses.Keys.Where(k => !now.ContainsKey(k))) recording!.StatusOff(sec, id, who);
         statuses.Clear();
         foreach (var (id, left) in now) statuses[id] = left;
     }
