@@ -104,9 +104,6 @@ public sealed class EchoAI
     /// <summary>Seconds in this fight.</summary>
     public double InFight { get; private set; }
 
-    /// <summary>Seconds until what's on us is dead at the pace of the last eight, null while that isn't known.</summary>
-    public double? Clears { get; private set; }
-
     /// <summary>What raises it, the strongest first. Empty while it's low.</summary>
     public IReadOnlyList<string> Reasons { get; private set; } = [];
 
@@ -119,8 +116,8 @@ public sealed class EchoAI
     /// <summary>The looks taken in fights on this floor.</summary>
     public int Looks { get; private set; }
 
-    /// <summary>One look: when (Environment.TickCount64), the risk (null where there was none) and our HP.</summary>
-    public readonly record struct Look(long At, double? Risk, float Hp);
+    /// <summary>One look: when (Environment.TickCount64), and the risk, null where there was none.</summary>
+    public readonly record struct Look(long At, double? Risk);
 
     /// <summary>The looks of the last minute, the latest last.</summary>
     public IReadOnlyList<Look> Trace => trace;
@@ -140,7 +137,6 @@ public sealed class EchoAI
         Sees = "";
         Looks = 0;
         Peak = Rise = InFight = 0;
-        Clears = null;
         trace.Clear();
         maxHp = GameActions.Player?.MaxHp ?? 0;
     }
@@ -179,7 +175,6 @@ public sealed class EchoAI
         lowestHp = Math.Min(lowestHp, hp);
 
         Risk = null;
-        Clears = null;
         InFight = fightSince is { } began ? (now - began).TotalSeconds : 0;
         // What raises it is read out: a list that changes ten times a second can't be.
         if (counts || fightSince == null) Reasons = [];
@@ -194,7 +189,6 @@ public sealed class EchoAI
             var lost = HpAgo(8) - hp;
             Sees = $"{onUs.Count} on us" + (casting > 0 ? $", {casting} casting" : "") + (lost > 0.01 ? $", {lost:P0} HP lost in 8 s" : ", HP steady");
             theirsBefore.Add(now, onUs.ToDictionary(n => n.GameObjectId, Size));
-            if (Killed(enemies, now) is > 0.01 and var killed) Clears = onUs.Sum(Size) / (killed / 8);
             if (hp > EchoScore.Low)
             {
                 var situation = Situation(model, player, hp, now, since, enemies, onUs, floor);
@@ -208,7 +202,7 @@ public sealed class EchoAI
         }
 
         var ticks = Environment.TickCount64;
-        trace.Add(new(ticks, Risk, (float)hp));
+        trace.Add(new(ticks, Risk));
         while (ticks - trace[0].At > (TraceSeconds + 2) * 1000) trace.RemoveAt(0);
         var before = trace.FindLast(l => ticks - l.At >= 3000);
         Rise = Risk is { } risen && before.Risk is { } was ? risen - was : 0;

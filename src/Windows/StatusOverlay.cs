@@ -600,7 +600,7 @@ public sealed class StatusOverlay
         EchoTrace.Draw(echo, model.Threshold, color, W);
         if (ImGui.IsItemHovered())
             Theme.Tooltip("How likely HP is to fall under 30% in the next ten seconds, learned from the fights players share. "
-                          + $"The coloured line is the last minute, the thin one our HP, with a mark every ten seconds. It runs on this PC, ten looks a second, and warns from {model.Threshold:P0}, the dashed line. When it warns, a tank's short defensive and a spare instant potion go in sooner.");
+                          + $"The line is the last minute. It runs on this PC, ten looks a second, and warns from {model.Threshold:P0}, the dashed line. When it warns, a tank's short defensive and a spare instant potion go in sooner.");
         EchoNumbers(echo, model.Threshold);
         Line(!echo.Fighting ? $"Waiting for a fight. {echo.Looks} looks on this floor."
                 : echo.Reasons.Count > 0 ? $"Because of: {string.Join(", ", echo.Reasons.Take(3))}" : $"Sees: {echo.Sees}",
@@ -620,7 +620,7 @@ public sealed class StatusOverlay
                           + $"It warned {score.Warnings} times in all: a danger a potion or a pomander stopped in time doesn't count as one.");
     }
 
-    /// <summary>Under the line, side by side: where the risk is going, the worst of this fight, how long it has lasted and how long it still takes.</summary>
+    /// <summary>Under the line, side by side: where the risk is going, the worst of this fight and how long it has lasted.</summary>
     private static void EchoNumbers(EchoAI echo, double threshold)
     {
         Vector4 Tone(double risk) => risk >= threshold ? Theme.Bad : risk >= threshold / 2 ? Theme.Warn : Theme.Good;
@@ -631,7 +631,6 @@ public sealed class StatusOverlay
                 echo.Risk == null || Math.Abs(rise) < 0.01 ? Theme.TextMuted : rise > 0 ? Theme.Warn : Theme.Good),
             (echo.Fighting ? "Peak" : "Last peak", echo.Peak > 0 ? $"{echo.Peak:P0}" : "-", echo.Peak > 0 ? Tone(echo.Peak) : Theme.TextMuted),
             ("In fight", echo.Fighting ? $"{TimeSpan.FromSeconds(echo.InFight):m\\:ss}" : "-", Theme.TextMuted),
-            ("Clear in", echo.Clears is { } s ? s < 100 ? $"~{s:0} s" : "long" : "-", Theme.TextMuted),
         ];
         var dl = ImGui.GetWindowDrawList();
         var p = ImGui.GetCursorScreenPos();

@@ -7,8 +7,8 @@ using Dalamud.Bindings.ImGui;
 namespace AutoPalace.Windows;
 
 /// <summary>
-/// The risk EchoAI saw over the last minute, scrolling with the clock like a heart monitor: now on the right, our HP
-/// thin behind it, a mark every ten seconds and a dashed line where it warns.
+/// The risk EchoAI saw over the last minute, scrolling with the clock like a heart monitor: now on the right, and a
+/// dashed line where it warns.
 /// </summary>
 internal static class EchoTrace
 {
@@ -44,34 +44,39 @@ internal static class EchoTrace
         var head = max.X - 12f;
         var perMs = (head - p.X) / (EchoAI.TraceSeconds * 1000f);
         float X(long at) => head - (now - at) * perMs;
-        for (var mark = now - now % 10000; now - mark < EchoAI.TraceSeconds * 1000; mark -= 10000)
-            dl.AddLine(new Vector2(X(mark), top), new Vector2(X(mark), bottom), Theme.U32(Theme.TextFaint, 0.18f), 1f);
 
         var trace = echo.Trace;
         double eased = 0;
+        (Vector2 At, double Risk, bool Known, long Step)? drawn = null;
+        // Soft edges on strips this narrow show as vertical lines.
+        var soft = dl.Flags;
+        dl.Flags &= ~ImDrawListFlags.AntiAliasedFill;
         for (var i = 0; i < trace.Count; i++)
         {
             // The trees answer in steps: a third of a second rounds them off.
+            var known = trace[i].Risk != null;
             var risk = trace[i].Risk ?? 0;
-            var was = eased;
             eased = i == 0 || trace[i - 1].Risk == null ? risk : eased + (risk - eased) * (1 - Math.Exp((trace[i - 1].At - trace[i].At) / 300.0));
-            if (i == 0) continue;
-            // The last look reaches up to now, until the next one comes.
-            var (from, to) = (X(trace[i - 1].At), i == trace.Count - 1 ? head : X(trace[i].At));
-            if (to < p.X) continue;
-            dl.AddLine(new Vector2(from, bottom - (bottom - top) * trace[i - 1].Hp), new Vector2(to, bottom - (bottom - top) * trace[i].Hp), Theme.U32(Theme.Text, 0.28f), 1f);
-            if (trace[i - 1].Risk == null || trace[i].Risk == null)
+            // Ten looks a second are closer than a pixel: a point every 400 ms, always the same ones so they don't shimmer, and the last.
+            var last = i == trace.Count - 1;
+            var step = trace[i].At / 400;
+            if (drawn is { } same && same.Step == step && same.Known == known && !last) continue;
+            var b = new Vector2(last ? head : X(trace[i].At), known ? Y(eased) : bottom);
+            if (drawn is { } from && b.X >= p.X)
             {
-                dl.AddLine(new Vector2(from, bottom), new Vector2(to, bottom), Theme.U32(Theme.TextFaint, 0.6f), 1f);
-                continue;
+                var a = from.At;
+                if (!known || !from.Known) dl.AddLine(a with { Y = bottom }, b with { Y = bottom }, Theme.U32(Theme.TextFaint, 0.6f), 1f);
+                else
+                {
+                    var worst = Math.Max(from.Risk, eased);
+                    var tone = worst >= threshold ? Theme.Bad : worst >= threshold / 2 ? Theme.Warn : Theme.Good;
+                    dl.AddQuadFilled(a, b, new Vector2(b.X, bottom), new Vector2(a.X, bottom), Theme.U32(tone, 0.16f));
+                    dl.AddLine(a, b, Theme.U32(tone, 0.95f), 1.8f);
+                }
             }
-            var a = new Vector2(from, Y(was));
-            var b = new Vector2(to, Y(eased));
-            var worst = Math.Max(was, eased);
-            var tone = worst >= threshold ? Theme.Bad : worst >= threshold / 2 ? Theme.Warn : Theme.Good;
-            dl.AddQuadFilled(a, b, new Vector2(b.X, bottom), new Vector2(a.X, bottom), Theme.U32(tone, 0.16f));
-            dl.AddLine(a, b, Theme.U32(tone, 0.95f), 1.8f);
+            drawn = (b, eased, known, step);
         }
+        dl.Flags = soft;
 
         // A light that sweeps across while it waits for a fight.
         if (!echo.Fighting)
