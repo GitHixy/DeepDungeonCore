@@ -162,7 +162,7 @@ this file changes.
 
 - VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves. VBM opens all or none: while one is left to the monsters asleep around it, the core opens the free gold ones within reach.
 - Dropped by monsters: up to 30 yalms away, 15 above floor 180.
-- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
+- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry. Gold ones up to 50 before the deep floors, with 10 minutes or more to spare in the set. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a Heaven-on-High climb the same goes for 7-30 while there's room for a magicite.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.

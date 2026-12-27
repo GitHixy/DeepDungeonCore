@@ -9,7 +9,7 @@ public static class CofferDetour
     /// <summary>The same in a hurry: next to the path only.</summary>
     public const float MostInAHurry = 10f;
 
-    /// <summary>The same for a gold coffer when it may hold what the boss calls for: about eight seconds.</summary>
+    /// <summary>The same for a gold coffer with plenty of time, or when it may hold what the boss calls for: about eight seconds.</summary>
     public const float MostWanted = 50f;
 
     /// <summary>
@@ -26,6 +26,12 @@ public static class CofferDetour
     /// </summary>
     public static bool Hurry(bool deep, bool late, System.TimeSpan setToSpare)
         => deep || (late && setToSpare < System.TimeSpan.FromMinutes(5));
+
+    /// <summary>
+    /// Minutes to spare after the floors left and the boss: before the deep floors most sets end with half the hour unused,
+    /// and less than half of the gold coffers seen get opened.
+    /// </summary>
+    public static bool Plenty(bool deep, System.TimeSpan setToSpare) => !deep && setToSpare >= System.TimeSpan.FromMinutes(10);
 
     /// <summary>A coffer one of three was used for, and not opened again yet: worth the way back while it's close and not long ago.</summary>
     public static bool Owed(int held, double secondsSince, float distance)

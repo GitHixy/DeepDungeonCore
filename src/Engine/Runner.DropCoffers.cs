@@ -16,7 +16,7 @@ namespace AutoPalace.Engine;
 /// reach and VBM isn't getting any closer to it, we walk over and open it ourselves. Not transformed (it can't be
 /// opened), not in a fight, not with a monster asleep around it or along the way, not when the set is short of time,
 /// one try per coffer. Above floor 180 only the ones close by. Silver ones off the way too on the floors the dungeon says
-/// (<see cref="SilverRule"/>), and gold ones farther off while a Steel is missing for the boss.
+/// (<see cref="SilverRule"/>), and gold ones farther off with plenty of time, or while a Steel is missing for the boss.
 /// </summary>
 public sealed partial class Runner
 {
@@ -251,7 +251,7 @@ public sealed partial class Runner
             => chestsBlocked && !hurry && o.BaseId == Dungeon.Current.GoldCoffer && packedCoffersLeft.Count > 0 && !SilverTooRisky(player)
                && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0;
 
-        bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && SteelWanted;
+        bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && (SteelWanted || CofferDetour.Plenty(DeepTitleFloor, setToSpare));
 
         // The way out open, and we're not standing on it already.
         bool OnTheWayOut(IGameObject o)
