@@ -592,19 +592,19 @@ public sealed class StatusOverlay
     /// <summary>EchoAI's part of its section: the risk it sees, what raises it, and how many dangers it saw coming. Not there in a build without the model.</summary>
     private static void Echo(Runner runner)
     {
-        if (EchoModel.Current is not { } model) return;
+        if (!EchoAI.Available) return;
         var echo = runner.Echo;
         var risk = echo.Risk ?? 0;
-        var color = echo.Risk == null ? Theme.TextMuted : EchoTrace.Tone(risk, model.Threshold);
-        EchoTrace.Draw(echo, model.Threshold, color, W);
+        var color = echo.Risk == null ? Theme.TextMuted : EchoTrace.Tone(risk);
+        EchoTrace.Draw(echo, color, W);
         if (ImGui.IsItemHovered())
             Theme.Tooltip("How likely HP is to fall under 30% in the next ten seconds, learned from the fights players share. "
-                          + $"The line is the last minute. It runs on this PC, ten looks a second. Amber, from {model.Threshold:P0}: it's careful, but three times in four nothing happens. Red, past the dashed line at 30%: likely to go badly. From amber on, a tank's short defensive and a spare instant potion go in sooner.");
-        EchoNumbers(echo, model.Threshold);
+                          + $"The line is the last minute. It runs on this PC, ten looks a second. Red, past the dashed line at {EchoAI.Serious:P0}: likely to go badly. From about 10% a tank's short defensive and a spare instant potion can go in sooner.");
+        EchoNumbers(echo);
         // Every line below is always there, so the overlay keeps its height as fights come and go.
         Line(!echo.Fighting ? "Waiting for a fight."
                 : echo.Reasons.Count > 0 ? $"Because of: {string.Join(", ", echo.Reasons.Take(3))}" : "Nothing raises the risk.",
-            echo.Warns ? Theme.Text : Theme.TextMuted);
+            echo.Risk >= EchoAI.Serious ? Theme.Text : Theme.TextMuted);
         Line(echo.Fighting ? $"Sees: {echo.Sees}" : $"{echo.Looks} looks on this floor.", Theme.TextFaint);
         if (echo.Help is not { Times: > 0 } help) Pair("Helped", "not yet", Theme.TextMuted);
         else
@@ -621,15 +621,14 @@ public sealed class StatusOverlay
     }
 
     /// <summary>Under the line, side by side: where the risk is going, the worst of this fight and how long it has lasted.</summary>
-    private static void EchoNumbers(EchoAI echo, double threshold)
+    private static void EchoNumbers(EchoAI echo)
     {
-        Vector4 Tone(double risk) => EchoTrace.Tone(risk, threshold);
         var rise = echo.Rise;
         (string Caption, string Value, Vector4 Color)[] cells =
         [
             ("Trend", echo.Risk == null ? "-" : Math.Abs(rise) < 0.01 ? "steady" : $"{(rise > 0 ? "up" : "down")} {Math.Abs(rise):P0}",
                 echo.Risk == null || Math.Abs(rise) < 0.01 ? Theme.TextMuted : rise > 0 ? Theme.Warn : Theme.Good),
-            (echo.Fighting ? "Peak" : "Last peak", echo.Peak > 0 ? $"{echo.Peak:P0}" : "-", echo.Peak > 0 ? Tone(echo.Peak) : Theme.TextMuted),
+            (echo.Fighting ? "Peak" : "Last peak", echo.Peak > 0 ? $"{echo.Peak:P0}" : "-", echo.Peak > 0 ? EchoTrace.Tone(echo.Peak) : Theme.TextMuted),
             ("In fight", echo.Fighting ? $"{TimeSpan.FromSeconds(echo.InFight):m\\:ss}" : "-", Theme.TextMuted),
         ];
         var dl = ImGui.GetWindowDrawList();

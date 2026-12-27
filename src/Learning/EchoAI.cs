@@ -87,6 +87,13 @@ public sealed class EchoAI
     /// <summary>The risk now, null when there's no fight to look at.</summary>
     public double? Risk { get; private set; }
 
+    /// <summary>
+    /// The risk from which it says so. It acts far sooner (<see cref="EchoModel.Threshold"/>, about 10%), but there three warnings in
+    /// four come to nothing: of those past 30%, two in three end under 30% HP.
+    /// </summary>
+    public const double Serious = 0.3;
+    private bool told;
+
     /// <summary>Danger enough to act on.</summary>
     public bool Warns => Risk is { } risk && EchoModel.Current is { } model && risk >= model.Threshold;
 
@@ -137,6 +144,7 @@ public sealed class EchoAI
         Sees = "";
         Looks = 0;
         Peak = Rise = InFight = 0;
+        told = false;
         trace.Clear();
         maxHp = GameActions.Player?.MaxHp ?? 0;
     }
@@ -212,11 +220,15 @@ public sealed class EchoAI
         if (turned != EchoScore.Event.None) Keep(model);
         switch (turned)
         {
-            case EchoScore.Event.Warned: note($"EchoAI: danger ahead, {said}"); break;
+            case EchoScore.Event.Warned: Plugin.Log.Debug("EchoAI warns: {Said}", said); break;
             case EchoScore.Event.Right: note($"EchoAI: it was right, HP {hp:P0}"); break;
-            case EchoScore.Event.Wrong: note($"EchoAI: the danger didn't come, HP {hp:P0}"); break;
+            case EchoScore.Event.Wrong when told: note($"EchoAI: the danger didn't come, HP {hp:P0}"); break;
             case EchoScore.Event.Missed: note($"EchoAI: HP {hp:P0} and it hadn't seen it coming"); break;
         }
+        if (turned is EchoScore.Event.Right or EchoScore.Event.Wrong) told = false;
+        if (told || !(Risk >= Serious)) return;
+        told = true;
+        note($"EchoAI: danger ahead, {said}");
     }
 
     private double HpAgo(int seconds) => hpBefore.Ago(lastLook, seconds, out var hp) ? hp : 1;
