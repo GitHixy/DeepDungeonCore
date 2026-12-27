@@ -162,6 +162,8 @@ public sealed partial class Runner
         var beasts = NeverWakes(at, 90f);
         // On it: it takes a few seconds to work.
         if (left < 2f) return beasts.All(n => GameActions.FlatDistance(n.Position, at) > KeepClearRule.BehindIt);
+        // Already on a way round it.
+        if (pastPath != null && !slipping) return false;
         var unseen = beasts.All(n => KeepClearRule.Unseen(at, goal, n.Position, n.Rotation));
         if (slipping)
         {

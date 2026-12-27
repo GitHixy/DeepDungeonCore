@@ -3,13 +3,14 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using System.Threading.Tasks;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 
 namespace AutoPalace.Engine;
 
 /// <summary>
-/// The passage still closed and what's left to fight behind a monster that must not notice us. It stays in its room for
-/// the whole floor, so turning back each time never ends: round it to a room on its far side, while it looks elsewhere.
+/// What's left to fight, or the open passage rooms away, behind a monster that must not notice us. It stays in its room
+/// for the whole floor, so turning back each time never ends: round it to the far side, while it looks elsewhere.
 /// </summary>
 public sealed partial class Runner
 {
@@ -34,7 +35,10 @@ public sealed partial class Runner
     /// <summary>True while we watch it from a safe distance for a way round, or walk that way.</summary>
     private bool WayPast(DateTime now, Vector3 at)
     {
-        if (Snap.PassageActive || backedOff <= BackOffs) return false;
+        var open = Snap.PassageActive;
+        if (!open && backedOff <= BackOffs) return false;
+        var passage = open ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position : null;
+        if (open && passage == null) return false;
         var beasts = NeverWakes(at, 90f);
         if (pastPath is { } walk)
         {
@@ -51,7 +55,10 @@ public sealed partial class Runner
             return false;
         }
 
-        if (now < nextPast || beasts.Count == 0 || beasts.Any(n => GameActions.FlatDistance(n.Position, at) < KeepClearRule.Noticed)) return false;
+        // Straight to the passage is clear of them all, or that walk is on already.
+        if (passage is { } straight && ((clearToPassage && (Navmesh.Busy || SafeNavBusy))
+            || (now >= nextClearPassage && KeepClearRule.Pick(at, beasts.ConvertAll(n => n.Position), [straight]) == 0))) return false;
+        if (now < nextPast || beasts.Count == 0 || beasts.Any(n => GameActions.FlatDistance(n.Position, at) < KeepClearRule.WatchFrom(open))) return false;
         if (pastSince == DateTime.MinValue) pastSince = now;
         if (now - pastSince > WatchFor)
         {
@@ -64,7 +71,8 @@ public sealed partial class Runner
         {
             pastPlan = null;
             if (plan.IsCompletedSuccessfully && plan.Result is { Count: > 0 } way && !PathHitsWall(at, way, out _)
-                && (!TrapsMatter || TrapsOnPath(at, way, way[^1]).Count <= BearableTraps))
+                && (!TrapsMatter || TrapsOnPath(at, way, way[^1]).Count <= BearableTraps)
+                && (!open || AggroOnPath(at, way, way[^1]).TrueForAll(w => NeverWake(w.Mob))))
             {
                 List<Vector3> path = [at, .. way];
                 if (beasts.All(n => KeepClearRule.UnseenAlong(path, 0, n.Position, n.Rotation)))
@@ -73,7 +81,7 @@ public sealed partial class Runner
                     pastMovedAt = now;
                     Navmesh.Follow(way);
                     GameActions.Sprint();
-                    Note($"Floor {floor}: what's left is past the {beast.En()}, and it isn't looking: round it.");
+                    Note($"Floor {floor}: {(open ? $"the {Dungeon.Current.PassageName}" : "what's left")} is past the {beast.En()}, and it isn't looking: round it.");
                     return true;
                 }
             }
@@ -83,7 +91,7 @@ public sealed partial class Runner
             if (pastGoals.Count == 0)
             {
                 // Wide round it, out of its notice whichever way it looks; where the room is too small, close behind its back.
-                var rooms = RoomsBeyond(at, beast.Position, beasts.ConvertAll(n => n.Position));
+                List<Vector3> rooms = passage is { } exit ? [exit] : RoomsBeyond(at, beast.Position, beasts.ConvertAll(n => n.Position));
                 foreach (var radius in new[] { KeepClearRule.Noticed + 1f, KeepClearRule.BehindIt + 1f })
                     foreach (var goal in rooms) pastGoals.Enqueue((goal, radius));
             }

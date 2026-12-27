@@ -41,6 +41,9 @@ public static class KeepClearRule
     /// <summary>In front of one or beside it, nearer than this is noticed: 10 y at most in the recordings, and it may take a step.</summary>
     public const float Noticed = 12f;
 
+    /// <summary>How near one we stand and watch it for a chance: farther off with the passage open, where nothing else presses.</summary>
+    public static float WatchFrom(bool passageOpen) => passageOpen ? WayClear : Noticed;
+
     /// <summary>More than 110 degrees off its nose nobody was noticed from farther than 6 y, and some passed at 2.</summary>
     public const float BehindIt = 7f;
 
