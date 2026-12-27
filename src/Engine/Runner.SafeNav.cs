@@ -49,20 +49,27 @@ public sealed unsafe partial class Runner
 
     private bool SafeNavBusy => safeTask != null;
 
-    private bool leapForbidden;
+    private RendRule.Leap leap;
 
     /// <summary>
-    /// A Primal Rend about to run out goes at a target out of reach, straight over whatever trap lies between: VBM
-    /// keeps it while there may be one.
+    /// Primal Rend and Primal Ruination as soon as they're ready, next to the target. Never a leap over a possible trap: about to
+    /// run out, VBM sends it at a target out of reach, straight over whatever lies between.
     /// </summary>
-    private void NoLeapOverTraps()
+    private void WarriorLeap()
     {
-        var want = !GameActions.IsDead && !Snap.IsBossFloor && GameActions.Player is { ClassJob.RowId: 21 } player
-                   && Plugin.TargetManager.Target is { } target && TrapsMatter
-                   && DodgeSpot.Crosses(player.Position, target.Position, TrapSpots(), TrapClearance);
-        if (want == leapForbidden) return;
-        leapForbidden = want;
-        if (!Vbm.ForbidWarriorLeap(Config.VbmPreset, want))
+        const uint innerRelease = 1177, rendReady = 2624, ruinationReady = 3834;
+        var want = RendRule.Leap.Vbm;
+        if (!GameActions.IsDead && GameActions.Player is { ClassJob.RowId: 21 } player && Plugin.TargetManager.Target is { } target)
+        {
+            var trap = !Snap.IsBossFloor && TrapsMatter && DodgeSpot.Crosses(player.Position, target.Position, TrapSpots(), TrapClearance);
+            var free = player.StatusList.FirstOrDefault(s => s.StatusId == innerRelease);
+            want = RendRule.Choose(GameActions.HasStatus(rendReady), GameActions.HasStatus(ruinationReady),
+                Vector3.Distance(player.Position, target.Position) <= target.HitboxRadius + player.HitboxRadius + 3f, trap,
+                free?.Param ?? 0, free?.RemainingTime ?? 0f, dodgeHeld || HitComing(player.Position));
+        }
+        if (want == leap) return;
+        leap = want;
+        if (!Vbm.WarriorLeap(Config.VbmPreset, want switch { RendRule.Leap.Now => "Force", RendRule.Leap.Never => "Forbid", _ => null }))
             Plugin.Log.Debug("Floor {Floor}: VBM didn't take the leap setting", floor);
     }
 

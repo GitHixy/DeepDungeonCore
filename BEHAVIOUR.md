@@ -95,7 +95,7 @@ this file changes.
 - Each monster's cast is judged by its own entry in the guide, not by another monster's move of the same name: Traverse Queen's Unfinal Sting is dodged, never stunned.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
 - Pilgrim's Traverse and Heaven-on-High: BossMod no longer spends the interrupt on just any cast, so it is ready for the ones above (Traverse Gnoll's Maul, 81-83).
-- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves, turns or acts. It is stunned if possible. Otherwise, from 0.8 seconds before it lands until the debuff is gone: no target, no step, no action, no potion.
+- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible. Otherwise nothing at all from 0.8 s before it lands until it's gone; another area on us: out of it first, or invulnerability.
 - Casters and healers have neither, and dodge.
 
 ## 8. Defensives
@@ -152,7 +152,7 @@ this file changes.
 - In a fight, 6 seconds without getting to the monster: we walk to it ourselves, around the possible traps. If that wakes others, only from the third try.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
 - Trap spots seen by players are added where Palantir knows few.
-- A Warrior keeps Primal Rend while a possible trap lies between us and the target: its leap sets off whatever it passes.
+- A Warrior keeps Primal Rend while a possible trap lies between us and the target: its leap sets off whatever it passes. Otherwise it goes as soon as it's ready next to the target, unless an attack is about to land on us, and Primal Ruination right after it.
 
 ## 12. Coffers
 

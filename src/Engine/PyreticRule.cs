@@ -9,6 +9,15 @@ public static class PyreticRule
     /// <summary>How long the debuff can take to show after the cast.</summary>
     public const float ToShow = 1f;
 
+    /// <summary>Seconds left on the cast when an area we're still in calls for the invulnerability: with the debuff on, it can't be used.</summary>
+    public const float LastChance = 0.3f;
+
+    /// <summary>How long the debuff holds us after the cast, from its end to the first step.</summary>
+    private const float Holds = 4f;
+
+    /// <summary>Another cast that lands before we can move again.</summary>
+    public static bool LandsMeanwhile(float otherLeft, float castLeft) => otherLeft > 0f && otherLeft < castLeft + Holds;
+
     /// <param name="castLeft">Seconds left on the cast, null when nothing is casting it.</param>
     /// <param name="sinceDue">Seconds since such a cast was last seen about to land, null when none was.</param>
     /// <param name="debuffed">The debuff is on us.</param>

@@ -129,7 +129,7 @@ public sealed unsafe partial class Runner
         StayInReachOfBoss();
         BurstForAdds();
         ThrowUnderBurst();
-        NoLeapOverTraps();
+        WarriorLeap();
         DungeonMobsFirst(now);
         KillBlowUpsInTime(now);
         FocusOneTarget(now);

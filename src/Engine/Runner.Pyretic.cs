@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.Types;
 
@@ -36,8 +37,16 @@ public sealed partial class Runner
         float? left = caster == null ? null : CastLeft(caster);
         if (left <= PyreticRule.StopAt) pyreticCastSeen = now;
         var since = (float)(now - pyreticCastSeen).TotalSeconds;
-        var leaving = !pyreticHeld && dodgeHeld && Navmesh.Busy && dodgeCaster != caster?.GameObjectId;
-        if (!PyreticRule.StandStill(left, since, PyreticStatuses.Any(GameActions.HasStatus), leaving))
+        var debuffed = PyreticStatuses.Any(GameActions.HasStatus);
+        // Another area that lands while we couldn't move any more: a Cama's Claw and Tail takes 244% of a tank's HP.
+        var other = left is not { } until || debuffed ? null
+            : Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.GameObjectId != caster!.GameObjectId
+                && PyreticRule.LandsMeanwhile(CastLeft(n), until) && WouldHit(n, player.Position)
+                && Learning.Bestiary.Ability(n.CastActionId) is not { Pyretic: true });
+        if (other != null && left <= PyreticRule.LastChance && floor >= Dungeon.Current.AreasKillFrom && RaiseInvuln(now))
+            Note($"Floor {floor}: {ActionName(other.CastActionId)} from the {other.En()} lands while we can't move, invulnerability up.");
+        var leaving = other != null || !pyreticHeld && dodgeHeld && Navmesh.Busy && dodgeCaster != caster?.GameObjectId;
+        if (!PyreticRule.StandStill(left, since, debuffed, leaving))
         {
             EndPyretic();
             return false;

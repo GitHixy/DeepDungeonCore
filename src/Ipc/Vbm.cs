@@ -229,12 +229,12 @@ public sealed class Vbm
         return ok;
     }
 
-    /// <summary>Primal Rend, the Warrior's leap at a target up to 20 y away: off, or back to VBM.</summary>
-    public bool ForbidWarriorLeap(string preset, bool on)
+    /// <summary>Primal Rend, the Warrior's leap at a target up to 20 y away, and the Primal Ruination it opens: VBM's option for them, or null for the preset's.</summary>
+    public bool WarriorLeap(string preset, string? option)
     {
         var ok = true;
         foreach (var name in new[] { preset, FocusName(preset) })
-            if (on) ok &= SetTransient(name, WarriorModule, "PR", "Forbid");
+            if (option != null) ok &= SetTransient(name, WarriorModule, "PR", option);
             else ClearTransient(name, WarriorModule, "PR");
         return ok;
     }
