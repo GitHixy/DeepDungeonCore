@@ -242,6 +242,20 @@ public sealed class Vbm
         return ok;
     }
 
+    /// <summary>
+    /// The Machinist's tools, Queen and Hypercharge wait, or are VBM's again. Wildfire is left alone: it's lost on a target
+    /// that dies under it, and held back it would keep VBM from Hypercharge.
+    /// </summary>
+    public bool HoldMachinistBurst(string preset, bool on)
+    {
+        var ok = true;
+        foreach (var name in new[] { preset, FocusName(preset) })
+            foreach (var (track, option) in new[] { ("Tools", "Delay"), ("Queen", "Never"), ("Hypercharge", "Delay") })
+                if (on) ok &= SetTransient(name, MachinistModule, track, option);
+                else ClearTransient(name, MachinistModule, track);
+        return ok;
+    }
+
     /// <summary>Primal Rend, the Warrior's leap at a target up to 20 y away, and the Primal Ruination it opens: VBM's option for them, or null for the preset's.</summary>
     public bool WarriorLeap(string preset, string? option)
     {
@@ -273,6 +287,7 @@ public sealed class Vbm
     }
 
     private const string WarriorModule = "BossMod.Autorotation.VeynWAR";
+    private const string MachinistModule = "BossMod.Autorotation.xan.MCH";
 
     /// <summary>
     /// VBM can hold the character still until its cast is over (a setting of its own). For a walk that can't wait it's

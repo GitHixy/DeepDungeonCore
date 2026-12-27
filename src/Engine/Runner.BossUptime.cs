@@ -27,19 +27,23 @@ public sealed unsafe partial class Runner
     private bool? burstHeld;
 
     /// <summary>
-    /// Where a boss's adds have to die in time, a Warrior's burst waits for them: every minute VBM spends it on the boss
-    /// just before they can be hit. The same before a last phase that only ends with the boss dead.
+    /// Where a boss's adds have to die in time, a Warrior's or Machinist's burst waits for them: every minute VBM spends it
+    /// on the boss just before they can be hit. A Warrior's also before a last phase that only ends with the boss dead.
     /// </summary>
     private void BurstForAdds()
     {
         bool? want = null;
-        if (Snap.IsBossFloor && GameActions.InCombat && !GameActions.IsDead && Dungeon.Current.AddsEnrageAfter(floor) > 0 && GameActions.Player?.ClassJob.RowId == 21)
+        var job = GameActions.Player?.ClassJob.RowId ?? 0;
+        if (Snap.IsBossFloor && GameActions.InCombat && !GameActions.IsDead && Dungeon.Current.AddsEnrageAfter(floor) > 0 && BossRule.KeepsBurstForAdds(job))
             want = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable) < 2;
-        else if (BossLastPhase is { } phase && GameActions.InCombat && !GameActions.IsDead && GameActions.Player?.ClassJob.RowId == 21)
+        else if (BossLastPhase is { } phase && GameActions.InCombat && !GameActions.IsDead && job == BossRule.Warrior)
             want = LastPhaseRule.HoldBurst(phase, BossHpLeft(), lastPhaseBegun);
         if (want == burstHeld) return;
         burstHeld = want;
-        var ok = Vbm.HoldWarriorBurst(Config.VbmPreset, want);
+        // Given back whatever the job is now: it can have changed since.
+        var ok = true;
+        if (want == null || job == BossRule.Warrior) ok &= Vbm.HoldWarriorBurst(Config.VbmPreset, want);
+        if (want == null || job == BossRule.Machinist) ok &= Vbm.HoldMachinistBurst(Config.VbmPreset, want == true);
         Plugin.Log.Debug("Floor {Floor}: burst {Burst}: {Ok}", floor, want switch { true => "kept", false => "now", _ => "back to VBM" }, ok);
     }
 

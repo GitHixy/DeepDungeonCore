@@ -13,6 +13,11 @@ public static class BossRule
     /// </summary>
     public static bool StaysInReach(bool addsEnrage, string role) => addsEnrage && role is "Tank" or "Melee";
 
+    public const uint Warrior = 21, Machinist = 31;
+
+    /// <summary>Jobs whose burst is kept for a boss's adds that have to die in time.</summary>
+    public static bool KeepsBurstForAdds(uint job) => job is Warrior or Machinist;
+
     /// <summary>What a tank does about adds that enrage after a boss's cast.</summary>
     /// <param name="castLeft">Seconds left of that cast, null when it isn't being cast.</param>
     public static bool Brace(float? castLeft, int adds) => adds > 0 && castLeft is <= BraceLead;

@@ -115,7 +115,7 @@ this file changes.
 - Dark Knight: Abyssal Drain is kept as a heal.
 - Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
 - Raw Intuition, Sheltron and the big defensives are also used under the names they take from level 82 and 92 (Bloodwhetting, Holy Sheltron, Damnation, Guardian, Shadowed Vigil, Great Nebula).
-- Ornamental Leafman (Pilgrim's Traverse, floor 10): a tank keeps Rampart, the big defensive and Reprisal for the moment its shrublets enrage, just after Leafmash. None ready with two or more alive: the invulnerability. A Warrior also keeps Inner Release and its gauge for the shrublets, and any Barkbalm held is burnt here, the last one too.
+- Ornamental Leafman (Pilgrim's Traverse, floor 10): a tank keeps Rampart, the big defensive and Reprisal for the moment its shrublets enrage, just after Leafmash. None ready with two or more alive: the invulnerability. A Warrior also keeps Inner Release and its gauge for the shrublets, a Machinist its tools, Queen and Hypercharge, and any Barkbalm held is burnt here, the last one too.
 - Bard, Machinist, Dancer: Second Wind under 50%. Dancer: Curing Waltz under 65%. Tactician and Shield Samba on packs, big casts and hard boss fights.
 - Arm's Length, Feint and Dismantle take the edge off plain attacks, one at a time.
 - With a Traverse Rider around (Pilgrim's Traverse, 81-85), Arm's Length is kept for Valfodr, which throws us up to three times: it goes up as the cast ends, unless Inner Release already covers it.
