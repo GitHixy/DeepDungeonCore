@@ -45,6 +45,7 @@ this file changes.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
 - Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles, for Traverse Rider (81-85), whose knockbacks throw us into the others' attacks, and for Invoked Succubus and Humbaba (84-89).
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
+- A Machinist uses nothing that splashes around the target (Checkmate, Double Check, Ricochet) while another monster sleeps within 6 yalms of it.
 
 ## 5. Who dies first
 
@@ -156,7 +157,7 @@ this file changes.
 
 ## 12. Coffers
 
-- VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves.
+- VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves. VBM opens all or none: while one is left to the monsters asleep around it, the core opens the free gold ones within reach.
 - Dropped by monsters: up to 30 yalms away, 15 above floor 180.
 - With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry. Also those within 15 yalms of the exit.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near.

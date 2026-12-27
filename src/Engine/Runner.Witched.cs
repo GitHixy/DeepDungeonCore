@@ -8,7 +8,8 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// Every monster on us witched (frogs, imps, chickens: next to no damage). Nothing to run from: no pull-away. And for a job with little
-/// AoE (MCH) one at a time, single target, instead of AoE on a handful of frogs.
+/// AoE (MCH) one at a time, single target, instead of AoE on a handful of frogs. The same job uses nothing that splashes next to a
+/// sleeping monster.
 /// </summary>
 public sealed partial class Runner
 {
@@ -20,11 +21,12 @@ public sealed partial class Runner
 
     private bool witchedFight;
     private string? witchedStModule;
+    private string? singleTarget;
     private DateTime lastWitchedTick = DateTime.MinValue;
 
     private void WatchWitchedFight(DateTime now)
     {
-        if (now - lastWitchedTick < TimeSpan.FromSeconds(0.5)) return;
+        if (now - lastWitchedTick < TimeSpan.FromSeconds(0.2)) return;
         lastWitchedTick = now;
         var player = GameActions.Player;
         var on = false;
@@ -46,31 +48,37 @@ public sealed partial class Runner
             }
         }
         // Single target for a job with little AoE: on witched monsters, and on a boss's adds one at a time.
-        SingleTarget(witchedFight || (DungeonHoldsFocus() && Snap.IsBossFloor && GameActions.InCombat));
+        SingleTarget(SplashWakes() ? "ForceST" : witchedFight || (DungeonHoldsFocus() && Snap.IsBossFloor && GameActions.InCombat) ? "ST" : null);
     }
 
-    private void SingleTarget(bool want)
+    /// <summary>One asleep in the splash of what's hit next, from before the first shot.</summary>
+    private bool SplashWakes()
+        => !Snap.IsBossFloor && !GameActions.IsDead && SingleTargetWhenWitched.ContainsKey(GameActions.JobAbbreviation)
+           && Plugin.TargetManager.Target is IBattleNpc target && GameActions.IsEnemy(target) && !target.IsDead
+           && SleepersAround(target.Position, 16f).Any(n => n.GameObjectId != target.GameObjectId && SplashRule.Wakes(target.Position, n.Position, n.HitboxRadius));
+
+    /// <summary>VBM's option: "ST" for its single target rotation, "ForceST" for nothing at all that hits more than one, null for the preset's.</summary>
+    private void SingleTarget(string? want)
     {
-        if (want == (witchedStModule != null)) return;
-        if (!want)
-        {
-            ClearSingleTarget();
-            return;
-        }
+        if (want == singleTarget) return;
+        ClearSingleTarget();
+        singleTarget = want;
+        if (want == null) return;
         if (!SingleTargetWhenWitched.TryGetValue(GameActions.JobAbbreviation, out var module)) return;
         var ok = false;
         foreach (var preset in new[] { Config.VbmPreset, Ipc.Vbm.FocusName(Config.VbmPreset) })
-            ok |= Vbm.SetTransient(preset, module, "AOE", "ST");
+            ok |= Vbm.SetTransient(preset, module, "AOE", want);
         if (ok)
         {
             witchedStModule = module;
-            Plugin.Log.Info("Floor {Floor}: single target for {Job}", floor, GameActions.JobAbbreviation);
+            Plugin.Log.Debug("Floor {Floor}: {Option} for {Job}", floor, want, GameActions.JobAbbreviation);
         }
         else Plugin.Log.Debug("Floor {Floor}: VBM wouldn't take single target for {Module}", floor, module);
     }
 
     private void ClearSingleTarget()
     {
+        singleTarget = null;
         if (witchedStModule == null) return;
         foreach (var preset in new[] { Config.VbmPreset, Ipc.Vbm.FocusName(Config.VbmPreset) })
             Vbm.ClearTransient(preset, witchedStModule, "AOE");

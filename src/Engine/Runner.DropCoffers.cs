@@ -106,7 +106,7 @@ public sealed partial class Runner
             .Where(o => IsCoffer(o) && !SilverUseless(o) && (!votivesOnly || IsVotive(o))
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
                         && Vector3.Distance(o.Position, player.Position) < (FetchSilver(o) || FetchVotive(o) || Wanted(o) ? SilverRule.Reach : reach)
-                        && (o.GameObjectId == dropGoing || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o)
+                        && (o.GameObjectId == dropGoing || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
                                 && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
@@ -245,6 +245,11 @@ public sealed partial class Runner
 
         // VBM lights one only when the walk happens to end next to it.
         bool FetchVotive(IGameObject o) => IsVotive(o) && !lateForVotive && now - onCairnAt > TimeSpan.FromSeconds(10);
+
+        // VBM opens all of them or none: with one left to the monsters asleep around it, the others nearby are ours.
+        bool FreeWhileOff(IGameObject o)
+            => chestsBlocked && !hurry && o.BaseId == Dungeon.Current.GoldCoffer && packedCoffersLeft.Count > 0 && !SilverTooRisky(player)
+               && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0;
 
         bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && SteelWanted;
 
