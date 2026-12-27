@@ -66,7 +66,7 @@ public sealed class WalkableMap
     public static WalkableMap? Rooms(IReadOnlyList<float[]> layers, int size, Vector2 origin, float cell, IReadOnlyList<Door> doors)
     {
         // The narrowest doorway is 4.5 y wide: joined any wider, the frame of the door becomes ground.
-        const float beside = 1.5f, across = 3f, halfWidth = 2f;
+        const float beside = 1.5f, halfWidth = 2f;
         // The largest rooms, Pilgrim's Traverse's, reach 99 y past the last door.
         const float beyond = 110f;
         if (doors.Count == 0 || layers.Count == 0) return null;
@@ -119,8 +119,10 @@ public sealed class WalkableMap
             var (x, z) = (at % size, at / size);
             joined[at] = Gap(x, size, d => reached[at + d]) || Gap(z, size, d => reached[at + d * size]);
         }
-        var far = (int)(across / cell);
         foreach (var d in doors)
+        {
+            // The ground is cut as deep as the door's own wall, and a little more.
+            var far = (int)(MathF.Max(3f, d.Depth + 2f) / cell);
             for (var off = -(int)(halfWidth / cell); off <= (int)(halfWidth / cell); off++)
             {
                 var at = Index(d.Center.X + (d.EastWest ? 0 : off * cell), d.Center.Y + (d.EastWest ? off * cell : 0), origin, cell, size);
@@ -132,6 +134,7 @@ public sealed class WalkableMap
                 if (back < 0 || ahead < 0) continue;
                 for (var k = -back; k <= ahead; k++) joined[at + k * one] = true;
             }
+        }
 
         // One floor, every room of it, and nothing of the world around it.
         var first = Array.IndexOf(joined, true);
@@ -217,7 +220,7 @@ public sealed class WalkableMap
     /// </summary>
     public bool MendsDoorsOf(byte[] file, IReadOnlyList<Door> doors)
     {
-        const float frame = 9f, across = 4f;
+        const float frame = 9f, across = 5f;
         var row = (Width + 31) >> 5 << 2;
         if (file.Length != Header + Height * row || BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(18)) != Width
             || BinaryPrimitives.ReadInt32LittleEndian(file.AsSpan(22)) != -Height) return false;
