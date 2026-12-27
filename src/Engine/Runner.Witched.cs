@@ -22,11 +22,12 @@ public sealed partial class Runner
     private bool witchedFight;
     private string? witchedStModule;
     private string? singleTarget;
+    private DateTime splashHeldUntil = DateTime.MinValue;
     private DateTime lastWitchedTick = DateTime.MinValue;
 
     private void WatchWitchedFight(DateTime now)
     {
-        if (now - lastWitchedTick < TimeSpan.FromSeconds(0.2)) return;
+        if (now - lastWitchedTick < TimeSpan.FromSeconds(0.1)) return;
         lastWitchedTick = now;
         var player = GameActions.Player;
         var on = false;
@@ -48,14 +49,20 @@ public sealed partial class Runner
             }
         }
         // Single target for a job with little AoE: on witched monsters, and on a boss's adds one at a time.
-        SingleTarget(SplashWakes() ? "ForceST" : witchedFight || (DungeonHoldsFocus() && Snap.IsBossFloor && GameActions.InCombat) ? "ST" : null);
+        if (SplashWakes()) splashHeldUntil = now.AddSeconds(SplashRule.Lingers);
+        SingleTarget(now < splashHeldUntil ? "ForceST" : witchedFight || (DungeonHoldsFocus() && Snap.IsBossFloor && GameActions.InCombat) ? "ST" : null);
     }
 
-    /// <summary>One asleep in the splash of what's hit next, from before the first shot.</summary>
+    /// <summary>One asleep in the splash of our target, from before the first shot, or of anything on us: VBM can shoot at those too.</summary>
     private bool SplashWakes()
-        => !Snap.IsBossFloor && !GameActions.IsDead && SingleTargetWhenWitched.ContainsKey(GameActions.JobAbbreviation)
-           && Plugin.TargetManager.Target is IBattleNpc target && GameActions.IsEnemy(target) && !target.IsDead
-           && SleepersAround(target.Position, 16f).Any(n => n.GameObjectId != target.GameObjectId && SplashRule.Wakes(target.Position, n.Position, n.HitboxRadius));
+    {
+        if (Snap.IsBossFloor || GameActions.IsDead || GameActions.Player is not { } player || !SingleTargetWhenWitched.ContainsKey(GameActions.JobAbbreviation)) return false;
+        var targetId = Plugin.TargetManager.Target?.GameObjectId;
+        return Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(t => GameActions.IsEnemy(t) && !t.IsDead && (t.GameObjectId == targetId || InFight(t)) && Vector3.Distance(t.Position, player.Position) < 30f)
+            .Any(t => SleepersAround(t.Position, 16f).Any(n => n.GameObjectId != t.GameObjectId && n.GameObjectId != targetId
+                                                               && SplashRule.Wakes(t.Position, n.Position, n.HitboxRadius)));
+    }
 
     /// <summary>VBM's option: "ST" for its single target rotation, "ForceST" for nothing at all that hits more than one, null for the preset's.</summary>
     private void SingleTarget(string? want)
@@ -63,7 +70,11 @@ public sealed partial class Runner
         if (want == singleTarget) return;
         ClearSingleTarget();
         singleTarget = want;
-        if (want == null) return;
+        if (want == null)
+        {
+            Plugin.Log.Debug("Floor {Floor}: VBM's own choice again for {Job}", floor, GameActions.JobAbbreviation);
+            return;
+        }
         if (!SingleTargetWhenWitched.TryGetValue(GameActions.JobAbbreviation, out var module)) return;
         var ok = false;
         foreach (var preset in new[] { Config.VbmPreset, Ipc.Vbm.FocusName(Config.VbmPreset) })

@@ -45,7 +45,7 @@ this file changes.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
 - Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles, for Traverse Rider (81-85), whose knockbacks throw us into the others' attacks, and for Invoked Succubus and Humbaba (84-89).
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
-- A Machinist uses nothing that splashes around the target (Checkmate, Double Check, Ricochet) while another monster sleeps within 6 yalms of it.
+- A Machinist uses nothing that splashes around the target (Checkmate, Double Check, Ricochet) while another monster sleeps within 6 yalms of it or of anything else on us, and for 2 seconds after.
 
 ## 5. Who dies first
 
