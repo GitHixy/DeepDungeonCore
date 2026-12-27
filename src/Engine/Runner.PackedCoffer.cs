@@ -32,6 +32,8 @@ public sealed partial class Runner
     private readonly HashSet<ulong> lureFailed = [];
     private int lureKills;
     private bool chestsBlocked;
+    /// <summary>They're off only for one that isn't worth opening, or not to be gone near: the others are fine.</summary>
+    private bool chestsOffForOne;
     private bool silverSkipNoted;
     private ulong lureTarget;
     private DateTime lureSince = DateTime.MinValue;
@@ -145,9 +147,14 @@ public sealed partial class Runner
                 Note($"Floor {floor}: aetherpool at 99, leaving the silver coffers.");
             }
             BlockChests(true);
+            chestsOffForOne = true;
         }
         // A coffer next to a monster that must not notice us stays there.
-        else if (coffer != null && NeverWakes(coffer.Position, KeepClearRule.TurnAt).Count > 0) BlockChests(true);
+        else if (coffer != null && NeverWakes(coffer.Position, KeepClearRule.TurnAt).Count > 0)
+        {
+            BlockChests(true);
+            chestsOffForOne = true;
+        }
         else if (SilverTooRisky(player)) BlockChests(true);
         else if (coffer != null)
         {
@@ -425,6 +432,7 @@ public sealed partial class Runner
         Vbm.SetChests(!on && (Plan?.OpenChests ?? false));
         if (chestsBlocked == on) return;
         chestsBlocked = on;
+        chestsOffForOne = false;
         Plugin.Log.Debug("Floor {Floor}: coffers {State}", floor, on ? "off for now" : "back on");
     }
 

@@ -47,8 +47,8 @@ public static class CofferDetour
     /// <summary>The way there once planned: through the doors it can be far longer, and a coffer isn't worth waking anyone.</summary>
     public static bool FarWayWorth(float walk, int woken) => walk <= FarWalk && woken == 0;
 
-    /// <summary>VBM's coffers are switched off for one left to its guards, or since we got stuck: the free ones nearby are ours, unless we're short of time.</summary>
-    public static bool OursToOpen(bool offForGuards, bool offSinceStuck, bool hurry) => (offForGuards || offSinceStuck) && !hurry;
+    /// <summary>VBM's coffers are switched off for one to leave (its guards, a silver one with a full aetherpool), or since we got stuck: the free ones nearby are ours, unless we're short of time.</summary>
+    public static bool OursToOpen(bool offForOne, bool offSinceStuck, bool hurry) => (offForOne || offSinceStuck) && !hurry;
 
     /// <summary>A coffer one of three was used for, and not opened again yet: worth the way back while it's close and not long ago.</summary>
     public static bool Owed(int held, double secondsSince, float distance)

@@ -169,7 +169,7 @@ this file changes.
 - With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry. Gold ones up to 50 before the deep floors, with 10 minutes or more to spare in the set. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
 - Gold in other rooms, with the exit open: up to floor 100 in Palace of the Dead, 60 in Heaven-on-High and Pilgrim's Traverse, 30 in Eureka Orthos. With 10 minutes or more to spare and 80% HP: those up to 80 yalms away and 100 on foot, only if nobody is asleep around it and the way there passes no possible trap and wakes no one.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a Heaven-on-High climb the same goes for 7-30 while there's room for a magicite.
-- Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one.
+- Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. The free gold ones around it are still opened.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
 - A possible trap on every way there: tried again from other places, five times at most.
 - Monsters asleep around it: left, and taken once they're gone. A tank under Amnesia doesn't pull them out one by one when they are three or more.
