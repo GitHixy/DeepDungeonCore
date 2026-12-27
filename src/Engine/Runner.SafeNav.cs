@@ -403,7 +403,8 @@ public sealed unsafe partial class Runner
         if (safeTask == null) WatchWalk(now);
         JumpWhenStopped(now);
         if (safeTask == null) return;
-        if (GameActions.InCombat)
+        // A walk planned before the fight is over with it; one to the monster we're fighting is needed now.
+        if (GameActions.InCombat && !WalkingToFight)
         {
             safeTask = null;
             return;
@@ -483,6 +484,13 @@ public sealed unsafe partial class Runner
                 if (safeTask != null) return;
             }
             if (RefuseDeadly(now)) return;
+            // More on us than the one we can't reach is worse than waiting for it, the first times.
+            if (GameActions.InCombat && WalkingToFight && cleanAggro > 0 && combatWalks < 3)
+            {
+                Plugin.Log.Debug("Floor {Floor}: the way round to {What} wakes {Count}, not yet", floor, safeWhat, cleanAggro);
+                safeOptionalFailed = true;
+                return;
+            }
             var walk = cleanPath ?? path;
             if (cleanAggro > 0)
                 Plugin.Log.Debug("Floor {Floor}: path to {What} wakes {Count} sleeping monster(s), no way round ({Tries} tries)", floor, safeWhat, cleanAggro, aggroTries);

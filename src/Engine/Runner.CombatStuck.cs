@@ -21,6 +21,9 @@ public sealed unsafe partial class Runner
     private DateTime combatWalkUntil = DateTime.MinValue;
     private DateTime combatWalkStarted = DateTime.MinValue;
     private int combatWalks;
+
+    /// <summary>Walking round to the monster of this fight, not away to another one.</summary>
+    private bool WalkingToFight => combatWalkUntil != DateTime.MinValue && !escapeWalk;
     private DateTime lastFarTargetNote = DateTime.MinValue;
     private ulong rangedPullTarget;
     private int rangedPulls;
@@ -322,7 +325,7 @@ public sealed unsafe partial class Runner
         {
             // Walking to another monster: once something is on us, the fight is VBM's.
             if (escapeWalk && inCombat) combatWalkUntil = now;
-            if (now < combatWalkUntil && (Navmesh.Busy || SafeNavBusy || now - combatWalkStarted < TimeSpan.FromSeconds(2)))
+            if (now < combatWalkUntil && (Navmesh.Busy || SafeNavBusy || roundWalls != null || now - combatWalkStarted < TimeSpan.FromSeconds(2)))
             {
                 watchSince = DateTime.MinValue;
                 return true;

@@ -148,6 +148,7 @@ this file changes.
 - Corridors the floor doesn't have are known, and walks go through the open doors.
 - No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.
 - Running into a wall is noticed in a second and a half, and the character steps to where the room is.
+- In a fight, 6 seconds without getting to the monster: we walk to it ourselves, around the possible traps. If that wakes others, only from the third try.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
 - Trap spots seen by players are added where Palantir knows few.
 - A Warrior keeps Primal Rend while a possible trap lies between us and the target: its leap sets off whatever it passes.
