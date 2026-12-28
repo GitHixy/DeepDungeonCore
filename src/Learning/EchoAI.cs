@@ -13,7 +13,8 @@ namespace AutoPalace.Learning;
 
 /// <summary>
 /// Watches our fights and says how likely HP is to fall under 30% soon, ten times a second, on this PC alone. Where
-/// it warns, a tank's short defensive and an instant potion go in sooner; the rest of the plugin doesn't ask it. What it sees has to be what the model was trained on, which comes from
+/// it warns, a tank's short defensive and an instant potion go in sooner. It also follows the monsters that walk about
+/// (<see cref="Patrols"/>), and fights move out of their way. What the model sees has to be what the model was trained on, which comes from
 /// <see cref="FightRecorder"/>'s recordings.
 /// </summary>
 public sealed class EchoAI
@@ -133,9 +134,30 @@ public sealed class EchoAI
 
     public EchoScore Score { get; } = new();
 
+    /// <summary>The monsters that walk about on this floor, and where they're going.</summary>
+    public PatrolWatch Patrols { get; } = new();
+
+    /// <summary>The walking monster about to come within reach of us in this fight, and in how many seconds.</summary>
+    public (string Name, float Seconds)? Arriving { get; set; }
+
+    private void WatchPatrols(DateTime now, Vector3 us)
+    {
+        if (!Patrols.Due(now)) return;
+        var free = new List<PatrolWatch.Seen>();
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsTargetable || n.CurrentHp == 0 || Vector3.Distance(n.Position, us) > SeenWithin) continue;
+            if ((n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) != 0) Patrols.Forget(n.GameObjectId);
+            else free.Add(new(n.GameObjectId, n.Position, n.HitboxRadius));
+        }
+        Patrols.Look(now, free, (from, to) => Walls.Clear(from, to));
+    }
+
     /// <summary>A new floor.</summary>
     public void Begin()
     {
+        Patrols.Clear();
+        Arriving = null;
         hpBefore.Clear();
         hits.Clear();
         fightSince = null;
@@ -165,6 +187,7 @@ public sealed class EchoAI
         lastLook = now;
         if (GameActions.Player is not { MaxHp: > 0 } player || maxHp == 0) return;
 
+        WatchPatrols(now, player.Position);
         var hp = player.CurrentHp / (double)player.MaxHp;
         hpBefore.Add(now, hp);
         var counts = now - lastCount >= TimeSpan.FromSeconds(1);

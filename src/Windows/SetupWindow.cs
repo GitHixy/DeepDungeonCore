@@ -100,6 +100,12 @@ public class SetupWindow : Window
                     if (Theme.GhostButton("Have it answer now")) Dependencies.WakeRealm();
                     if (ImGui.IsItemHovered()) Theme.Tooltip("Types /mtr vnavipc on for you. Needed once if vnavmesh was turned off with the game running.");
                 }
+                else if (Deps.VbmRobbed(d))
+                {
+                    ImGui.PushTextWrapPos();
+                    ImGui.TextColored(Theme.Warn, $"{Dependencies.VbmHelp}.");
+                    ImGui.PopTextWrapPos();
+                }
                 else if (d.State == DependencyState.NotResponding)
                     ImGui.TextColored(Theme.Warn, "If this lasts, disable and re-enable it in /xlplugins, or update it.");
             }

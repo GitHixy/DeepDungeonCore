@@ -105,6 +105,53 @@ public sealed unsafe partial class Runner
         }
     }
 
+    /// <summary>Until when the step off a twister goes on. Its cast ends, and it appears where we stood.</summary>
+    private DateTime twisterUntil = DateTime.MinValue;
+    private bool steppingOff;
+
+    /// <summary>
+    /// On the move as a twister appears. VBM sets off once the cast is over: with a moment's delay on top, it touched us.
+    /// </summary>
+    private void StepOffTwister(DateTime now)
+    {
+        var free = GameActions.Player is not null && !GameActions.IsDead && Snap.IsBossFloor && !ManualBoss && !Halted && !dodgeHeld;
+        if (steppingOff)
+        {
+            if (free && now < twisterUntil) return;
+            steppingOff = false;
+            if (!coverHeld && pushSpot == null) Vbm.LetWalk();
+            if (!Halted && !dodgeHeld && pushSpot == null) Vbm.Set("AIConfig", "ForbidMovement", "false");
+            return;
+        }
+        if (!free || Dungeon.Current.Twister is not { } twister || now < twisterUntil || pushSpot != null) return;
+        var boss = Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => GameActions.IsEnemy(n) && n.IsCasting
+            && twister.Casts.Contains(n.CastActionId) && CastLeft(n) is > 0f and <= BossTwister.SetOff);
+        if (boss == null) return;
+        var at = GameActions.Player!.Position;
+        var hazards = Plugin.ObjectTable.Where(o => twister.Hazards.ContainsKey(o.BaseId))
+            .Select(o => new DodgeSpot.Zone(o.Position, twister.Hazards[o.BaseId], StayIn: false)).ToList();
+        var areas = OtherAreas(boss).ConvertAll(a => a.Zone);
+        if (AreaOf(boss) is { } own) areas.Add(own);
+        bool Good(Vector3 spot) => DodgeSpot.Flat(spot, twister.Middle) < twister.Arena - 1f
+            && hazards.All(h => !h.Crosses(at, spot) && h.Safe(spot)) && areas.All(z => z.Safe(spot));
+        var step = DodgeSpot.StepOff(at, boss.Position, boss.HitboxRadius + 2.5f, BossTwister.Step, Good)
+                   ?? DodgeSpot.StepOff(at, boss.Position, boss.HitboxRadius + 2.5f, BossTwister.Step / 2, Good);
+        // Nowhere better: VBM's own step after it.
+        var left = CastLeft(boss);
+        twisterUntil = now + TimeSpan.FromSeconds(left + 0.7f);
+        if (step is not { } goal)
+        {
+            Plugin.Log.Debug("Floor {Floor}: {Cast}, no clear step off it", floor, ActionName(boss.CastActionId));
+            return;
+        }
+        steppingOff = true;
+        ownBossMoveUntil = DateTime.UtcNow.AddSeconds(left + 0.7f);
+        Vbm.Set("AIConfig", "ForbidMovement", "true");
+        Vbm.HoldStill(Config.VbmPreset);
+        Navmesh.Follow([goal]);
+        Plugin.Log.Debug("Floor {Floor}: {Cast} lands in {Left:F1} s, already stepping {Yalms:F0} y off", floor, ActionName(boss.CastActionId), left, DodgeSpot.Flat(at, goal));
+    }
+
     /// <summary>Where we wait for a boss's push, and until when: we're thrown a second after the cast ends.</summary>
     private Vector3? pushSpot;
     private DateTime pushUntil = DateTime.MinValue;

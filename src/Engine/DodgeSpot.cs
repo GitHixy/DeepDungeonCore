@@ -362,6 +362,26 @@ public static class DodgeSpot
         return heading;
     }
 
+    /// <summary>
+    /// A straight step of <paramref name="yalms"/> in any direction <paramref name="good"/> accepts, the one that ends nearest
+    /// to <paramref name="ring"/> yalms from the target: a melee job goes on hitting. Null when no direction is good.
+    /// </summary>
+    public static Vector3? StepOff(Vector3 from, Vector3 target, float ring, float yalms, Func<Vector3, bool> good)
+    {
+        Vector3? best = null;
+        var off = float.MaxValue;
+        for (var i = 0; i < 24; i++)
+        {
+            var (z, x) = MathF.SinCos(i * MathF.PI / 12);
+            var spot = from + new Vector3(x, 0, z) * yalms;
+            // Nearer than the ring is as good: still in reach.
+            var d = MathF.Max(0, Flat(spot, target) - ring);
+            if (d >= off || !good(spot)) continue;
+            (best, off) = (spot, d);
+        }
+        return best;
+    }
+
     /// <summary>Where a straight walk has got to after <paramref name="yalms"/>: on the way, or there.</summary>
     public static Vector3 Along(Vector3 from, Vector3 to, float yalms)
     {

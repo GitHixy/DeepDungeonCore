@@ -81,14 +81,14 @@ this file changes.
 - An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers): we stay on the monster and kill it.
 - Already clear of a cone: we stay there until it lands. No time to get behind the monster: the nearest way out. If its back is inside another attack: the nearest spot out of both.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
-- A dodge goes no farther than the attack reaches, and checks walls, traps and sleeping monsters on the way. With time to spare, the way that wakes nobody (not on a tank).
+- Dodges go no farther than the attack, and check walls, traps and sleeping monsters. With time to spare, the way that wakes nobody (not on a tank).
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. One aimed at us alone (Maul) gets it behind a wall too.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze.
 - A cast slowed by Lethargy is answered late, so hits aren't lost.
 - Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or at least 11 yalms away.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
-- Before a boss's push: still, where it throws us clear of edge and puddles.
-- Fights that drift towards sleeping monsters are moved to a quiet spot, also during attacks that miss us.
+- Before a boss's push: still, where it lands us clear of puddles. Before a Twister (Orthos 40): moving.
+- Fights near sleeping monsters move to a quiet spot and stay there, also during attacks that miss us.
 - Turned into an owlet or toad with two or more on us: we run until it ends. The HP lost as it ends (half, 30% for a toad) is blamed on no monster.
 
 ## 7. Interrupts and stuns
@@ -241,4 +241,5 @@ this file changes.
 - Shared, unless you turn it off: floors, maps, fights and that a run is going on, under a random id. No character name, world or chat.
 - "Report a bug", in the overlay and in Diagnostics, sends what you write and, if you leave it on, the plugin's log. Only when you press Send, and without your character name or Windows user name.
 - After a report the plugin asks the site for an answer at the start and every half hour, for 60 days, with the same random id. Without a report it asks once at the start, if the anonymous stats are on. An answer shows as "The dev has responded" in the overlay and the main window: a click opens it, with where the report stands. It shows again when that changes.
-- EchoAI looks at every fight ten times a second and says how likely HP is to fall under 30% within ten seconds. From about 10% it warns: a tank's short defensive and a spare instant potion go in sooner. Nothing else acts on it. The overlay turns red and says so only from 30%. The shared recordings also hold what the plugin chose (pack size, rests, pomanders, stones) and what it had at that moment, for EchoAI to learn from.
+- EchoAI also follows the monsters that walk about. With one or two on us, when another will come within reach in the next 8 seconds, the fight moves off its path, to a spot no wall, trap or sleeping monster spoils. It goes by the round that monster has already walked on this floor, or straight on. Not while a tank takes packs, during an attack or behind schedule, and at most five times a floor with the other moves away from monsters.
+- EchoAI looks at every fight ten times a second and says how likely HP is to fall under 30% within ten seconds. From about 10% it warns: a tank's short defensive and a spare instant potion go in sooner. The overlay turns red and says so only from 30%. The shared recordings also hold what the plugin chose (pack size, rests, pomanders, stones) and what it had at that moment, for EchoAI to learn from.

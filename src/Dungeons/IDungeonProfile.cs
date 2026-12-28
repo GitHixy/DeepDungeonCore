@@ -159,6 +159,9 @@ public interface IDungeonProfile
     /// <summary>Boss casts that push us from the middle of the arena whatever immunity we have.</summary>
     IReadOnlyDictionary<uint, BossPush> BossPushes { get; }
 
+    /// <summary>The boss that leaves a twister where we stand as its cast ends. Null where there's none.</summary>
+    BossTwister? Twister => null;
+
     // ------------------------------------------------------------ items
     /// <summary>The dungeon's own healing potion, and its name ("Sustaining Potion").</summary>
     uint PotionItem { get; }

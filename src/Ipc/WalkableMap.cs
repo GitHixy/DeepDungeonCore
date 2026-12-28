@@ -64,7 +64,12 @@ public sealed class WalkableMap
     /// </summary>
     /// <param name="layers">The heights of the ground as seen from several levels: where some lies over other, each holds one.</param>
     public static WalkableMap? Rooms(IReadOnlyList<float[]> layers, int size, Vector2 origin, float cell, IReadOnlyList<Door> doors)
+        => Rooms(layers, size, origin, cell, doors, out _);
+
+    /// <param name="why">What was missing when there's no map.</param>
+    public static WalkableMap? Rooms(IReadOnlyList<float[]> layers, int size, Vector2 origin, float cell, IReadOnlyList<Door> doors, out string why)
     {
+        why = "no doors known";
         // The narrowest doorway is 4.5 y wide: joined any wider, the frame of the door becomes ground.
         const float beside = 1.5f, halfWidth = 2f;
         // The largest rooms, Pilgrim's Traverse's, reach 99 y past the last door.
@@ -86,7 +91,11 @@ public sealed class WalkableMap
                 {
                     var step = side * (d.Depth + beside);
                     var at = Index(d.Center.X + (d.EastWest ? step : 0), d.Center.Y + (d.EastWest ? 0 : step), origin, cell, size);
-                    if (at < 0) return null;
+                    if (at < 0)
+                    {
+                        why = $"the door at {d.Center.X:F0},{d.Center.Y:F0} is off the ground looked at";
+                        return null;
+                    }
                     // The largest piece of ground there: the small ones are tops of rubble.
                     List<int>? largest = null;
                     var ground = 0f;
@@ -138,10 +147,15 @@ public sealed class WalkableMap
 
         // One floor, every room of it, and nothing of the world around it.
         var first = Array.IndexOf(joined, true);
+        why = "no ground next to any door";
         if (first < 0) return null;
         var level = joined.Select(j => j ? 0f : float.NaN).ToArray();
-        if (Spread(level, size, first, new bool[joined.Length]).Count != joined.Count(j => j)) return null;
+        var (whole, part) = (joined.Count(j => j), Spread(level, size, first, new bool[joined.Length]).Count);
+        var bare = doors.SelectMany(d => new[] { -1, 1 }.Select(side => (d, side))).Count(k => !doorstep.ContainsKey(k));
+        why = $"the ground is in pieces, {part} cells of {whole} together, {bare} of {doors.Count * 2} door sides without ground";
+        if (part != whole) return null;
         var map = Cut(heights, joined, size, origin, cell);
+        why = $"it runs past the rooms, {map.Min.X:F0},{map.Min.Z:F0} to {map.Max.X:F0},{map.Max.Z:F0}";
         return map.Min.X < doors.Min(d => d.Center.X) - beyond || map.Max.X > doors.Max(d => d.Center.X) + beyond
                || map.Min.Z < doors.Min(d => d.Center.Y) - beyond || map.Max.Z > doors.Max(d => d.Center.Y) + beyond ? null : map;
     }

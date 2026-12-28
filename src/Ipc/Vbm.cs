@@ -141,7 +141,13 @@ public sealed class Vbm
 
     public bool AiEnabled => Try(() => aiIsEnabled.InvokeFunc(), false);
 
-    public string? ActivePreset => Try(() => presetsGetActive.InvokeFunc(), null);
+    /// <summary>
+    /// VBM answers in part: BossModReborn before its December 26 update used the same names, and took them with it when
+    /// it was turned off. VBM puts them back when it starts again.
+    /// </summary>
+    public bool LostFunctions => !Available && Try(() => { aiIsEnabled.InvokeFunc(); return true; }, false, quiet: true);
+
+    public string? ActivePreset => Try(() => presetsGetActive.InvokeFunc(), null, quiet: true);
 
     /// <summary>
     /// VBM adds its built-in "VBM Multibox" preset next to ours whenever its AI is on, and that preset's AutoTarget

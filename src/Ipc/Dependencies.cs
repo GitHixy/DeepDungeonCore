@@ -140,6 +140,7 @@ public sealed class Dependencies : IDisposable
     /// <summary>Bumped when anything changes, so the UI and chat only react to changes.</summary>
     public int Revision { get; private set; }
 
+    private readonly Vbm vbm;
     private readonly Navmesh navmesh;
     private readonly ObstacleMaps maps;
 
@@ -147,6 +148,7 @@ public sealed class Dependencies : IDisposable
 
     public Dependencies(Vbm vbm, Navmesh navmesh, Knightshopper knightshopper)
     {
+        this.vbm = vbm;
         this.navmesh = navmesh;
         maps = new ObstacleMaps(() => navmesh.Available);
         All =
@@ -172,10 +174,16 @@ public sealed class Dependencies : IDisposable
     /// <summary>One line naming what's missing, for chat and errors.</summary>
     public string MissingSummary => string.Join(", ", Missing.Select(d => d.State != DependencyState.NotResponding ? d.Name
         : RealmSilent(d) ? $"{d.Name} ({RealmHelp})"
+        : VbmRobbed(d) ? $"{d.Name} ({VbmHelp})"
         : $"{d.Name} (loaded but not answering: disable and re-enable it in /xlplugins)"));
 
     /// <summary>Mapping the Realm is on and doesn't answer in vnavmesh's place: an old version, or vnavmesh was turned off with the game already running.</summary>
     public static bool RealmSilent(Dependency d) => d.State == DependencyState.NotResponding && d.LoadedAs == "MappingTheRealm";
+
+    /// <summary>VBM is on, but another BossMod took part of its functions away.</summary>
+    public bool VbmRobbed(Dependency d) => d.State == DependencyState.NotResponding && d.LoadedAs == "BossMod" && vbm.LostFunctions;
+
+    public const string VbmHelp = "BossModReborn took some of its functions away when it was turned off: uninstall BossModReborn, then turn BossMod off and on again in /xlplugins";
 
     public static string RealmHelp => $"it isn't answering yet: type {RealmAnswers}, and update it if it's older than 2.0";
 

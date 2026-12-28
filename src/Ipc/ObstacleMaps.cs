@@ -32,8 +32,8 @@ public sealed class ObstacleMaps : IDisposable
     /// <summary>What stands in the rooms is still being put there when a floor begins.</summary>
     private static readonly TimeSpan Settling = TimeSpan.FromSeconds(8);
 
-    /// <summary>After one that failed, or that doesn't hold where we stand.</summary>
-    private static readonly TimeSpan Again = TimeSpan.FromSeconds(30);
+    /// <summary>After one that failed, or that doesn't hold where we stand: soon the first time on a floor, then less often.</summary>
+    private static readonly TimeSpan Again = TimeSpan.FromSeconds(10), Later = TimeSpan.FromSeconds(30);
 
     /// <summary>The heights the ground is looked at from, against ours.</summary>
     private static readonly float[] Levels = [0f, 8f, -8f];
@@ -50,9 +50,13 @@ public sealed class ObstacleMaps : IDisposable
     private bool offered;
     private Task<WalkableMap?>? drawing;
     private WalkableMap? map;
-    private uint zone;
+    /// <summary>Where the map is for: the place and which of a set's layouts, then the floor.</summary>
+    private (uint Zone, int Layout) place;
+    private int floor;
     private DateTime askedAt = DateTime.MinValue;
     private DateTime zoneSince;
+    private int drawings;
+    private string why = "";
 
     public ObstacleMaps(Func<bool> walkerAnswers)
     {
@@ -143,29 +147,38 @@ public sealed class ObstacleMaps : IDisposable
         (mended, mendingSince) = (here, default);
     }
 
+    private static unsafe ((uint Zone, int Layout) Place, int Floor) Here()
+    {
+        var dd = Palace.Director;
+        var zone = (uint)Plugin.ClientState.TerritoryType;
+        return dd == null ? ((zone, 0), 0) : ((zone, (int)dd->LayoutInitializationType), (int)dd->Floor);
+    }
+
     /// <summary>VBM asks this each frame while it has no map of where we stand: yes once ours is drawn.</summary>
     private bool Ready(Vector3 spot, float up, bool unreachable)
     {
         if (!Plugin.Condition[ConditionFlag.InDeepDungeon]) return false;
-        if (zone != Plugin.ClientState.TerritoryType)
-        {
-            zone = Plugin.ClientState.TerritoryType;
-            (map, drawing, zoneSince, askedAt) = (null, null, DateTime.UtcNow, DateTime.MinValue);
-        }
+        // VBM asks for a new layout's map while we're still arriving on the floor: drawn then, it failed, and VBM walked
+        // into the rocks until the next try.
+        var (here, onFloor) = Here();
+        if (here != place) map = null;
+        if (here != place || onFloor != floor)
+            (place, floor, drawing, zoneSince, askedAt, drawings) = (here, onFloor, null, DateTime.UtcNow, DateTime.MinValue, 0);
         if (drawing is { IsCompleted: true } done)
         {
             drawing = null;
             if (done.IsCompletedSuccessfully)
             {
                 map = done.Result;
-                if (map == null) Plugin.Log.Debug("Obstacle map not drawn: the ground here doesn't make one floor");
+                if (map == null) Plugin.Log.Debug("Obstacle map not drawn: {Why}", why);
             }
             else Plugin.Log.Debug("Obstacle map not drawn: {Message}", done.Exception?.GetBaseException().Message ?? "cancelled");
         }
         if (map?.Holds(spot) == true) return true;
-        if (drawing == null && DateTime.UtcNow - askedAt > Again && DateTime.UtcNow - zoneSince > Settling && DoorsHere() is { } doors)
+        if (drawing == null && DateTime.UtcNow - askedAt > (drawings > 1 ? Later : Again) && DateTime.UtcNow - zoneSince > Settling && DoorsHere() is { } doors)
         {
             askedAt = DateTime.UtcNow;
+            drawings++;
             drawing = Draw(spot, doors, lifetime.Token);
         }
         return false;
@@ -173,14 +186,17 @@ public sealed class ObstacleMaps : IDisposable
 
     private async Task<WalkableMap?> Draw(Vector3 spot, IReadOnlyList<WalkableMap.Door> doors, CancellationToken token)
     {
+        why = doors.Count == 0 ? "no arena around us" : "Mapping the Realm gave no ground";
         if (doors.Count == 0)
             return await Grid(spot, spot.Y, token).ConfigureAwait(false) is { } g && WalkableMap.Around(g.Floors, g.Size, g.Origin, Cell, spot) is { } arena
                    && MathF.Max(arena.Width, arena.Height) * Cell <= LargestArena ? arena : null;
         // The grid gives one height a cell, the nearest to the one asked for: rooms stand above and below the ground around the map.
         var asked = Levels.Select(l => Grid(spot, spot.Y + l, token)).ToList();
         var layers = await Task.WhenAll(asked).ConfigureAwait(false);
-        return layers.Any(l => l == null) ? null
-            : WalkableMap.Rooms(layers.Select(l => l!.Value.Floors).ToList(), layers[0]!.Value.Size, layers[0]!.Value.Origin, Cell, doors);
+        if (layers.Any(l => l == null)) return null;
+        var drawn = WalkableMap.Rooms(layers.Select(l => l!.Value.Floors).ToList(), layers[0]!.Value.Size, layers[0]!.Value.Origin, Cell, doors, out var missing);
+        why = missing;
+        return drawn;
     }
 
     /// <summary>The ground around us, two grids by two sharing a row and a column.</summary>

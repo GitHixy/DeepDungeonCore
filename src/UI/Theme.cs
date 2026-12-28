@@ -980,6 +980,35 @@ public static class Theme
     }
 
     /// <summary>
+    /// A bar across the whole width whose colour and glow pulse about once a second: something waits for a click.
+    /// Slow on purpose: faster flashing can harm people with photosensitive epilepsy. True when clicked.
+    /// </summary>
+    public static bool PulsingBar(FontAwesomeIcon icon, string title, string body, Vector4 color)
+    {
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        var line = ImGui.GetTextLineHeight();
+        var size = new Vector2(ImGui.GetContentRegionAvail().X, line * 2 + 14);
+        var clicked = ImGui.InvisibleButton($"##{title}", size);
+        var hovered = ImGui.IsItemHovered();
+        if (hovered) ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+        var pulse = hovered ? 1f : 0.5f + 0.5f * MathF.Sin(Time * MathF.Tau);
+        var max = p + size;
+        dl.AddRectFilled(p, max, U32(Mix(color, Lighten(color, 0.45f), pulse), 0.55f + 0.45f * pulse), Radius);
+        dl.AddRect(p - new Vector2(2, 2), max + new Vector2(2, 2), U32(Lighten(color, 0.45f), 0.15f + 0.7f * pulse), Radius + 2, ImDrawFlags.None, 2f);
+        var dark = U32(Ink, 1f / Math.Max(Ink.W, 0.01f));
+        using (ImRaii.PushFont(UiBuilder.IconFont))
+        {
+            var glyph = icon.ToIconString();
+            var gs = ImGui.CalcTextSize(glyph);
+            dl.AddText(new Vector2(p.X + 20 - gs.X * 0.5f, p.Y + (size.Y - gs.Y) * 0.5f), dark, glyph);
+        }
+        ClipText(dl, new Vector2(p.X + 40, p.Y + 6), size.X - 48, title, dark);
+        ClipText(dl, new Vector2(p.X + 40, p.Y + 8 + line), size.X - 48, body, dark);
+        return clicked;
+    }
+
+    /// <summary>
     /// A blinking notice that a newer AutoPalace is out, with a button that opens the plugin installer on it.
     /// Draws nothing when this version is current.
     /// </summary>

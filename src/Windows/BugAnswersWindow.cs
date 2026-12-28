@@ -23,15 +23,14 @@ public sealed class BugAnswersWindow : Window
 
     private bool Unread => BugAnswers.Unread(plugin.BugAnswers.All, plugin.Configuration.BugAnswersSeen);
 
-    /// <summary>The badge that opens this window, only while there's an answer not read yet.</summary>
+    /// <summary>The bar that opens this window, pulsing for as long as there's an answer not read yet.</summary>
     public void Badge()
     {
         if (!Unread) return;
-        Theme.Badge("The dev has responded", Theme.Good, filled: true);
-        if (!ImGui.IsItemHovered()) return;
-        ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
-        Theme.Tooltip("There's an answer to a bug you reported. Click to read it.");
-        if (ImGui.IsMouseClicked(ImGuiMouseButton.Left)) Show();
+        var unread = plugin.BugAnswers.All.Where(a => a.AnsweredAt > plugin.Configuration.BugAnswersSeen).ToList();
+        if (Theme.PulsingBar(FontAwesomeIcon.Envelope, "THE DEV HAS RESPONDED",
+                unread.Count == 1 ? $"To your bug report #{unread[0].Id}: click to read" : $"To {unread.Count} of your bug reports: click to read", Theme.Good)) Show();
+        ImGui.Spacing();
     }
 
     public void Show()

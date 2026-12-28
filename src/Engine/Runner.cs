@@ -136,6 +136,7 @@ public sealed partial class Runner : IDisposable
         foreach (var d in Deps.Missing)
             issues.Add(d.State == DependencyState.NotResponding
                 ? Dependencies.RealmSilent(d) ? $"{d.Name}: {Dependencies.RealmHelp}."
+                : Deps.VbmRobbed(d) ? $"{d.Name}: {Dependencies.VbmHelp}."
                 : $"{d.Name} is loaded but isn't answering (still starting, or a version {Dungeon.Current.PluginName} doesn't know)."
                 : $"{d.Name} isn't installed or is disabled.");
         foreach (var c in Deps.BlockingConflicts)

@@ -126,7 +126,7 @@ public sealed unsafe partial class Runner
         ControlCasts(now);
         DodgeDirectional(now);
         // Casting on, we'd stand in what we're running from.
-        Vbm.WalkOverCasts(dodgeHeld && Navmesh.Busy);
+        Vbm.WalkOverCasts((dodgeHeld || steppingOff) && Navmesh.Busy);
         StayInReachOfBoss();
         BurstForAdds();
         ThrowUnderBurst();
@@ -148,6 +148,7 @@ public sealed unsafe partial class Runner
         UseLandmine(now);
         KnockbackGuard(now);
         GuardAgainstStreaks(now);
+        StepOffTwister(now);
         BeforeBossPush(now);
         HoldOffIceSpikes(now);
         DungeonMobsLate(now);

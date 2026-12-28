@@ -768,6 +768,7 @@ public sealed unsafe partial class Runner
     {
         var player = GameActions.Player;
         if (player != null) RecordTrail(player);
+        var arriving = player == null ? [] : ArrivingPatrols(player);
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
             || GameActions.Transformed || dodgeHeld || passageHold || DungeonMovementHold() != null || TankPacks)
         { EndDrag(); return; }
@@ -801,6 +802,8 @@ public sealed unsafe partial class Runner
             return;
         }
 
+        // Our preset walks too: once at the spot it went straight back to the monster, next to those asleep.
+        if (dragHeld) Vbm.HoldStill(Config.VbmPreset);
         if (TurningBack(now, player)) return;
         if (dragHeld)
         {
@@ -814,7 +817,9 @@ public sealed unsafe partial class Runner
             // Floors 35-39: it caught up 10-19y short of the spot, and we stopped there, still near the sleepers. It's
             // following: keep going until we're clear of them (or there).
             var arrived = Vector3.Distance(player.Position, dragGoal) < 2.5f;
-            var cameOver = gap < 5f && (arrived || SleepersAround(player.Position, AggroReach + 4f).Count == 0);
+            var cameOver = gap < 5f && (arrived || (SleepersAround(player.Position, AggroReach + 4f).Count == 0
+                // As far off a patrol's line as the spot had to be: stopped a step out of it, the next turn brings it in.
+                && !FreeWalkers().Any(w => w.Passes(player.Position, AggroReach + 2f, 0f))));
             var stoppedComing = now - dragCloserAt > TimeSpan.FromSeconds(4) && now - dragSince > TimeSpan.FromSeconds(6);
             if (cameOver || stoppedComing || now - dragSince > TimeSpan.FromSeconds(25))
             {
@@ -836,7 +841,8 @@ public sealed unsafe partial class Runner
             return;
         }
         if (BackOffAfterPull(now, player) || TurnBack(now, player)) return;
-        if (now - lastDrag < TimeSpan.FromSeconds(15)) return;
+        // Sleepers stay where they are, a patrol is here in a few seconds: it doesn't wait for the rest of the fifteen.
+        if (now - lastDrag < TimeSpan.FromSeconds(arriving.Count > 0 ? 3 : 15)) return;
         // VBM can head back toward the same pack after every drag: three a floor, none once we're behind schedule.
         if (dragFloor != floor) { dragFloor = floor; dragsThisFloor = 0; }
         if (behindSchedule || dragsThisFloor >= 5) return;
@@ -857,7 +863,8 @@ public sealed unsafe partial class Runner
                         && (n.StatusFlags & Dalamud.Game.ClientState.Objects.Enums.StatusFlags.InCombat) == 0
                         && Vector3.Distance(n.Position, player.Position) < n.HitboxRadius + AggroReach + 3f)
             .ToList();
-        if (near.Count == 0) return;
+        var comers = arriving.Where(a => near.All(n => n.GameObjectId != a.Id)).ToList();
+        if (near.Count == 0 && comers.Count == 0) return;
 
         // Away from all of them: the opposite of their average direction, then 35 and 70 degrees either side,
         // far enough that the fight (our monster stops a few yards from us) ends up clear of every sleeper's reach.
@@ -870,56 +877,95 @@ public sealed unsafe partial class Runner
             d.Y = 0;
             if (d.LengthSquared() > 0.01f) away += Vector3.Normalize(d);
         }
+        // From one that walks: off its line, not ahead of it.
+        foreach (var w in comers)
+        {
+            var d = player.Position - w.Nearest(player.Position);
+            d.Y = 0;
+            if (d.LengthSquared() < 1f)
+            {
+                var line = w.Way[^1] - w.Way[0];
+                d = new Vector3(-line.Z, 0, line.X);
+            }
+            if (d.LengthSquared() > 0.01f) away += Vector3.Normalize(d);
+        }
         if (away.LengthSquared() < 0.01f) return;
         away = Vector3.Normalize(away);
 
+        var patrols = FreeWalkers();
         bool ClearOfSleepers(Vector3 spot) => near.All(n =>
         {
             var d = spot - n.Position;
             d.Y = 0;
             return d.Length() > n.HitboxRadius + AggroReach + 6f;
-        });
+        }) && !patrols.Any(w => w.Passes(spot, AggroReach + 2f, Vector3.Distance(player.Position, spot) / RunSpeed));
+        bool MeetsPatrol(IReadOnlyList<Vector3> path) => patrols.Any(w => w.Meets(player.Position, path, AggroReach + 3f, RunSpeed));
 
-        // First choice: back along the way we came, toward ground clear of monsters. We walked
-        // there out of combat, so it's reachable and woke nobody; the most recent crumb that's clear of every sleeper.
         Vector3? goal = null;
         List<Vector3>? goalPath = null;
-        for (var i = TrailInReach(player.Position) ? trail.Count - 1 : -1; i >= 0 && goal == null; i--)
+        // A few steps aside are enough for a patrol; from sleepers, the way we came first.
+        if (near.Count == 0)
         {
-            var crumb = trail[i];
-            var back = TrailBack(i);
-            // Discord: it snuck past one monster, pulled the next, then ran back the way it came and woke the first.
-            // Going back past a sleeper wakes it: no crumb beyond it either.
-            if (AggroOnPath(player.Position, back, crumb).Count > 0) break;
-            var d = Vector3.Distance(crumb, player.Position);
-            if (d < 8f || d > 35f) continue;
-            if (!ClearOfSleepers(crumb)) continue;
-            if (SleepingZones(player.Position, crumb).Any(z => InZone(z, crumb))) continue;
-            goal = crumb;
-            goalPath = back;
+            Aside();
+            if (goal == null) BackAlongTheTrail();
         }
-        foreach (var length in goal == null ? new[] { 12f, 18f, 24f } : [])
+        else
         {
-            foreach (var degrees in new[] { 0f, 35f, -35f, 70f, -70f })
+            BackAlongTheTrail();
+            if (goal == null) Aside();
+        }
+
+        void BackAlongTheTrail()
+        {
+            // First choice: back along the way we came, toward ground clear of monsters. We walked
+            // there out of combat, so it's reachable and woke nobody; the most recent crumb that's clear of every sleeper.
+            for (var i = TrailInReach(player.Position) ? trail.Count - 1 : -1; i >= 0 && goal == null; i--)
             {
-                var rad = degrees * MathF.PI / 180f;
-                var dir = new Vector3(away.X * MathF.Cos(rad) - away.Z * MathF.Sin(rad), 0, away.X * MathF.Sin(rad) + away.Z * MathF.Cos(rad));
-                var spot = player.Position + dir * length;
-                if (!ClearOfSleepers(spot)) continue;
-                // Not into another sleeping monster's reach.
-                if (SleepingZones(player.Position, spot).Any(z => InZone(z, spot))) continue;
-                // Nor past one on the way there.
-                if (AggroOnPath(player.Position, [spot], spot).Count > 0) continue;
-                // A straight walk past no wall and no possible trap: a mine takes more than the sleeper would.
-                if (!StraightLineClear(player.Position, spot) || !Walls.Clear(player.Position, spot) || !Navmesh.OnMesh(spot)) continue;
-                goal = spot;
-                break;
+                var crumb = trail[i];
+                var back = TrailBack(i);
+                // Discord: it snuck past one monster, pulled the next, then ran back the way it came and woke the first.
+                // Going back past a sleeper wakes it: no crumb beyond it either.
+                if (AggroOnPath(player.Position, back, crumb).Count > 0) break;
+                var d = Vector3.Distance(crumb, player.Position);
+                if (d < 8f || d > 35f) continue;
+                if (!ClearOfSleepers(crumb)) continue;
+                if (SleepersAround(crumb, AggroReach + 1f).Count > 0 || MeetsPatrol(back)) continue;
+                goal = crumb;
+                goalPath = back;
             }
-            if (goal != null) break;
         }
+
+        void Aside()
+        {
+            // A patrol's line can be left on either side, and often with fewer steps.
+            float[] lengths = near.Count == 0 ? [8f, 12f, 18f, 24f] : [12f, 18f, 24f];
+            float[] turns = near.Count == 0 ? [0f, 35f, -35f, 70f, -70f, 110f, -110f, 145f, -145f, 180f] : [0f, 35f, -35f, 70f, -70f];
+            foreach (var length in goal == null ? lengths : [])
+            {
+                foreach (var degrees in turns)
+                {
+                    var rad = degrees * MathF.PI / 180f;
+                    var dir = new Vector3(away.X * MathF.Cos(rad) - away.Z * MathF.Sin(rad), 0, away.X * MathF.Sin(rad) + away.Z * MathF.Cos(rad));
+                    var spot = player.Position + dir * length;
+                    if (!ClearOfSleepers(spot)) continue;
+                    // Not into another sleeping monster's reach.
+                    if (SleepersAround(spot, AggroReach + 1f).Count > 0) continue;
+                    // Nor past one on the way there.
+                    if (AggroOnPath(player.Position, [spot], spot).Count > 0 || MeetsPatrol([spot])) continue;
+                    // A straight walk past no wall and no possible trap: a mine takes more than the sleeper would.
+                    if (!StraightLineClear(player.Position, spot) || !Walls.Clear(player.Position, spot) || !Navmesh.OnMesh(spot)) continue;
+                    goal = spot;
+                    // The very line just checked: a planned path can go round by the patrol.
+                    goalPath = [spot];
+                    break;
+                }
+                if (goal != null) break;
+            }
+        }
+
         if (goal is not { } onMesh)
         {
-            Plugin.Log.Debug("Floor {Floor}: no clear spot to pull away to from {Count} sleeping monster(s)", floor, near.Count);
+            Plugin.Log.Debug("Floor {Floor}: no clear spot to pull away to from {Count} sleeping and {Walking} walking monster(s)", floor, near.Count, comers.Count);
             lastDrag = now;
             return;
         }
@@ -940,10 +986,49 @@ public sealed unsafe partial class Runner
         }
         dragsThisFloor++;
         LastDragFromTrail = trail.Contains(onMesh);
+        if (comers.Count > 0)
+        {
+            Echo.Helped("moved off a patrol");
+            Note($"Floor {floor}: EchoAI: {Echo.Arriving?.Name ?? "a monster"} is walking our way, within reach in {Echo.Arriving?.Seconds ?? 0:F0} s{(comers[0].KnownRound ? " (its usual round)" : "")}: taking the fight {Vector3.Distance(player.Position, onMesh):F0}y off its path{(LastDragFromTrail ? ", back the way we came" : "")}.");
+            return;
+        }
         Note($"Floor {floor}: fighting next to {near.Count} sleeping {(near.Count == 1 ? "monster" : "monsters")} ({string.Join(", ", near.Select(n => n.En()).Distinct())}), pulling ours {Vector3.Distance(player.Position, onMesh):F0}y away from them{(LastDragFromTrail ? ", back the way we came" : "")}.");
     }
 
     private bool LastDragFromTrail;
+
+    /// <summary>
+    /// The walking monsters not in the fight at this moment. EchoAI's list is up to a quarter of a second old: the one we've
+    /// just pulled was still in it, and we backed away from our own target.
+    /// </summary>
+    private List<PatrolWatch.Walker> FreeWalkers()
+    {
+        var target = Plugin.TargetManager.Target?.GameObjectId;
+        return Echo.Patrols.Walkers.Where(w => w.Id != target && Plugin.ObjectTable.SearchById(w.Id) is IBattleNpc { IsDead: false } n && !InFight(n)).ToList();
+    }
+
+    /// <summary>The patrols already in the log on this floor.</summary>
+    private readonly HashSet<ulong> patrolsTold = [];
+    private int patrolsToldFloor;
+
+    /// <summary>The walking monsters about to come within reach of us in this fight, the first to arrive first.</summary>
+    private List<PatrolWatch.Walker> ArrivingPatrols(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        Echo.Arriving = null;
+        if (!GameActions.InCombat || Snap.IsBossFloor) return [];
+        var arriving = FreeWalkers().Select(w => (Walker: w, In: w.Reaches(player.Position, AggroReach)))
+            .Where(a => a.In != null && Vector3.Distance(a.Walker.Way[0], player.Position) < 30f)
+            .OrderBy(a => a.In).ToList();
+        if (arriving.Count > 0)
+            Echo.Arriving = ((Plugin.ObjectTable.SearchById(arriving[0].Walker.Id) as IBattleNpc)?.En() ?? "a monster", arriving[0].In!.Value);
+        if (patrolsToldFloor != floor) { patrolsToldFloor = floor; patrolsTold.Clear(); }
+        foreach (var (w, seconds) in arriving)
+            if (patrolsTold.Add(w.Id))
+                Plugin.Log.Debug("Floor {Floor}: patrol {Id:X} ({Name}) coming, within reach in {Seconds:F1} s, {Yalms:F0} y away, {Way}{Packs}", floor, w.Id,
+                    (Plugin.ObjectTable.SearchById(w.Id) as IBattleNpc)?.En(), seconds, GameActions.FlatDistance(w.Way[0], player.Position),
+                    w.KnownRound ? "on its round" : "straight on", TankPacks ? ", taken with the pack" : "");
+        return arriving.Select(a => a.Walker).ToList();
+    }
 
     /// <summary>
     /// The walk itself. Not SafeMoveTo: its path planning is dropped the moment we're in combat (Runner.SafeNav), so
@@ -1090,6 +1175,7 @@ public sealed unsafe partial class Runner
         turnBack = null;
         turnedBack = false;
         Navmesh.Stop();
+        if (!coverHeld && !closingIn) Vbm.LetWalk();
         if (!Halted && DungeonMovementHold() == null && !dodgeHeld) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }
 }

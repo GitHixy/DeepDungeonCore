@@ -652,13 +652,17 @@ public sealed class StatusOverlay
         Line(!echo.Fighting ? "Waiting for a fight."
                 : echo.Reasons.Count > 0 ? $"Because of: {string.Join(", ", echo.Reasons.Take(3))}" : "Nothing raises the risk.",
             echo.Risk >= EchoAI.Serious ? Theme.Text : Theme.TextMuted);
-        Line(echo.Fighting ? $"Sees: {echo.Sees}" : $"{echo.Looks} looks on this floor.", Theme.TextFaint);
+        var walking = echo.Patrols.Walkers.Count;
+        if (echo.Arriving is { } patrol)
+            Line($"Patrol: {patrol.Name} {(patrol.Seconds < 1 ? "is here" : $"in {patrol.Seconds:0} s")}", Theme.Warn);
+        else
+            Line((echo.Fighting ? $"Sees: {echo.Sees}" : $"{echo.Looks} looks on this floor") + (walking > 0 ? $", {walking} walking about" : ""), Theme.TextFaint);
         if (echo.Help is not { Times: > 0 } help) Pair("Helped", "not yet", Theme.TextMuted);
         else
         {
             var ago = TimeSpan.FromMilliseconds(Environment.TickCount64 - help.At);
             Pair("Helped", $"{help.What}, {(ago.TotalMinutes < 1 ? $"{ago.TotalSeconds:0} s" : $"{ago.TotalMinutes:0} min")} ago ({help.Times} in all)", ago.TotalSeconds < 10 ? Theme.Crystal : Theme.TextMuted);
-            if (ImGui.IsItemHovered()) Theme.Tooltip("What went in because EchoAI warned, when the usual rules would have waited. Counted since the plugin started.");
+            if (ImGui.IsItemHovered()) Theme.Tooltip("What EchoAI did that the usual rules wouldn't have: a defensive or a potion sooner, a fight moved off a patrol's path. Counted since the plugin started.");
         }
         var score = echo.Score;
         Pair("Dangers it saw coming", score.Dangers == 0 ? "none yet" : $"{score.Right} of {score.Dangers}", Theme.TextMuted);

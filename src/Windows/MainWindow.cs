@@ -379,6 +379,12 @@ public sealed partial class MainWindow : Window
                     if (Theme.GhostButton("Have it answer now")) Ipc.Dependencies.WakeRealm();
                     if (ImGui.IsItemHovered()) Theme.Tooltip("Types /mtr vnavipc on for you. Needed once if vnavmesh was turned off with the game running.");
                 }
+                else if (plugin.Runner.Deps.VbmRobbed(d))
+                {
+                    ImGui.PushTextWrapPos();
+                    ImGui.TextColored(Theme.Warn, $"{Ipc.Dependencies.VbmHelp}.");
+                    ImGui.PopTextWrapPos();
+                }
                 else if (d.State == Ipc.DependencyState.NotResponding)
                     ImGui.TextColored(Theme.Warn, "If this lasts, disable and re-enable it in /xlplugins or update it.");
             }
@@ -408,7 +414,7 @@ public sealed partial class MainWindow : Window
                           + "style only after a clean floor at full health, never on a boss floor. Anonymous figures (floors, deaths, "
                           + "hits) are shared with every player, and recordings of your fights are sent to improve the bot and to train EchoAI, unless you turn that off in Settings.");
         if (Learning.EchoAI.Available)
-            ImGui.TextWrapped("EchoAI is the plugin's own model: it runs on this PC and watches every fight for danger. When it warns, a tank's short defensive and a spare instant potion go in sooner. "
+            ImGui.TextWrapped("EchoAI is the plugin's own model: it runs on this PC and watches every fight for danger. When it warns, a tank's short defensive and a spare instant potion go in sooner. It also follows the monsters that walk about, and moves a fight off the path of one that is coming. "
                               + "The more fights it learns from the better it gets, and the more it will be trusted with.");
         ImGui.Spacing();
 
@@ -839,7 +845,7 @@ public sealed partial class MainWindow : Window
         if (Theme.GhostButton("Clear log"))
             Plugin.Log.Clear();
         ImGui.SameLine();
-        ImGui.TextColored(Theme.TextFaint, $"{plugin.FrameErrors} frame errors · backend: {Runner.Vbm.BackendName} · preset: {Runner.Vbm.ActivePreset ?? "none"} · AI: {(Runner.Vbm.AiEnabled ? "on" : "off")}");
+        ImGui.TextColored(Theme.TextFaint, $"{plugin.FrameErrors} frame errors · backend: {Runner.Vbm.BackendName} · preset: {Runner.Vbm.ActivePreset ?? (Runner.Vbm.Available ? "none, made at Start" : "VBM isn't answering")} · AI: {(Runner.Vbm.AiEnabled ? "on" : "off")}");
 
         using var region = Theme.Region("log", Vector2.Zero);
         if (!region) return;
