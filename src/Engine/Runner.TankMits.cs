@@ -16,7 +16,7 @@ namespace AutoPalace.Engine;
 /// - The short one: before a big hit (25%+ of max HP, measured here or by other installations), on two or more, or
 ///   under 80%, or when EchoAI warns.
 /// - Rampart, then the job's big one (never both at once): a 30%+ hit, any pack (two or more on us), one under 60%.
-/// - Reprisal with two or more in its 5y, or a big hit from something in reach; Thrill of Battle under 50%.
+/// - Reprisal with two or more in its 5y, or a big hit from something in reach, and nobody asleep there: it wakes them; Thrill of Battle under 50%.
 /// The game says whether an action is learned and ready (level, job, cooldown, gauge), so base classes and
 /// low levels simply skip what they don't have.
 /// </summary>
@@ -165,8 +165,8 @@ public sealed unsafe partial class Runner
         }
 
         // Reprisal: 10% off what everything within 5y deals, 60s cooldown, used freely: two or more in reach, or a big
-        // hit from something in reach.
-        if ((brace || (!kept && (close >= 2 || (big != null && biggestClose)))) && TryTankAction(am, Reprisal, player.GameObjectId))
+        // hit from something in reach. Whoever sleeps in reach would wake up: one more on us costs more than the 10%.
+        if ((brace || (!kept && (Snap.IsBossFloor || SleepersAround(player.Position, 5.5f).Count == 0) && (close >= 2 || (big != null && biggestClose)))) && TryTankAction(am, Reprisal, player.GameObjectId))
             Note($"Floor {floor}: Reprisal ({(close >= 2 && !brace ? $"{close} in reach" : big)}).");
 
         // The job's self-heal under half (Thrill of Battle, the Warrior's).

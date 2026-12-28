@@ -19,6 +19,12 @@ public static class TransformationRule
     /// </summary>
     public static float LeaveUnder(bool formForKills, bool inCombat) => formForKills && inCombat ? 0.25f : 0.4f;
 
+    /// <summary>
+    /// The form for kills, just taken with a pack on us: no potion makes up for what three hit, and left at once it kills nobody.
+    /// </summary>
+    public static bool TooSoonToLeave(bool formForKills, bool inCombat, double secondsIn, int onUs)
+        => formForKills && inCombat && onUs >= 3 && secondsIn < 5;
+
     /// <summary>One left the bag as we transformed, and we hadn't asked for it: VBM's Auto-poms or the player used it.</summary>
     public static bool NotOurs(DateTime leftBag, DateTime transformed, DateTime? asked)
         => (leftBag - transformed).Duration() < TimeSpan.FromSeconds(5) && (asked == null || leftBag - asked > TimeSpan.FromSeconds(10));
@@ -91,6 +97,8 @@ public sealed unsafe partial class Runner
                         && VotiveRule.FormDone(Snap.PassageActive, GameActions.InCombat, floorOverdue || behindSchedule, CofferForUs());
         if (!GameActions.Transformed || (GameActions.HpRatio >= TransformationRule.LeaveUnder(InKillForm, GameActions.InCombat) && !useless && !forCoffer) || GameActions.IsDead
             || now - lastTransformOff < TimeSpan.FromSeconds(1)) return;
+        if (!useless && !forCoffer && TransformationRule.TooSoonToLeave(InKillForm, GameActions.InCombat, (now - (transformedAt ?? now)).TotalSeconds,
+                Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == GameActions.Player?.GameObjectId))) return;
         lastTransformOff = now;
         if (FFXIVClientStructs.FFXIV.Client.Game.StatusManager.ExecuteStatusOff(GameActions.HasStatus(Ids.VotiveForm) ? Ids.VotiveForm : Ids.Transfigured))
             Note(useless

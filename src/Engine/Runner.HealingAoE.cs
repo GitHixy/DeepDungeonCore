@@ -48,7 +48,7 @@ public sealed partial class Runner
         // Half a yalm more for one of us on the move.
         var asleep = Snap.IsBossFloor || !GameActions.InCombat ? 0 : SleepersAround(player.Position, HealingAoERule.Radius + 0.5f).Count;
         if (asleep > 0 && HealingAoERule.LetSleep(inReach, asleep, TankPullNow(), HeadingOut)) letSleepUntil = now.AddSeconds(1);
-        var want = now < letSleepUntil && inReach <= 2 ? tank.Single : HealingAoERule.Wanted(healing, inReach) ? "ForceAOE" : null;
+        var want = now < letSleepUntil && (inReach <= 2 || asleep >= 2) ? tank.Single : HealingAoERule.Wanted(healing, inReach) ? "ForceAOE" : null;
         if (want == tankAoE) return;
         ClearHealingAoE();
         if (want == null) return;

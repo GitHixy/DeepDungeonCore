@@ -111,7 +111,7 @@ this file changes.
 ## 8. Defensives
 
 - Tanks: the short defensive before a big hit, with two or more on us, under 80% HP, or when EchoAI warns. Then Rampart, then the big one, never both at once.
-- Reprisal with two or more in reach. Thrill of Battle under 50%.
+- Reprisal with two or more in reach, never with a monster asleep in reach: it would wake it. A tank's area attacks also wait while two or more sleep in reach. Thrill of Battle under 50%.
 - Invulnerability under 20% HP, or right before a cast that would kill, unless our walk to cover ends at least half a second before it lands.
 - Caught inside an area as it lands, on the deep floors (Palace from 101, Heaven-on-High and Pilgrim's Traverse from 71, Orthos from 31): the invulnerability goes up in the last second, whatever HP is left. The same on 61-70 of Heaven-on-High and Pilgrim's Traverse, under 85% HP. Not on boss floors.
 - Gudanna and Dendainsonne (Palace of the Dead, 80 and 180): the invulnerability is kept for Ecliptic Meteor once it wouldn't be back in time for it, and goes up 1.5 seconds before the hit, only under 85% HP. Under 20% HP it still goes up at any time. On 180 a Warrior also keeps Inner Release and its gauge from 25% of the boss's HP and spends them as the meteors begin.
@@ -212,7 +212,7 @@ this file changes.
 - With HP low, no Steel when the only monster on us will be dead within 4 seconds. Under 25% HP it is.
 - One that didn't go through is tried again. One used by hand or by VBM counts too.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
-- Palace title runs past 100, no Witching for the pack: a Rage on three monsters, or two under 75% HP. Witched ones don't count.
+- Palace title runs past 100, no Witching for the pack: a Rage on three monsters, or two under 75% HP; the last one on five, under 80%. Witched ones don't count.
 - Three Witchings held: one goes on two monsters already, not three. Three Rages (Palace of the Dead title runs, 21-180): one for the kills, with three monsters near, 60% HP and the Cairn still far from open. Neither while a tank takes packs.
 - Seven minutes left and the boss not reached: the last Strength is used at once.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
@@ -220,14 +220,14 @@ this file changes.
 - Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, except at low HP.
 - Raising goes on early in title runs. Switched off, it waits for low HP.
 - A Safety or a Sight counts only once the game has confirmed it.
-- Flight (fewer monsters on the next floor) is kept for deep floors: before floor 101 of the Palace, 70 of Heaven-on-High and 70 of Pilgrim's Traverse one is used only with three in the bag, or when the set runs late. In Eureka Orthos only one is kept, up to floor 30.
+- Flight (fewer monsters on the next floor) is kept for deep floors: before floor 101 of the Palace, 70 of Heaven-on-High and 70 of Pilgrim's Traverse one is used only with three in the bag, or when the set runs late. Eureka Orthos keeps one, up to floor 30.
 - Alteration (a room of mimics or mandragoras on the next floor): only with three held, on title runs, for Palace floors 21-98 and up to 58 in Heaven and Pilgrim. Never before a boss or with a Flight. A Fortune goes on the next floor.
 - Nybeth Obdilord (Palace of the Dead, 100): a Resolution for each wave of Corses. With only one, it waits for the last wave, or for our HP to fall under 50%, and a Lust goes on the first.
-- A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills only under 25% while the fight lasts. In a form, attacks that take 30% or more of our HP are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled.
+- A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills under 25% in a fight, and with three on us not in its first 5 seconds. In a form, attacks of 30% HP or more are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
 - Whoever a stone calls (magicite, demiclone, incense) is never counted among the monsters.
-- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit. A form one of them gave us is dropped once the way out is open, out of combat and with time to spare, when a gold coffer, a useful silver one or another candelabra is within 30 yalms with nothing asleep next to it. Until then a form lights nothing.
-- On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either we walk ourselves: to the closest monsters, then from room to room until the way out is in sight.
+- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first. A form one of them gave us is dropped once the way out is open, out of combat and with time to spare, when a gold coffer, a useful silver one or another candelabra is within 30 yalms with nothing asleep next to it. Until then a form lights nothing.
+- On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either: to the closest monsters, then room to room until the way out is in sight.
 - Outside a fight, stones wait for the character to stand still. With the exit about to open (7 of 11), no demiclone is called for the floor.
 - In Heaven-on-High, Komainu, Inugami and Senri are visited for their buff when one is within 45 yalms and the way is safe.
 
