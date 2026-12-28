@@ -68,12 +68,14 @@ public sealed partial class Runner
         // Late: VBM opens none any more. We take the ones right next to us or to the way out, or with time to spare on
         // the set the ones a short walk off as well.
         var hurry = CofferDetour.Hurry(DeepTitleFloor && !SteelWanted, floorOverdue || behindSchedule, setToSpare);
-        var votivesOnly = behindSchedule && hurry;
+        var goldHurry = CofferDetour.HurryForGold(DeepTitleFloor || floorOverdue || behindSchedule, setToSpare);
+        // Only what's right next to our way then, and the votives.
+        var shortOfTime = behindSchedule && goldHurry;
         var lateForVotive = Dungeon.Current.VotiveObject == 0 || VotiveRule.Late(SetTime, 8 - (floor - 1) % 10);
         var player = GameActions.Player;
         if (player == null || Snap.IsBossFloor || GameActions.InCombat || GameActions.IsDead
             || GameActions.Transformed || !GameActions.Ready
-            || (votivesOnly && lateForVotive) || !(floorOverdue || behindSchedule || chestsOffStuck || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
+            || !(floorOverdue || behindSchedule || chestsOffStuck || (Plan?.OpenChests ?? false)) || cairnCoffer != 0 || lureTarget != 0)
         {
             // Cut short (a monster jumped us on the way): not a try, it's gone back for after the fight.
             EndDrop(retry: true);
@@ -105,11 +107,11 @@ public sealed partial class Runner
         silverWaits = false;
         LookAround();
         var coffers = Plugin.ObjectTable
-            .Where(o => IsCoffer(o) && !SilverUseless(o) && (!votivesOnly || IsVotive(o))
+            .Where(o => IsCoffer(o) && !SilverUseless(o) && (!shortOfTime || (IsVotive(o) && !lateForVotive) || NextToUs(o) || (o.BaseId == Dungeon.Current.GoldCoffer && OnTheWayOut(o)))
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
                         && Vector3.Distance(o.Position, player.Position) < (o.GameObjectId == dropGoing && dropFar ? CofferDetour.FarWalk
                             : Far(o) ? CofferDetour.FarReach : FetchSilver(o) || FetchVotive(o) || Wanted(o) ? SilverRule.Reach : reach)
-                        && (o.GameObjectId == dropGoing || Owed(o) || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o) || Far(o)
+                        && (o.GameObjectId == dropGoing || Owed(o) || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o) || NextToUs(o) || Far(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
                                 && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
@@ -197,14 +199,14 @@ public sealed partial class Runner
                             || (now - dropSeen[o.GameObjectId] > TimeSpan.FromSeconds(4)
                                 && now - dropCloser[o.GameObjectId].At > TimeSpan.FromSeconds(3)))
                         // Within reach already: VBM's to open, as long as it still opens them.
-                        && (floorOverdue || chestsBlocked || chestsOffStuck || Owed(o) || Snap.PassageActive || Vector3.Distance(o.Position, player.Position) >= 2.5f)
+                        && (floorOverdue || behindSchedule || chestsBlocked || chestsOffStuck || Owed(o) || Snap.PassageActive || Vector3.Distance(o.Position, player.Position) >= 2.5f)
                         && (Owed(o) ? FreeToFetch(o, player.Position)
                             : SleepersAround(o.Position, GuardRadius).Count == 0 && !SleeperOnTheWay(player.Position, o.Position)))
             .OrderByDescending(Owed).ThenBy(o => Vector3.Distance(o.Position, player.Position))
             .FirstOrDefault();
         if (left == null) return false;
 
-        dropFar = !(Owed(left) || FetchSilver(left) || FetchVotive(left) || OnTheWayOut(left) || FreeWhileOff(left) || droppedByMobs.Contains(left.GameObjectId));
+        dropFar = !(Owed(left) || FetchSilver(left) || FetchVotive(left) || OnTheWayOut(left) || FreeWhileOff(left) || NextToUs(left) || droppedByMobs.Contains(left.GameObjectId));
         dropTried.Add(left.GameObjectId);
         dropGoing = left.GameObjectId;
         dropGoingSince = now;
@@ -261,8 +263,15 @@ public sealed partial class Runner
         // VBM opens all of them or none: with one left to the monsters asleep around it, a silver one with nothing for us, or
         // where we got stuck, the others nearby are ours.
         bool FreeWhileOff(IGameObject o)
-            => CofferDetour.OursToOpen(chestsBlocked && (chestsOffForOne || packedCoffersLeft.Count > 0), chestsOffStuck, hurry) && o.BaseId == Dungeon.Current.GoldCoffer && !SilverTooRisky(player)
+            => CofferDetour.OursToOpen(chestsBlocked && (chestsOffForOne || packedCoffersLeft.Count > 0), chestsOffStuck, goldHurry) && o.BaseId == Dungeon.Current.GoldCoffer && !SilverTooRisky(player)
                && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0;
+
+        // Late, with the way out still closed: only one we're passing.
+        bool NextToUs(IGameObject o)
+            => (floorOverdue || behindSchedule) && o.BaseId == Dungeon.Current.GoldCoffer && !dropTried.Contains(o.GameObjectId)
+               && now - onCairnAt > TimeSpan.FromSeconds(10)
+               && CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true)
+               && !Walls.WalkBlocked(player.Position, o.Position);
 
         bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && (SteelWanted || CofferDetour.Plenty(DeepTitleFloor, setToSpare));
 
@@ -276,8 +285,7 @@ public sealed partial class Runner
             if (!Snap.PassageActive || now - onCairnAt < TimeSpan.FromSeconds(10) || dropTried.Contains(o.GameObjectId)) return false;
             var exit = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position;
             var toCoffer = GameActions.FlatDistance(player.Position, o.Position);
-            var noTime = o.BaseId == Dungeon.Current.GoldCoffer
-                ? CofferDetour.HurryForGold(DeepTitleFloor || floorOverdue || behindSchedule, setToSpare) : hurry;
+            var noTime = o.BaseId == Dungeon.Current.GoldCoffer ? goldHurry : hurry;
             return CofferDetour.Worth(toCoffer, exit is { } e ? GameActions.FlatDistance(o.Position, e) : null,
                        exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, noTime, Wanted(o))
                    && !Walls.WalkBlocked(player.Position, o.Position);

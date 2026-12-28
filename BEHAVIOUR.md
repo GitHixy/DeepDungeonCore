@@ -117,6 +117,7 @@ this file changes.
 - Tanks with one or two monsters on them hit one at a time while another sleeps within their AoE, if waking it makes more than they take at once, or with the exit open. With three or more on them the AoE goes on.
 - Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more. Not when the line above says one at a time. On a boss it also throws its axe under Inner Release, while out of reach.
 - Dark Knight: Abyssal Drain is kept as a heal.
+- Paladin: Clemency in a fight, under 50% HP when no instant potion is about to be ready, under 35% in any case.
 - Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
 - Reaper, Samurai and Summoner: Arcane Crest, Third Eye (Tengentsu) and Radiant Aegis whenever they are ready with a monster on us, unless the fight is about over. Pictomancer: Tempera Coat the same way, under 90% HP.
 - Raw Intuition, Sheltron and the big defensives are also used under the names they take from level 82 and 92 (Bloodwhetting, Holy Sheltron, Damnation, Guardian, Shadowed Vigil, Great Nebula).
@@ -170,7 +171,7 @@ this file changes.
 
 - VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves. VBM opens all or none: while one is left to the monsters asleep around it, the core opens the free gold ones within reach.
 - Dropped by monsters: up to 30 yalms away, 15 above floor 180.
-- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry or on the deep floors. Gold ones get the 25 on the deep floors too, with 5 minutes or more to spare in the set. Gold ones up to 50 before the deep floors, with 10 minutes or more to spare in the set. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
+- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry or on the deep floors. Gold ones get the 25 on the deep floors too, with 5 minutes or more to spare in the set. Late, a gold one within 5 yalms is opened also before the exit is open. Gold ones up to 50 before the deep floors, with 10 minutes or more to spare in the set. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
 - Gold in other rooms, with the exit open: up to floor 100 in Palace of the Dead, 60 in Heaven-on-High and Pilgrim's Traverse, 30 in Eureka Orthos. With 10 minutes or more to spare and 80% HP: those up to 80 yalms away and 100 on foot, only if nobody is asleep around it and the way there passes no possible trap and wakes no one.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a Heaven-on-High climb the same goes for 7-30 while there's room for a magicite.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. The free gold ones around it are still opened.
