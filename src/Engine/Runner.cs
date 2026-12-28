@@ -254,6 +254,7 @@ public sealed partial class Runner : IDisposable
         }
 
         ErrorText = null;
+        CancelTrip();
         Running = true;
         stopWhenOutside = false;
         StartedAt = DateTime.UtcNow;
@@ -288,7 +289,11 @@ public sealed partial class Runner : IDisposable
 
     public void Stop(string why = "stopped", bool quiet = false)
     {
-        if (!Running) return;
+        if (!Running)
+        {
+            CancelTrip();
+            return;
+        }
         Running = false;
         Vbm.UntameMultibox();
         EndWitchedFight();

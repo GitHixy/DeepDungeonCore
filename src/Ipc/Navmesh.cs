@@ -22,6 +22,9 @@ public sealed class Navmesh
     private readonly ICallGateSubscriber<Vector3, float, float, Vector3?> nearestPoint;
     private readonly ICallGateSubscriber<(uint Territory, bool Ground, bool Flight, bool Jumps, bool Building, float Progress)> meshStatus;
 
+    private readonly ICallGateSubscriber<uint, object?, Task> pathToNpc;
+    private readonly ICallGateSubscriber<bool> travelling;
+
     /// <summary>The one in use, as players know it.</summary>
     public string Name { get; internal set; } = "Mapping the Realm";
 
@@ -41,6 +44,8 @@ public sealed class Navmesh
         pathfindAvoid = pi.GetIpcSubscriber<Vector3, Vector3, bool, Vector3, float, Task<List<Vector3>>>("vnavmesh.Nav.PathfindAvoid");
         pathMoveTo = pi.GetIpcSubscriber<List<Vector3>, bool, object>("vnavmesh.Path.MoveTo");
         meshStatus = pi.GetIpcSubscriber<(uint, bool, bool, bool, bool, float)>("MappingTheRealm.GetMeshStatus");
+        pathToNpc = pi.GetIpcSubscriber<uint, object?, Task>("MappingTheRealm.PathToEnpc");
+        travelling = pi.GetIpcSubscriber<bool>("MappingTheRealm.IsPathing");
         nearestPoint = pi.GetIpcSubscriber<Vector3, float, float, Vector3?>("vnavmesh.Query.Mesh.NearestPoint");
     }
 
@@ -67,6 +72,25 @@ public sealed class Navmesh
             return mesh = (ready, progress);
         }
     }
+
+    /// <summary>Trips to another zone: only Mapping the Realm makes them.</summary>
+    public bool CanTravel => Name != "vnavmesh" && pathToNpc.HasFunction;
+
+    /// <summary>On a trip, teleports and doors included.</summary>
+    public bool Travelling => Try(() => travelling.InvokeFunc(), false, quiet: true);
+
+    /// <summary>Travels to an NPC, wherever it is. False when refused at once.</summary>
+    public bool TravelToNpc(uint npc) => Try(() =>
+    {
+        pathToNpc.InvokeFunc(npc, null).ContinueWith(t => Plugin.Log.Warning("The trip failed: {Why}", t.Exception?.GetBaseException().Message ?? ""),
+            TaskContinuationOptions.OnlyOnFaulted);
+        return true;
+    }, false);
+
+    /// <summary>Travels to a house of the player's and goes in: "private", "apartment" or "fc".</summary>
+    public void TravelToHouse(string which) => Plugin.CommandManager.ProcessCommand($"/mtr {which}");
+
+    public void StopTravel() => Plugin.CommandManager.ProcessCommand("/mtr stop");
 
     /// <summary>True while a path is being computed or followed.</summary>
     public bool Busy => Try(() => pathfindInProgress.InvokeFunc() || pathIsRunning.InvokeFunc(), false);

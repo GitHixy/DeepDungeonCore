@@ -815,6 +815,9 @@ public sealed class StatusOverlay
             {
                 Models.AfterDeathAction.ShutDownPc => "then PC off",
                 Models.AfterDeathAction.CloseGame => "then game closed",
+                Models.AfterDeathAction.GoHome => "then home",
+                Models.AfterDeathAction.GoToInn => "then the inn",
+                Models.AfterDeathAction.GoToFcHouse => "then the FC house",
                 _ => "then wait",
             };
             Theme.Badge($"Plan: {plan} · {end}", Theme.Crystal);

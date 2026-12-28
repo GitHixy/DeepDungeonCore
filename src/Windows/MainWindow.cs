@@ -188,6 +188,13 @@ public sealed partial class MainWindow : Window
             Theme.Rule();
         }
 
+        if (Runner.TripGoal is { } goal)
+        {
+            Theme.Callout(FontAwesomeIcon.Home, "Done here", $"On the way: {goal}.", Theme.Crystal);
+            if (Theme.DangerButton("Cancel the trip", new Vector2(150, 30))) Runner.CancelTrip();
+            Theme.Rule();
+        }
+
         // Big button and state.
         if (running)
         {
@@ -716,10 +723,15 @@ public sealed partial class MainWindow : Window
         "Close the game",
         "Close the game and shut down the PC",
         "Follow my run plan",
+        "Stop and go home",
+        "Stop and go to an inn",
+        "Stop and go to the FC house",
     ];
 
-    private static readonly string[] PlanEndLabels = ["Stop and wait outside", "Close the game", "Close the game and shut down the PC"];
-    private static readonly AfterDeathAction[] PlanEnds = [AfterDeathAction.StayOutside, AfterDeathAction.CloseGame, AfterDeathAction.ShutDownPc];
+    private static readonly string[] PlanEndLabels = ["Stop and wait outside", "Close the game", "Close the game and shut down the PC",
+        "Go home", "Go to an inn", "Go to the FC house"];
+    private static readonly AfterDeathAction[] PlanEnds = [AfterDeathAction.StayOutside, AfterDeathAction.CloseGame, AfterDeathAction.ShutDownPc,
+        AfterDeathAction.GoHome, AfterDeathAction.GoToInn, AfterDeathAction.GoToFcHouse];
 
     /// <summary>The run plan: job lines with their number of runs, in order, then what to do at the end.</summary>
     private void DrawRunPlan()
@@ -786,9 +798,30 @@ public sealed partial class MainWindow : Window
                 if (ImGui.Selectable(PlanEndLabels[i], i == end)) { Config.PlanEnd = PlanEnds[i]; Changed(); }
             ImGui.EndCombo();
         }
+        DrawTrip(Config.PlanEnd);
         if (Runner.PlanProgress is { } progress)
             ImGui.TextColored(Theme.Gold, $"Now: {progress}");
         if (jobs.Count == 0) ImGui.TextColored(Theme.Warn, "No gear sets found: each job of the plan needs one.");
+    }
+
+    /// <summary>Under a choice that ends with a trip: which inn, and what the trip needs.</summary>
+    private void DrawTrip(AfterDeathAction where)
+    {
+        if (!Runner.IsTrip(where)) return;
+        if (where == AfterDeathAction.GoToInn)
+        {
+            ImGui.TextColored(Theme.TextMuted, "Inn");
+            ImGui.SameLine();
+            ImGui.SetNextItemWidth(180);
+            if (ImGui.BeginCombo("##tripinn", Runner.InnOf(Config).City))
+            {
+                for (var i = 0; i < TripRule.Inns.Count; i++)
+                    if (ImGui.Selectable(TripRule.Inns[i].City, i == Config.TripInn)) { Config.TripInn = i; Changed(); }
+                ImGui.EndCombo();
+            }
+        }
+        if (!Runner.Navmesh.CanTravel)
+            ImGui.TextColored(Theme.Warn, "Needs Mapping the Realm: without it the bot stays outside.");
     }
 
     private void DrawAfterDeath()
@@ -805,6 +838,7 @@ public sealed partial class MainWindow : Window
         }
 
         if (Config.AfterDeath == AfterDeathAction.FollowPlan) DrawRunPlan();
+        else DrawTrip(Config.AfterDeath);
 
         if (Config.AfterDeath == AfterDeathAction.RetryOtherJob)
         {
@@ -829,6 +863,9 @@ public sealed partial class MainWindow : Window
             AfterDeathAction.RetryOtherJob => "Back outside, changes gear set, then starts a new attempt from floor 1.",
             AfterDeathAction.StayOutside => $"Leaves {Dungeon.Current.Inside} and stops. Press Start for the next attempt.",
             AfterDeathAction.CloseGame => $"Leaves {Dungeon.Current.Inside}, then closes the game after 30 seconds (cancel button in this window).",
+            AfterDeathAction.GoHome => "Stops and goes to your private house, or to your apartment if you have no house. Cancel button in this window.",
+            AfterDeathAction.GoToInn => "Stops and goes to a room of this inn. You need to have been there. Cancel button in this window.",
+            AfterDeathAction.GoToFcHouse => "Stops and goes to your Free Company's house. Cancel button in this window.",
             AfterDeathAction.FollowPlan => "The run in progress is the plan's current one. Each lost run counts one; when a line is done "
                 + "it changes to the next job's gear set and starts again from floor 1. After the last run, the step under 'Then'.",
             _ => $"Leaves {Dungeon.Current.Inside}, closes the game after 30 seconds and shuts Windows down after 90 (cancel button in this window, or 'shutdown /a').",

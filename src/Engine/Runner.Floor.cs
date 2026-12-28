@@ -2257,7 +2257,7 @@ public sealed unsafe partial class Runner
         if (record != null)
         {
             // Left a boss floor whose boss we beat: the set is banked even without a floor change.
-            if (SetEnd.Banks(floor) && (bossDefeated || lastExitUsed && !deathRecorded) && !setCleared)
+            if (SetEnd.Banks(floor) && (bossDefeated || (lastExitUsed || atLastExit) && !deathRecorded) && !setCleared)
                 OnSetCleared(floor);
             // Left with the boss still up: not a floor done, and kept without a KO it would read as a kill.
             if (Dungeon.Current.IsBossFloor(floor) && !bossDefeated && !setCleared && !deathRecorded) record = null;
@@ -2265,7 +2265,7 @@ public sealed unsafe partial class Runner
         }
 
         nothingKept = floor > 0 && !setCleared && !deathRecorded;
-        lastExitUsed = lastFloorTold = false;
+        lastExitUsed = atLastExit = lastFloorTold = false;
         noExitSince = DateTime.MinValue;
         floor = 0;
         setStart = DateTime.MinValue;

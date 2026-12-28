@@ -192,6 +192,7 @@ public sealed class Plugin : IDalamudPlugin
             Runner.ResumeIfReloaded();
             Runner.Update();
             Runner.TickClosing();
+            Runner.TickTrip();
             Cinema.Update();
             if (Runner.DependenciesNeedAttention)
             {

@@ -27,9 +27,14 @@ public sealed partial class Runner
     /// <summary>The last floor's exit was used: with no boss there, that's what clears its set.</summary>
     private bool lastExitUsed;
 
+    /// <summary>In reach of the exit, set's clock running: leaving from here means the player used it.</summary>
+    private bool atLastExit;
+
     private void UpdateLastFloor(DateTime now)
     {
         AcceptYesno();
+        if (GameActions.Player is { } me && LastFloorExit(Dungeon.Current.LastFloorEnd) is { } way)
+            atLastExit = !GameActions.IsDead && Vector3.Distance(way.Position, me.Position) < 6f && SetTime < TimeSpan.FromMinutes(59.5);
         if (GameActions.InCombat)
         {
             Halt(LastFloorHalt, false);

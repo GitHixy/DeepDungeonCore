@@ -82,8 +82,9 @@ public sealed partial class Runner
                 BeginClosing(Config.PlanEnd == AfterDeathAction.ShutDownPc);
             else
             {
-                Say($"Run plan done: staying outside {Dungeon.Current.Inside}.");
+                if (!IsTrip(Config.PlanEnd)) Say($"Run plan done: staying outside {Dungeon.Current.Inside}.");
                 Stop("run plan done, waiting outside", quiet: true);
+                BeginTrip(Config.PlanEnd);
             }
             return true;
         }
@@ -106,6 +107,7 @@ public sealed partial class Runner
             titleLostPending = false;
             Say($"Campaign complete: the run ended past floor {Config.GoalFloor}.");
             Stop("campaign complete", quiet: true);
+            BeginTrip(Config.AfterDeath);
             return true;
         }
         switch (Config.AfterDeath)
@@ -114,6 +116,14 @@ public sealed partial class Runner
                 titleLostPending = false;
                 Say($"Title run lost: staying outside {Dungeon.Current.Inside}, as set.");
                 Stop("title run lost, waiting outside", quiet: true);
+                return true;
+
+            case AfterDeathAction.GoHome:
+            case AfterDeathAction.GoToInn:
+            case AfterDeathAction.GoToFcHouse:
+                titleLostPending = false;
+                Stop("title run lost, leaving", quiet: true);
+                BeginTrip(Config.AfterDeath);
                 return true;
 
             case AfterDeathAction.CloseGame:

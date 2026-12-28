@@ -236,7 +236,7 @@ this file changes.
 - Potions: with fewer than 20 left and something to trade for them, we go out and buy, in stacks of 20. Up to 80 before the sets that drink them freely. Once out for them we always buy, even if a sack opened on the way held a few.
 - Sacks go to the appraiser, with at least two free bag slots.
 - Tomestones: if you turn it on, Knightshopper buys your list when they reach the number you set. It only buys for plugins you add under its Settings > IPC: if ours is missing, the settings and the start of a run say so.
-- After a lost title run: again, another job, close the game or shut down the PC, as you chose.
+- After a lost title run: again, another job, close the game, shut down the PC, or stop and go home, to an inn you pick or to the Free Company's house, as you chose. The trips need Mapping the Realm; if one fails, we stay where we are.
 - Two title runs can be kept, one per save slot. You're asked before anything resets one.
 - A solo run you started by hand can be made the title run: pick its floor and slot in the main window. Until then it's played to the end of its set, and the plugin stops there without touching any save.
 - Changing the slot while standing at the entrance takes effect at once. If the game refuses a slot four times in a row, the plugin stops and says so.

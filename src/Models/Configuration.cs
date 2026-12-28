@@ -29,6 +29,12 @@ public enum AfterDeathAction
     ShutDownPc,
     /// <summary>Follow the run plan: so many runs per job, then the plan's last step.</summary>
     FollowPlan,
+    /// <summary>Stop and go home: the private house, or else the apartment.</summary>
+    GoHome,
+    /// <summary>Stop and go to the inn picked.</summary>
+    GoToInn,
+    /// <summary>Stop and go to the Free Company's house.</summary>
+    GoToFcHouse,
 }
 
 /// <summary>One line of the run plan: a job and how many title runs it plays.</summary>
@@ -112,6 +118,9 @@ public sealed class Configuration
 
     /// <summary>The job for <see cref="AfterDeathAction.RetryOtherJob"/> (ClassJob id).</summary>
     public uint AfterDeathJobId { get; set; }
+
+    /// <summary>The inn for <see cref="AfterDeathAction.GoToInn"/>, by its place in the list.</summary>
+    public int TripInn { get; set; }
 
     /// <summary>
     /// The run plan (say 5 runs with 3 different jobs, then close the client or shut down the PC): played in order,
