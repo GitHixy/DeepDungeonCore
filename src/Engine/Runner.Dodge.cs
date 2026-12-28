@@ -453,9 +453,10 @@ public sealed unsafe partial class Runner
     /// <summary>A dodge walk under way that hasn't moved us for a while: something solid is in the way.</summary>
     private bool DodgeStalled(Vector3 at, DateTime now)
     {
-        // Following, not Busy: standing still while vnavmesh is planning says nothing about walls. Nor does our own cast.
+        // Following, not Busy: standing still while vnavmesh is planning says nothing about walls. Nor does our own cast,
+        // or a pomander just used.
         if (GameActions.FlatDistance(at, dodgeMovedFrom) > 0.4f || !Navmesh.Following || GameActions.Incapacitated
-            || GameActions.Player is { IsCasting: true })
+            || now < rootedUntil || GameActions.Player is { IsCasting: true })
         {
             dodgeMovedFrom = at;
             dodgeMovedAt = now;
@@ -471,7 +472,7 @@ public sealed unsafe partial class Runner
     /// </summary>
     private bool AnotherWayOut(IBattleNpc caster, Vector3 at, DateTime now)
     {
-        if (!dodgeHeld || dodgeCaster != caster.GameObjectId || !Navmesh.Following || GameActions.Incapacitated)
+        if (!dodgeHeld || dodgeCaster != caster.GameObjectId || !Navmesh.Following || GameActions.Incapacitated || now < rootedUntil)
         {
             headway.Reset();
             return false;

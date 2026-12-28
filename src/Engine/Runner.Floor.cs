@@ -2145,6 +2145,7 @@ public sealed unsafe partial class Runner
             Pacified = GameActions.HasStatus(Ids.Pacification) || GameActions.HasStatus(Ids.Silence),
             BadEnchantment = GameActions.HasAnyStatus(Ids.BadEnchantments),
             Gloom = GameActions.HasStatusNamed("Gloom"),
+            AutoHealPenalty = GameActions.HasStatus(Ids.AutoHealPenalty),
             SteelLeft = GameActions.BuffLeft(Ids.Steel, "Steel"),
             StrengthLeft = GameActions.BuffLeft(Ids.Strength, "Strength"),
             SetLeft = (float)(TimeSpan.FromHours(1) - SetTime).TotalSeconds,

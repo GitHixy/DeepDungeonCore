@@ -205,26 +205,27 @@ this file changes.
 
 ## 15. Pomanders and stones
 
-- Using one roots us for about a second and a half: in a fight, never while standing in an attack that's about to land. Witching and Petrification may, because they stop the attack.
-- With HP low, no Steel is used when the only monster on us will be dead within 4 seconds at the pace of the fight. Under 25% HP it is.
-- Each plugin has its own rules. The core checks that one went through and tries again if not.
+- Using one roots us for about a second and a half: in a fight, never while standing in an attack that's about to land. Witching and Petrification may, because they stop the attack. A dodge that starts in that pause waits for its end before taking the stop for a wall.
+- Eureka Orthos title runs from floor 31, Auto-heal Penalty: monsters don't heal back up, so with two Storms held one goes at the start of the floor, and no Serenity after it.
+- With HP low, no Steel when the only monster on us will be dead within 4 seconds. Under 25% HP it is.
+- One that didn't go through is tried again.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
 - Palace title runs past 100, no Witching for the pack: a Rage on three monsters, or two under 75% HP. Witched ones don't count.
 - Three Witchings held: one goes on two monsters already, not three. Three Rages (Palace of the Dead title runs, 21-180): one for the kills, with three monsters near, 60% HP and the Cairn still far from open. Neither while a tank takes packs.
-- Seven minutes left and the boss not reached: the last Strength is used at once, as it lasts to the end of the set.
+- Seven minutes left and the boss not reached: the last Strength is used at once.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
-- After a Concealment (exit open, monsters asleep across the way) VBM is off and we walk straight onto the exit. Nothing is used on the way: it would show us.
-- Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, where almost every run ends. Low HP still uses one.
+- After a Concealment (exit open, monsters asleep across the way) we walk straight onto the exit and use nothing on the way: it would show us.
+- Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, except at low HP.
 - Raising goes on early in title runs. Switched off, it waits for low HP.
 - A Safety or a Sight counts only once the game has confirmed it.
-- Flight (fewer monsters on the next floor) saves the most time on deep floors, so two are kept for them: before floor 101 of the Palace, 70 of Heaven-on-High and 70 of Pilgrim's Traverse one is used only with three in the bag, or when the set runs late. In Eureka Orthos only one is kept, up to floor 30.
+- Flight (fewer monsters on the next floor) is kept for deep floors: before floor 101 of the Palace, 70 of Heaven-on-High and 70 of Pilgrim's Traverse one is used only with three in the bag, or when the set runs late. In Eureka Orthos only one is kept, up to floor 30.
 - Alteration (a room of mimics or mandragoras on the next floor): only with three held, on title runs, for Palace floors 21-98 and up to 58 in Heaven and Pilgrim. Never before a boss or with a Flight. A Fortune goes on the next floor.
 - Nybeth Obdilord (Palace of the Dead, 100): a Resolution for each wave of Corses. With only one, it waits for the last wave, or for our HP to fall under 50%, and a Lust goes on the first.
-- A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills only under 25% while the fight lasts. In a form, attacks that take 30% or more of our HP are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled, where it kills nothing.
+- A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills only under 25% while the fight lasts. In a form, attacks that take 30% or more of our HP are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
 - Whoever a stone calls (magicite, demiclone, incense) is on our side, never counted among the monsters around us.
-- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit. A form one of them gave us is dropped once the way out is open, out of combat and with time to spare, when a gold coffer, a useful silver one or another candelabra is within 30 yalms with nothing asleep next to it. Until then a form lights nothing: it walks on to the next monster.
-- On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either VBM stands still, so we walk ourselves: to the closest monsters, then from room to room until the way out is in sight.
+- Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit. A form one of them gave us is dropped once the way out is open, out of combat and with time to spare, when a gold coffer, a useful silver one or another candelabra is within 30 yalms with nothing asleep next to it. Until then a form lights nothing.
+- On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either we walk ourselves: to the closest monsters, then from room to room until the way out is in sight.
 - Outside a fight, stones wait for the character to stand still. With the exit about to open (7 of 11), no demiclone is called for the floor.
 - In Heaven-on-High, Komainu, Inugami and Senri are visited for their buff when one is within 45 yalms and the way is safe.
 

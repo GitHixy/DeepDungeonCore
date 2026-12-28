@@ -74,6 +74,8 @@ public sealed class PomanderContext
     /// <summary>One of the floor enchantments Serenity is worth spending on.</summary>
     public bool BadEnchantment;
     public bool Gloom;
+    /// <summary>Auto-heal Penalty: monsters out of combat don't heal back up either (they regain 10% every 3 s without it).</summary>
+    public bool AutoHealPenalty;
     /// <summary>Seconds left on Steel and Strength (0 when not up).</summary>
     public float SteelLeft;
     public float StrengthLeft;

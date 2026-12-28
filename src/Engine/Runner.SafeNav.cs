@@ -154,6 +154,11 @@ public sealed unsafe partial class Runner
     private readonly System.Collections.Generic.Dictionary<Pomander, DateTime> pomanderLastUsed = [];
     private readonly HashSet<ulong> witchedIds = [];
 
+    /// <summary>How long a pomander or a stone keeps us in place: half of the recorded ones let go within 1.3 s.</summary>
+    private static readonly TimeSpan ItemRoot = TimeSpan.FromSeconds(1.3);
+
+    private DateTime rootedUntil;
+
     private bool UsePomanderTracked(Pomander p, DateTime now)
     {
         // Already asked and waiting for the game: don't ask twice.
@@ -193,6 +198,7 @@ public sealed unsafe partial class Runner
         if (!Palace.UsePomander(Snap, p)) return false;
         NoteChoice(Learning.ChoiceTopic.Pomander, (int)p);
         lastPomander = now;
+        rootedUntil = now + ItemRoot;
         usedThisFloor.Add(p);
         pomanderLastUsed[p] = now;
         // Who this Witching is for: a second one is only for a pack it didn't catch.
