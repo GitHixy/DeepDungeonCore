@@ -208,7 +208,7 @@ this file changes.
 - Using one roots us for about a second and a half: in a fight, never while standing in an attack that's about to land. Witching and Petrification may, because they stop the attack. A dodge that starts in that pause waits for its end before taking the stop for a wall.
 - Eureka Orthos title runs from floor 31, Auto-heal Penalty: monsters don't heal back up, so with two Storms held one goes at the start of the floor, and no Serenity after it.
 - With HP low, no Steel when the only monster on us will be dead within 4 seconds. Under 25% HP it is.
-- One that didn't go through is tried again.
+- One that didn't go through is tried again. One used by hand or by VBM counts too.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
 - Palace title runs past 100, no Witching for the pack: a Rage on three monsters, or two under 75% HP. Witched ones don't count.
 - Three Witchings held: one goes on two monsters already, not three. Three Rages (Palace of the Dead title runs, 21-180): one for the kills, with three monsters near, 60% HP and the Cairn still far from open. Neither while a tank takes packs.
@@ -223,7 +223,7 @@ this file changes.
 - Nybeth Obdilord (Palace of the Dead, 100): a Resolution for each wave of Corses. With only one, it waits for the last wave, or for our HP to fall under 50%, and a Lust goes on the first.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills only under 25% while the fight lasts. In a form, attacks that take 30% or more of our HP are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
-- Whoever a stone calls (magicite, demiclone, incense) is on our side, never counted among the monsters around us.
+- Whoever a stone calls (magicite, demiclone, incense) is never counted among the monsters.
 - Votive candelabras (Pilgrim's Traverse) are always lit, on the deep floors too, with a walk of up to 45 yalms when no monster sleeps around them. Only a set running out of its hour leaves one. While the way out is closed, monsters asleep next to one are killed first, so it can be lit. A form one of them gave us is dropped once the way out is open, out of combat and with time to spare, when a gold coffer, a useful silver one or another candelabra is within 30 yalms with nothing asleep next to it. Until then a form lights nothing.
 - On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either we walk ourselves: to the closest monsters, then from room to room until the way out is in sight.
 - Outside a fight, stones wait for the character to stand still. With the exit about to open (7 of 11), no demiclone is called for the floor.

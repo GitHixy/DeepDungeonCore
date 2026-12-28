@@ -159,6 +159,8 @@ public sealed unsafe partial class Runner
 
     private DateTime rootedUntil;
 
+    private readonly BagWatch bagWatch = new(PalaceSnapshot.ItemKinds);
+
     private bool UsePomanderTracked(Pomander p, DateTime now)
     {
         // Already asked and waiting for the game: don't ask twice.
@@ -220,6 +222,15 @@ public sealed unsafe partial class Runner
     /// <summary>Each tick: confirms pending pomanders, or forgets them (so they can be tried again) after 8s.</summary>
     private void UpdatePomanderConfirm(DateTime now)
     {
+        foreach (var p in bagWatch.SpentByOthers(Snap.Pomanders, floor, now, pomanderPending.ContainsKey))
+        {
+            usedThisFloor.Add(p);
+            pomanderTookEffect.Add(p);
+            pomanderLastUsed[p] = lastPomander = now;
+            rootedUntil = now + ItemRoot;
+            if (p == Pomander.Raising) ArmRaising(true);
+            Plugin.Log.Debug("Floor {Floor}: {Pomander} used, not by us (now {Count})", floor, p, Snap.Count(p));
+        }
         if (!GameActions.FreeToUseItem()) lastItemBusy = now;
         if (pomanderHaltUntil != DateTime.MinValue && (now >= pomanderHaltUntil || pomanderPending.Count == 0 && now >= pomanderHaltUntil - TimeSpan.FromSeconds(1.2)))
         {
