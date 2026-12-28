@@ -117,7 +117,7 @@ public sealed unsafe partial class Runner
         var free = GameActions.Player is not null && !GameActions.IsDead && Snap.IsBossFloor && !ManualBoss && !Halted && !dodgeHeld;
         if (steppingOff)
         {
-            if (free && now < twisterUntil) return;
+            if (free && (now < twisterUntil || StaysOffTwister(now))) return;
             steppingOff = false;
             if (!coverHeld && pushSpot == null) Vbm.LetWalk();
             if (!Halted && !dodgeHeld && pushSpot == null) Vbm.Set("AIConfig", "ForbidMovement", "false");
@@ -138,18 +138,30 @@ public sealed unsafe partial class Runner
                    ?? DodgeSpot.StepOff(at, boss.Position, boss.HitboxRadius + 2.5f, BossTwister.Step / 2, Good);
         // Nowhere better: VBM's own step after it.
         var left = CastLeft(boss);
-        twisterUntil = now + TimeSpan.FromSeconds(left + 0.7f);
+        twisterUntil = now + TimeSpan.FromSeconds(left + BossTwister.StepEnds);
         if (step is not { } goal)
         {
             Plugin.Log.Debug("Floor {Floor}: {Cast}, no clear step off it", floor, ActionName(boss.CastActionId));
             return;
         }
         steppingOff = true;
-        ownBossMoveUntil = DateTime.UtcNow.AddSeconds(left + 0.7f);
+        ownBossMoveUntil = DateTime.UtcNow.AddSeconds(left + BossTwister.StepEnds);
         Vbm.Set("AIConfig", "ForbidMovement", "true");
         Vbm.HoldStill(Config.VbmPreset);
         Navmesh.Follow([goal]);
         Plugin.Log.Debug("Floor {Floor}: {Cast} lands in {Left:F1} s, already stepping {Yalms:F0} y off", floor, ActionName(boss.CastActionId), left, DodgeSpot.Flat(at, goal));
+    }
+
+    private bool StaysOffTwister(DateTime now)
+    {
+        if (Dungeon.Current.Twister is not { } twister || pushSpot != null) return false;
+        var at = GameActions.Player!.Position;
+        var nearest = Plugin.ObjectTable.Where(o => o.BaseId == twister.Object).Select(o => (float?)DodgeSpot.Flat(at, o.Position)).Min();
+        var past = (now - twisterUntil).TotalSeconds;
+        if (BossTwister.Stays(past, nearest, AreasBeingCast().Any(a => !a.Zone.Safe(at)))) return true;
+        Plugin.Log.Debug("Floor {Floor}: walking again {Past:F1} s after the twister, the nearest {Nearest} away", floor,
+            past + BossTwister.StepEnds, nearest is { } d ? $"{d:F1} y" : "gone");
+        return false;
     }
 
     /// <summary>Where we wait for a boss's push, and until when: we're thrown a second after the cast ends.</summary>
