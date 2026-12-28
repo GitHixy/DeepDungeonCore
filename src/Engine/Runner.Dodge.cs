@@ -771,7 +771,9 @@ public sealed unsafe partial class Runner
         if (player != null) RecordTrail(player);
         var arriving = player == null ? [] : ArrivingPatrols(player);
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
-            || GameActions.Transformed || dodgeHeld || passageHold || DungeonMovementHold() != null || TankPacks)
+            || GameActions.Transformed || dodgeHeld || passageHold || DungeonMovementHold() != null
+            // A tank's pack is fought where it stands, but for one just pulled from range and a room with too many.
+            || (TankPacks && !dragHeld && pulledOut == 0 && !TooCrowded(player.Position)))
         { EndDrag(); return; }
 
         // Never a walk into what's being cast: from out of its reach, one went through the caster's cone (the Look, 70% of

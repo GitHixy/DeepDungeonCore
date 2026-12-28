@@ -47,6 +47,7 @@ this file changes.
 - Anointed (a votive candelabra of Pilgrim's Traverse, a regen that fills our HP every few seconds): packs of six up to floor 60 and of four after, whatever the defensives and with items blocked too. The other reasons for one at a time still count, and under 35% HP nothing is added. No regen potion is opened with.
 - Heaven-on-High and Pilgrim's Traverse 61-70, where plain attacks double: never four, and three only with both big defensives ready, else one at a time.
 - Heaven-on-High and Pilgrim's Traverse from 71: always one at a time, unless Anointed.
+- A crowd, three or more others within 18 yalms (Heaven-on-High and Eureka Orthos from 51, Pilgrim's Traverse from 61, not when Anointed): one is pulled out from range and fought away from the rest. If the fight starts among them, we back away the way we came, and nothing is pulled in on purpose while they're that close.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
 - Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles, for Traverse Rider (81-85), whose knockbacks throw us into the others' attacks, and for Invoked Succubus and Humbaba (84-89).
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.

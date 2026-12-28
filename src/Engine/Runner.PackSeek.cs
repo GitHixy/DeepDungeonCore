@@ -169,6 +169,7 @@ public sealed partial class Runner
             var group = Group(n);
             if (group.Count > maxGroup || (packs && group.Count < 2 && !ByAVotive(n))
                 || group.Any(o => o.GameObjectId != n.GameObjectId && (Risky(o) || InFight(o)))) continue;
+            if (TooCrowded(n.Position, n.GameObjectId)) continue;
             if (all.Any(o => Brain.IsDangerous(o.BaseId) && Vector3.Distance(o.Position, n.Position) < 12f + PackRadius / 2)) continue;
             if (Vector3.Distance(n.Position, player.Position) > nearest + 30f) continue;
             var score = Score(n, group.Count);

@@ -257,7 +257,7 @@ public sealed unsafe partial class Runner
         var player = GameActions.Player;
         if (player == null || GameActions.HpRatio < 0.75f) return;
         var want = TankPullNow();
-        if (want < 3) return;
+        if (want < 3 || TooCrowded(player.Position)) return;
         var enemies = Plugin.ObjectTable.OfType<IBattleNpc>().Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0).ToList();
         var onUs = enemies.Count(n => InFight(n));
         if (onUs == 0 || onUs >= want) return;

@@ -211,6 +211,9 @@ public interface IDungeonProfile
     /// <summary>From this floor a tank fights one monster at a time (PackRule.Alone).</summary>
     int TankAloneFrom => int.MaxValue;
 
+    /// <summary>From this floor a tank takes a crowd apart instead of walking into it (CrowdRule).</summary>
+    int TankCrowdsFrom => int.MaxValue;
+
     /// <summary>The floors where a room changed by an Alteration is worth meeting (AlterRule); none by default.</summary>
     (int From, int To) AlteredFloors => (0, 0);
 

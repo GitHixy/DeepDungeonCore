@@ -126,7 +126,7 @@ public sealed partial class Runner
         var canLure = (CanPullFromRange(player) || GameActions.HasRangedPull) && Vbm.HasFocusPreset;
         // A tank on 1-50 takes the pack as it is (TankPacks): nothing to pull out, no coffer left for its guards.
         // It walks to the next group instead (Runner.PackSeek).
-        if (canLure && OneMimicAtATime(now, player)) return true;
+        if (canLure && OutOfTheCrowd(now, player)) return true;
         if (TankPacks) { EndLure(); BlockChests(SilverTooRisky(player)); return SeekPack(now, player); }
         // Already walking to the monster we chose (Runner.PackSeek): carry on. Those that die in a hit come before any coffer.
         if (seekTarget != 0) return SeekPack(now, player);
@@ -210,16 +210,21 @@ public sealed partial class Runner
         return SeekPack(now, player);
     }
 
+    /// <summary>A tank taking packs, and more monsters around that spot than a pack: asleep or walking, not in the fight yet.</summary>
+    private bool TooCrowded(Vector3 at, ulong except = 0)
+        => TankPacks && CrowdRule.TooMany(floor, Dungeon.Current.TankCrowdsFrom,
+            SleepersAround(at, CrowdRule.Around).Count(n => n.GameObjectId != except), GameActions.HasStatus(Ids.Anointed));
+
     /// <summary>
     /// A mimic with others asleep in reach is pulled out on its own, by tanks too: each has a Malice to interrupt or stun, and
-    /// two at once are one too many. True while at it.
+    /// two at once are one too many. The same for one of a crowd (<see cref="CrowdRule"/>). True while at it.
     /// </summary>
-    private bool OneMimicAtATime(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    private bool OutOfTheCrowd(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {
-        if (Snap.PassageActive || Plugin.TargetManager.Target is not IBattleNpc picked || !GameActions.IsEnemy(picked) || !IsMimic(picked) || picked.IsDead
+        if (Snap.PassageActive || Plugin.TargetManager.Target is not IBattleNpc picked || !GameActions.IsEnemy(picked) || picked.IsDead
             || !picked.IsTargetable || InFight(picked) || lureFailed.Contains(picked.GameObjectId) || Vector3.Distance(picked.Position, player.Position) >= 45f) return false;
         var company = SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f).Count(n => n.GameObjectId != picked.GameObjectId);
-        if (company == 0) return false;
+        if (company == 0 || !(IsMimic(picked) || TooCrowded(picked.Position, picked.GameObjectId))) return false;
         EndSeek();
         if (Lure(now, player, picked, $"{company} more asleep next to it") == LureState.Busy) return true;
         lureFailed.Add(picked.GameObjectId);
