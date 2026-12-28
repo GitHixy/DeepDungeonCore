@@ -2185,6 +2185,7 @@ public sealed unsafe partial class Runner
 
     private void UpdateDead(DateTime now)
     {
+        var justFell = deadSince == DateTime.MinValue && GameActions.IsDead;
         if (deadSince == DateTime.MinValue)
         {
             deadSince = now;
@@ -2197,6 +2198,7 @@ public sealed unsafe partial class Runner
             if (GameActions.IsDead) LearnDeadlyCast(now);
         }
         SetStep(Phase.Dead, $"Floor {floor}: knocked out");
+        if (justFell) Plugin.Log.KeepDeath();
 
         // Raising brings us back within a few seconds; only call it a death when the game does.
         var confirmed = Addons.IsReady(Addons.DeepDungeonResult) || now - deadSince > TimeSpan.FromSeconds(20);

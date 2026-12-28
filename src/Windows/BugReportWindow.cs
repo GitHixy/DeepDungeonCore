@@ -48,7 +48,7 @@ public sealed class BugReportWindow : Window
         if (IsOpen) return;
         var name = GameActions.Player?.Name.TextValue;
         head = BugReport.WithoutNames(plugin.MainWindow.StateReport(), name);
-        lines = [.. Plugin.Log.Snapshot().Select(e => BugReport.WithoutNames(e.Format(), name))];
+        lines = [.. Plugin.Log.ForReport().Select(e => BugReport.WithoutNames(e.Format(), name))];
         job = GameActions.JobAbbreviation is { Length: 3 } j ? j : string.Empty;
         floor = plugin.Runner.Snap.InPalace ? plugin.Runner.Snap.Floor : 0;
         sent = false;
@@ -97,7 +97,7 @@ public sealed class BugReportWindow : Window
         ImGui.Spacing();
 
         Theme.ToggleRow("Attach the plugin's log", ref withLog,
-            "What the plugin did up to when you opened this form: floor, job, monsters, pomanders, the plugins it depends on. "
+            "What the plugin did up to when you opened this form, and before the last death: floor, job, monsters, pomanders, the plugins it depends on. "
             + "Your character name and Windows user name are taken out, and chat is never in it. It's what makes most bugs fixable.");
         ImGui.Spacing();
 

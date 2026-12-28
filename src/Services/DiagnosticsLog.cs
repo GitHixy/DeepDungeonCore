@@ -57,6 +57,26 @@ public sealed class DiagnosticsLog
     public void Error(string template, params object?[] args) => Write(LogLevel.Error, null, template, args);
     public void Error(Exception ex, string template, params object?[] args) => Write(LogLevel.Error, ex, template, args);
 
+    /// <summary>Lines kept from before the last knock-out: enough for its whole fight.</summary>
+    public const int DeathLines = 300;
+
+    private List<LogEntry> death = [];
+
+    /// <summary>Keeps the last lines: a death is often reported hours later, when they're long gone from here.</summary>
+    public void KeepDeath()
+    {
+        var all = Snapshot();
+        death = all.GetRange(Math.Max(0, all.Count - DeathLines), Math.Min(DeathLines, all.Count));
+    }
+
+    /// <summary>The log for a report: the last death's lines first, when they've already dropped out of it.</summary>
+    public List<LogEntry> ForReport()
+    {
+        var now = Snapshot();
+        if (death.Count == 0 || now.Count == 0 || death[^1].Time >= now[0].Time) return now;
+        return [.. death, new LogEntry(death[^1].Time, LogLevel.Info, "----- the last death ends here, the current log follows -----", null), .. now];
+    }
+
     public List<LogEntry> Snapshot()
     {
         lock (gate)
