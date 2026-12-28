@@ -158,6 +158,7 @@ public sealed unsafe partial class Runner
         LimitPullsInCrowds(now);
         LastStand(now);
         UseBloodbath(now);
+        UseOwnShield(now);
         UseRangedKit(now);
         SoftenHits(now);
         OpeningPotion(now);

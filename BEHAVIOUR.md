@@ -117,6 +117,7 @@ this file changes.
 - Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more. Not when the line above says one at a time. On a boss it also throws its axe under Inner Release, while out of reach.
 - Dark Knight: Abyssal Drain is kept as a heal.
 - Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
+- Reaper, Samurai and Summoner: Arcane Crest, Third Eye (Tengentsu) and Radiant Aegis whenever they are ready with a monster on us, unless the fight is about over. Pictomancer: Tempera Coat the same way, under 90% HP.
 - Raw Intuition, Sheltron and the big defensives are also used under the names they take from level 82 and 92 (Bloodwhetting, Holy Sheltron, Damnation, Guardian, Shadowed Vigil, Great Nebula).
 - Ornamental Leafman (Pilgrim's Traverse, floor 10): a tank keeps Rampart, the big defensive and Reprisal for the moment its shrublets enrage, just after Leafmash. None ready with two or more alive: the invulnerability. Every job but White Mage and Scholar also keeps its burst for the shrublets, from when they fall until the next ones can be hit (a Warrior Inner Release and its gauge, a Machinist its tools, Queen and Hypercharge, a Viper Reawaken), and any Barkbalm held is burnt here, the last one too.
 - Bard, Machinist, Dancer: Second Wind under 50%. Dancer: Curing Waltz under 65%. Tactician and Shield Samba on packs, big casts and hard boss fights.
