@@ -28,6 +28,12 @@ public static class CofferDetour
         => deep || (late && setToSpare < System.TimeSpan.FromMinutes(5));
 
     /// <summary>
+    /// A gold coffer with the way out open, on the deep floors too: most deep sets end with ten minutes of the hour or more unused,
+    /// and the walk costs a few seconds.
+    /// </summary>
+    public static bool HurryForGold(bool deepOrLate, System.TimeSpan setToSpare) => Hurry(false, deepOrLate, setToSpare);
+
+    /// <summary>
     /// Minutes to spare after the floors left and the boss: before the deep floors most sets end with half the hour unused,
     /// and less than half of the gold coffers seen get opened.
     /// </summary>

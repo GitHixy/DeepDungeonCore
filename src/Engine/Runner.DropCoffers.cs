@@ -276,8 +276,10 @@ public sealed partial class Runner
             if (!Snap.PassageActive || now - onCairnAt < TimeSpan.FromSeconds(10) || dropTried.Contains(o.GameObjectId)) return false;
             var exit = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position;
             var toCoffer = GameActions.FlatDistance(player.Position, o.Position);
+            var noTime = o.BaseId == Dungeon.Current.GoldCoffer
+                ? CofferDetour.HurryForGold(DeepTitleFloor || floorOverdue || behindSchedule, setToSpare) : hurry;
             return CofferDetour.Worth(toCoffer, exit is { } e ? GameActions.FlatDistance(o.Position, e) : null,
-                       exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, hurry, Wanted(o))
+                       exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, noTime, Wanted(o))
                    && !Walls.WalkBlocked(player.Position, o.Position);
         }
     }
