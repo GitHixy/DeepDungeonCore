@@ -769,12 +769,19 @@ public sealed unsafe partial class Runner
     {
         var player = GameActions.Player;
         if (player != null) RecordTrail(player);
+        var ring = RingComing(now);
         var arriving = player == null ? [] : ArrivingPatrols(player);
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
             || GameActions.Transformed || dodgeHeld || passageHold || DungeonMovementHold() != null
             // A tank's pack is fought where it stands, but for one just pulled from range and a room with too many.
             || (TankPacks && !dragHeld && pulledOut == 0 && !TooCrowded(player.Position)))
         { EndDrag(); return; }
+        if (ring)
+        {
+            if (dragHeld) Plugin.Log.Debug("Floor {Floor}: pull-away over, a ring comes after {Cast}", floor, ActionName(Accelerate));
+            EndDrag();
+            return;
+        }
 
         // Never a walk into what's being cast: from out of its reach, one went through the caster's cone (the Look, 70% of
         // a Machinist's HP). The dodging is VBM's until it lands.

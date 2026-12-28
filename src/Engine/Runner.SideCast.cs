@@ -40,6 +40,21 @@ public sealed unsafe partial class Runner
 
     private readonly List<SecondPart> secondParts = [];
     private bool secondPartNoted;
+
+    /// <summary>
+    /// Accelerate (Traverse Talos) lands on a spot, then Subduction goes off with no cast 3 s later: a ring from 5 to 10 y around
+    /// it, 135% of a Reaper's HP. VBM steps back in to the monster: until it's over, the movement is its alone.
+    /// </summary>
+    private const uint Accelerate = 42516;
+    private const float RingFor = 3.4f;
+    private DateTime ringUntil = DateTime.MinValue;
+
+    private bool RingComing(DateTime now)
+    {
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+            if (n.IsCasting && n.CastActionId == Accelerate && !n.IsDead) ringUntil = now.AddSeconds(CastLeft(n) + RingFor);
+        return now < ringUntil;
+    }
     private (ulong Caster, uint Action) sideCastNoted;
 
     private void NoteSideCast(IBattleNpc n, BeastAbility move, DateTime now)
