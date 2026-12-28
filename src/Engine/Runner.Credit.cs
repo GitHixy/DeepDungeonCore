@@ -19,7 +19,7 @@ public sealed partial class Runner
         if (dying == null) return false;
         if (creditFor != dying.GameObjectId) { creditFor = dying.GameObjectId; creditSince = now; }
         var others = enemies.Count(n => !n.IsDead && n.CurrentHp > 0 && (InFight(n) || n.TargetObjectId == player.GameObjectId));
-        if (!CreditRule.Wait((now - creditSince).TotalSeconds, others, Snap.PassageActive, passageKills, CairnQuotaMin)) return false;
+        if (!CreditRule.Wait((now - creditSince).TotalSeconds, others, Snap.PassageActive, passageKills, CairnQuotaMin, Snap.PassageProgress)) return false;
         if (creditSince == now) Plugin.Log.Debug("Floor {Floor}: {Name} is dead but doesn't count yet, no new fight until it does", floor, dying.En());
         Vbm.PickNoTargets(Config.VbmPreset);
         DropIdleTarget();

@@ -126,9 +126,11 @@ public sealed partial class Runner
         var canLure = (CanPullFromRange(player) || GameActions.HasRangedPull) && Vbm.HasFocusPreset;
         // A tank on 1-50 takes the pack as it is (TankPacks): nothing to pull out, no coffer left for its guards.
         // It walks to the next group instead (Runner.PackSeek).
+        if (canLure && OneMimicAtATime(now, player)) return true;
         if (TankPacks) { EndLure(); BlockChests(SilverTooRisky(player)); return SeekPack(now, player); }
-        // Already walking to the monster we chose (Runner.PackSeek): carry on.
+        // Already walking to the monster we chose (Runner.PackSeek): carry on. Those that die in a hit come before any coffer.
         if (seekTarget != 0) return SeekPack(now, player);
+        if (lureTarget == 0 && EasyPreyAround(player) && SeekPack(now, player)) return true;
 
         ForgetGuardsGone();
         // ------------------------------------------------ a coffer guarded by a pack
@@ -206,6 +208,22 @@ public sealed partial class Runner
         EndLure();
         // Nothing to lure: the next monster on the way to the Cairn rather than just the closest (Runner.PackSeek).
         return SeekPack(now, player);
+    }
+
+    /// <summary>
+    /// A mimic with others asleep in reach is pulled out on its own, by tanks too: each has a Malice to interrupt or stun, and
+    /// two at once are one too many. True while at it.
+    /// </summary>
+    private bool OneMimicAtATime(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        if (Snap.PassageActive || Plugin.TargetManager.Target is not IBattleNpc picked || !GameActions.IsEnemy(picked) || !IsMimic(picked) || picked.IsDead
+            || !picked.IsTargetable || InFight(picked) || lureFailed.Contains(picked.GameObjectId) || Vector3.Distance(picked.Position, player.Position) >= 45f) return false;
+        var company = SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f).Count(n => n.GameObjectId != picked.GameObjectId);
+        if (company == 0) return false;
+        EndSeek();
+        if (Lure(now, player, picked, $"{company} more asleep next to it") == LureState.Busy) return true;
+        lureFailed.Add(picked.GameObjectId);
+        return false;
     }
 
     /// <summary>
@@ -400,7 +418,8 @@ public sealed partial class Runner
 
     private bool SilverUseless(IGameObject o)
         => o.BaseId == Dungeon.Current.SilverCoffer
-           && SilverRule.Useless(Snap.WeaponLevel, Snap.ArmorLevel, Dungeon.Current.SilverHoldsStones, Snap.Stones.Count(s => s == 0));
+           && SilverRule.Useless(Snap.WeaponLevel, Snap.ArmorLevel, Dungeon.Current.SilverHoldsStones, Snap.Stones.Count(s => s == 0))
+           && !CanSwapStone;
 
     /// <summary>A silver coffer near, and not enough HP left to walk away well from it blowing up.</summary>
     private bool SilverTooRisky(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)

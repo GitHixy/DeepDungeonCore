@@ -31,6 +31,8 @@ public readonly record struct StoneMoment(
     public int PassageProgress { get; init; }
     /// <summary>Floor enchantments worth lifting, or no items.</summary>
     public bool BadEnchantment { get; init; }
+    /// <summary>A coffer next to us holds one more, with three held and one of them to spare.</summary>
+    public bool RoomWanted { get; init; }
 }
 
 /// <summary>
@@ -82,6 +84,13 @@ public sealed unsafe partial class Runner
             {
                 stoneAsked = null;
                 stoneUsed = asked.Stone;
+                if (StoneRoomWanted)
+                {
+                    stoneRoomAt = now;
+                    dropTried.Remove(stoneFullCoffer);
+                    dropInteracts = 0;
+                    stoneFullAt = DateTime.MinValue;
+                }
                 if (Dungeon.Current.StoneClears(asked.Stone) && !Snap.IsBossFloor) stoneClearsUntil = now + TimeSpan.FromSeconds(6);
                 Plugin.Log.Info("Floor {Floor}: {Stone} took effect after {Ms:F0} ms.", floor, StoneName(asked.Stone), (now - asked.At).TotalMilliseconds);
             }
@@ -146,6 +155,7 @@ public sealed unsafe partial class Runner
         {
             Title = Run?.Kind == RunKind.Title,
             PassageProgress = Snap.PassageProgress,
+            RoomWanted = StoneRoomWanted,
             Doomed = blowUpKills,
             MonstersNear = enemies.Count(n => me != null && n.IsTargetable && GameActions.FlatDistance(n.Position, me.Position) < 40f),
             BadEnchantment = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.HasAnyStatus(Ids.BadEnchantments)

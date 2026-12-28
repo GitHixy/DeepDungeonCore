@@ -153,6 +153,7 @@ public sealed partial class Runner
                 Navmesh.Stop();
                 if (now - dropInteractAt > TimeSpan.FromSeconds(1.5) && !GameActions.Occupied)
                 {
+                    if (StoneSwapPending(target.GameObjectId)) return true;
                     // A gold coffer with a pomander we have 3 of: Runner.Overcap uses one of ours when that isn't a
                     // waste, then we open it again; when it would be one (Rage, Lust…) the coffer is left.
                     if (overcapLeftAt >= dropGoingSince || dropInteracts >= 2)

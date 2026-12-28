@@ -229,6 +229,7 @@ public sealed unsafe partial class Runner
             pomanderLastUsed[p] = lastPomander = now;
             rootedUntil = now + ItemRoot;
             if (p == Pomander.Raising) ArmRaising(true);
+            if (p == overcapHeld && overcapCoffer != 0 && overcapFloor == floor && now - overcapAt < TimeSpan.FromSeconds(120)) MadeRoom(p, now);
             Plugin.Log.Debug("Floor {Floor}: {Pomander} used, not by us (now {Count})", floor, p, Snap.Count(p));
         }
         if (!GameActions.FreeToUseItem()) lastItemBusy = now;

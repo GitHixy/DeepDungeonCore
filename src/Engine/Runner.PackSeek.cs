@@ -32,8 +32,9 @@ public sealed partial class Runner
     private bool SeekPack(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {
         if (seekFloor != floor) { seekFloor = floor; seekSkip.Clear(); EndSeek(); }
-        if (Plan == null || Snap.PassageActive || floorOverdue || behindSchedule
-            || GameActions.HpRatio < 0.9f || dodgeHeld || lookingAway)
+        // Late or hurt, only for those that die in a hit.
+        var onlyEasy = floorOverdue || behindSchedule || GameActions.HpRatio < 0.9f;
+        if (Plan == null || Snap.PassageActive || (onlyEasy && !EasyPreyAround(player)) || dodgeHeld || lookingAway)
         {
             EndSeek();
             return false;
@@ -41,12 +42,16 @@ public sealed partial class Runner
 
         var target = seekTarget == 0 ? null : Plugin.ObjectTable.OfType<IBattleNpc>()
             .FirstOrDefault(n => n.GameObjectId == seekTarget && !n.IsDead && n.CurrentHp > 0 && !InFight(n));
+        if (onlyEasy && target != null && !IsMandragora(target)) target = null;
         if (target == null)
         {
             if (seekTarget != 0) EndSeek();
             if (now < seekNextLook) return false;
             seekNextLook = now.AddSeconds(2);
-            target = PickSeek(player, out var why);
+            var why = string.Empty;
+            target = PickEasyPrey(player, out var easyWhy);
+            if (target != null) why = easyWhy;
+            else if (!onlyEasy) target = PickSeek(player, out why);
             if (target == null) return false;
             seekTarget = target.GameObjectId;
             seekSince = seekProgressAt = now;
@@ -90,6 +95,28 @@ public sealed partial class Runner
             SafeMoveTo(target.Position, "the monster to pull", now, optional: true);
         }
         return true;
+    }
+
+    /// <summary>Under this HP share not even those that die in a hit: the walk may wake something else.</summary>
+    private const float EasyPreyHp = 0.5f;
+
+    /// <summary>
+    /// A room changed by an Alteration: mandragoras that die in a hit and count for the way out like any other kill (three of
+    /// them, 3 to 6 on the count in five seconds). Those with nobody else asleep around them nor on the way.
+    /// </summary>
+    private IEnumerable<IBattleNpc> EasyPrey(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+        => GameActions.HpRatio < EasyPreyHp || Snap.PassageActive ? [] : Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => IsMandragora(n) && GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable && !InFight(n) && !seekSkip.Contains(n.GameObjectId)
+                        && Vector3.Distance(n.Position, player.Position) < 70f
+                        && SleepersAround(n.Position, GuardRadius).Count == 0 && !SleeperOnTheWay(player.Position, n.Position));
+
+    private bool EasyPreyAround(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player) => EasyPrey(player).Any();
+
+    private IBattleNpc? PickEasyPrey(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, out string why)
+    {
+        var prey = EasyPrey(player).OrderBy(n => WalkDistance(n, player.Position)).FirstOrDefault();
+        why = prey == null ? string.Empty : $"{prey.En()} {WalkDistance(prey, player.Position):F0} y away, dies in a hit";
+        return prey;
     }
 
     /// <summary>

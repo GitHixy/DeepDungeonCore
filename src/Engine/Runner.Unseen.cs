@@ -18,7 +18,7 @@ public sealed partial class Runner
 
     /// <summary>From the moment we ask for it: the status takes a moment to come.</summary>
     private bool Unseen(DateTime now)
-        => pomanderLastUsed.TryGetValue(Pomander.Concealment, out var at) && at >= floorStart && foughtAt < at
+        => pomanderLastUsed.TryGetValue(Pomander.Concealment, out var at) && at >= floorStart && foughtAt < at && at > vanishedForCoffer
            && (now - at < TimeSpan.FromSeconds(2) || GameActions.HasStatus(Ids.Vanished));
 
     /// <summary>Monsters asleep by the open passage or on the way to it, too many to walk past: a Concealment saves pulling them.</summary>

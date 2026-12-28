@@ -1649,6 +1649,11 @@ public sealed unsafe partial class Runner
             EndDrop(retry: true);
             return;
         }
+        if (OwedCofferNear && lureTarget == 0)
+        {
+            EndSeek();
+            if (OpenDroppedCoffers(now)) return;
+        }
         if (PackedCoffer(now))
         {
             EndDrop(retry: true);

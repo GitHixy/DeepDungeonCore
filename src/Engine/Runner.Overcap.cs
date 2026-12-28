@@ -21,6 +21,8 @@ public sealed partial class Runner
     private const uint PomanderOvercapLog = 7222;
 
     private Pomander overcap = Pomander.None;
+    /// <summary>What the last coffer that wouldn't fit holds, also once we've decided to leave it.</summary>
+    private Pomander overcapHeld = Pomander.None;
     private DateTime overcapAt = DateTime.MinValue;
     private int overcapFloor;
     /// <summary>One of the stack is about to be used: a moment's wait before trying a coffer. Not longer, or every other coffer waits too.</summary>
@@ -53,6 +55,23 @@ public sealed partial class Runner
         => GameActions.FlatDistance(o.Position, from) < 5f
            || (SleepersAround(o.Position, GuardRadius).Count == 0 && !SleeperOnTheWay(from, o.Position));
 
+    /// <summary>The Concealment that only made room for a coffer's: not for the walk to the way out.</summary>
+    private DateTime vanishedForCoffer = DateTime.MinValue;
+
+    /// <summary>One was spent and its coffer may be opened now: by us, or by VBM, also when we'd have left it there.</summary>
+    private void MadeRoom(Pomander p, DateTime now)
+    {
+        overcap = Pomander.None;
+        overcapLeftAt = DateTime.MinValue;
+        overcapUsedAt = now;
+        if (p == Pomander.Concealment) vanishedForCoffer = now;
+        GoBackForIt(p, now);
+        dropInteracts = 0;
+    }
+
+    /// <summary>One of ours is gone for a coffer near us: that one before the next fight.</summary>
+    private bool OwedCofferNear => owedCoffer != 0 && Plugin.ObjectTable.SearchById(owedCoffer) is { IsTargetable: true } o && Owed(o);
+
     private void GoBackForIt(Pomander p, DateTime now)
     {
         if (overcapCoffer == 0) return;
@@ -74,7 +93,7 @@ public sealed partial class Runner
             // The message names the item by its DeepDungeonItem row.
             var item = Dungeon.Current.ItemOfRow((uint)id);
             if (item == Pomander.None) return;
-            overcap = item;
+            overcap = overcapHeld = item;
             overcapAt = DateTime.UtcNow;
             overcapFloor = floor;
             overcapCoffer = GameActions.Player is { } me
@@ -137,10 +156,7 @@ public sealed partial class Runner
         if (UsePomanderTracked(p, now))
         {
             Note($"Floor {floor}: {Palace.Name(p)} used to take the coffer's one (we had 3).");
-            overcap = Pomander.None;
-            overcapUsedAt = now;
-            GoBackForIt(p, now);
-            dropInteracts = 0;
+            MadeRoom(p, now);
         }
     }
 }

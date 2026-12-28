@@ -220,6 +220,9 @@ public interface IDungeonProfile
     /// </summary>
     bool SilverHoldsStones => false;
 
+    /// <summary>One that may be used to make room for another in a silver coffer, with all three held.</summary>
+    bool StoneIsSpare(byte stone) => false;
+
     /// <summary>
     /// Creatures that wander a floor and give whoever comes near a buff for five minutes, once: their BNpcName and the
     /// status they give.

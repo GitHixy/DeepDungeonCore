@@ -27,15 +27,16 @@ this file changes.
 ## 3. Finding monsters and pulling
 
 - Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
-- Monsters that blow up as they die (Orthos Gelato) count as killed about 2 seconds later. With the exit closed and nothing else on us, no new fight starts until then.
+- Monsters that blow up as they die (Orthos Gelato) count as killed about 2 seconds later. With the exit closed, its count at 5 of 11 or more and nothing else on us, no new fight starts until then.
 - A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from.
+- Mimics are pulled one at a time from range when others sleep next to them, by tanks too.
 - Where two at once are too much, pairs are split as well: deep floors for damage dealers, all of Eureka Orthos, and any floor without items or without natural HP regen.
 - Too close to pull only one: a few steps back first, well clear of the others or, with no such spot, just out of their reach. In a crowd of four or more, when one can't be pulled out, two others of it are tried. When VBM doesn't open on it within 2.5 seconds, a ranged job sends its first shot itself. If the pull fails, we don't walk into the group instead (tanks taking packs do).
 - Pilgrim's Traverse 76-79 and 86-89: Forgiven Corruption and Invoked Baal cast an attack that kills from 45 yalms while nobody fights them. We hide behind a wall from it, from both if two cast at once. With no cover in reach the caster is pulled, which ends it.
 - Nothing left to fight in sight, the exit still closed and nobody moving for five seconds: on to another room at once.
 - Nothing in sight for 8 seconds: a walk to where monsters usually stand, from the maps players share. After that, to rooms not seen yet.
 - Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away. With the open exit past one, even rooms away, we stand back and watch it up to 45 seconds at a time for that moment. Others asleep on every way there are first pulled out from range, one by one, and fought away from it.
-- The mandragoras an Alteration makes never attack first and die in a hit: nobody goes round them or counts them as guards.
+- The mandragoras an Alteration makes never attack first and die in a hit: nobody goes round them or counts them as guards. They count for the exit like any kill, so up to 70 yalms away they come first, unless another monster sleeps next to them or on the way.
 - Monsters that hear: near them we walk instead of running. In a fight as well, from 50% HP, while no monster is casting and we have nothing to get away from. Tanks taking packs don't.
 
 ## 4. Tanks and packs
@@ -174,7 +175,7 @@ this file changes.
 - With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry or on the deep floors. Gold ones get the 25 on the deep floors too, with 5 minutes or more to spare in the set. Late, a gold one within 5 yalms is opened also before the exit is open. Gold ones up to 50 before the deep floors, with 10 minutes or more to spare in the set. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
 - Gold in other rooms, with the exit open: up to floor 100 in Palace of the Dead, 60 in Heaven-on-High and Pilgrim's Traverse, 30 in Eureka Orthos. With 10 minutes or more to spare and 80% HP: those up to 80 yalms away and 100 on foot, only if nobody is asleep around it and the way there passes no possible trap and wakes no one.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a Heaven-on-High climb the same goes for 7-30 while there's room for a magicite.
-- Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. The free gold ones around it are still opened.
+- Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. Heaven-on-High title runs with three magicites, one of them not an Elder: it's opened while the exit's count is under 7, and if there's a magicite inside, a non-Elder one is used to make room. The free gold ones around it are still opened.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
 - A possible trap on every way there: tried again from other places, five times at most.
 - Monsters asleep around it: left, and taken once they're gone. A tank under Amnesia doesn't pull them out one by one when they are three or more.
