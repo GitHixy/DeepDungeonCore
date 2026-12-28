@@ -204,7 +204,7 @@ public sealed unsafe partial class Runner
         }
 
         // A fight, a boss, or nothing asking for it any more: VBM needs its targets.
-        if (GameActions.InCombat || Snap.IsBossFloor || now - headingOutAt > TimeSpan.FromSeconds(2)) Vbm.PickTargets();
+        if (!WaitForCredit(now) && (GameActions.InCombat || Snap.IsBossFloor || now - headingOutAt > TimeSpan.FromSeconds(2))) Vbm.PickTargets();
 
         if (floor == Dungeon.Current.LastFloor) UpdateLastFloor(now);
         else if (Snap.IsBossFloor) UpdateBoss(now);
@@ -1888,7 +1888,7 @@ public sealed unsafe partial class Runner
 
         // Title run: a Raising in the bag must be on us before the pull. Bounded, in case the status reads under
         // another name: 20s more at most. The bag's count going down is proof enough that it went on.
-        if (Run?.Kind == RunKind.Title && Snap.Count(Pomander.Raising) > 0 && !GameActions.HasStatusNamed("Raising")
+        if (Config.PomanderRaisingOnBoss && Run?.Kind == RunKind.Title && Snap.Count(Pomander.Raising) > 0 && !GameActions.HasStatusNamed("Raising")
             && BossStillAlive()
             && !pomanderTookEffect.Contains(Pomander.Raising) && !raisingArmed
             && now - bossBuffSince < TimeSpan.FromSeconds(31))

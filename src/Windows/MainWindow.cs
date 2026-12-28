@@ -583,12 +583,14 @@ public sealed partial class MainWindow : Window
 
         Theme.Rule();
         Theme.SectionHeader("Pomanders", FontAwesomeIcon.Magic);
-        Toggle("Use pomanders", () => Config.AutoPomanders, v => Config.AutoPomanders = v, "The whole policy. Off: VBM's own module only.");
-        Toggle("Raising before bosses (title run)", () => Config.PomanderRaisingOnBoss, v => Config.PomanderRaisingOnBoss = v);
+        Toggle("Use pomanders", () => Config.AutoPomanders, v => Config.AutoPomanders = v, "On: the plugin decides when each one is used. Off: that's left to VBM's own Deep Dungeon settings. Turn the automatic pomanders off there while this is on, or both spend them.");
+        Toggle("Raising ready ahead of time (title run)", () => Config.PomanderRaisingOnBoss, v => Config.PomanderRaisingOnBoss = v,
+            "On: one is put on early, before bosses too, and stays until a KO or the end of the set. Off: it stays in the bag until HP gets low in a fight.");
         Toggle("Steel and Strength before bosses", () => Config.PomanderBuffsOnBoss, v => Config.PomanderBuffsOnBoss = v);
         Toggle("Serenity against bad enchantments", () => Config.PomanderSerenity, v => Config.PomanderSerenity = v);
         Toggle("Purity against pox", () => Config.PomanderPurity, v => Config.PomanderPurity = v);
-        Toggle("Emergencies: Witching, Steel, Lust, Rage", () => Config.PomanderEmergency, v => Config.PomanderEmergency = v);
+        Toggle("Emergencies: Witching, Steel, Lust, Rage", () => Config.PomanderEmergency, v => Config.PomanderEmergency = v,
+            "What's used when HP gets low in a fight or too many monsters are on us. That includes a Raising from the bag.");
         Toggle("Eat food (keeps Well Fed up)", () => Config.AutoFood, v => Config.AutoFood = v,
             "Out of combat, when Well Fed is missing or under 5 minutes. HQ Vitality food is +10% HP. Uses the best Vitality meal in the bag unless an item id is set below.");
         var foodId = (int)Config.FoodItemId;

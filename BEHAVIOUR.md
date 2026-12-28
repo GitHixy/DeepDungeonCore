@@ -27,6 +27,7 @@ this file changes.
 ## 3. Finding monsters and pulling
 
 - Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
+- Monsters that blow up as they die (Orthos Gelato) count as killed about 2 seconds later. With the exit closed and nothing else on us, no new fight starts until then.
 - A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from.
 - Where two at once are too much, pairs are split as well: deep floors for damage dealers, all of Eureka Orthos, and any floor without items or without natural HP regen.
 - Too close to pull only one: a few steps back first, well clear of the others or, with no such spot, just out of their reach. In a crowd of four or more, when one can't be pulled out, two others of it are tried. When VBM doesn't open on it within 2.5 seconds, a ranged job sends its first shot itself. If the pull fails, we don't walk into the group instead (tanks taking packs do).
@@ -205,7 +206,7 @@ this file changes.
 
 - Using one roots us for about a second and a half: in a fight, never while standing in an attack that's about to land. Witching and Petrification may, because they stop the attack.
 - With HP low, no Steel is used when the only monster on us will be dead within 4 seconds at the pace of the fight. Under 25% HP it is.
-- Each plugin has its own rules for what to use and when. The core checks that it went through and tries again if not.
+- Each plugin has its own rules. The core checks that one went through and tries again if not.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
 - Palace title runs past 100, no Witching for the pack: a Rage on three monsters, or two under 75% HP. Witched ones don't count.
 - Three Witchings held: one goes on two monsters already, not three. Three Rages (Palace of the Dead title runs, 21-180): one for the kills, with three monsters near, 60% HP and the Cairn still far from open. Neither while a tank takes packs.
@@ -213,8 +214,9 @@ this file changes.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
 - After a Concealment (exit open, monsters asleep across the way) VBM is off and we walk straight onto the exit. Nothing is used on the way: it would show us.
 - Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, where almost every run ends. Low HP still uses one.
+- Raising goes on early in title runs. Switched off, it waits for low HP.
 - A Safety or a Sight counts only once the game has confirmed it.
-- Flight (fewer monsters on the next floor) saves the most time on the deep floors, so two are saved up for them: before floor 101 of the Palace, 70 of Heaven-on-High and 70 of Pilgrim's Traverse one is used only with three in the bag, or when the set runs late. In Eureka Orthos it saves the same everywhere: there only one is kept, up to floor 30.
+- Flight (fewer monsters on the next floor) saves the most time on deep floors, so two are kept for them: before floor 101 of the Palace, 70 of Heaven-on-High and 70 of Pilgrim's Traverse one is used only with three in the bag, or when the set runs late. In Eureka Orthos only one is kept, up to floor 30.
 - Alteration (a room of mimics or mandragoras on the next floor): only with three held, on title runs, for Palace floors 21-98 and up to 58 in Heaven and Pilgrim. Never before a boss or with a Flight. A Fortune goes on the next floor.
 - Nybeth Obdilord (Palace of the Dead, 100): a Resolution for each wave of Corses. With only one, it waits for the last wave, or for our HP to fall under 50%, and a Lust goes on the first.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills only under 25% while the fight lasts. In a form, attacks that take 30% or more of our HP are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled, where it kills nothing.
