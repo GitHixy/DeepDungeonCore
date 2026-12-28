@@ -11,11 +11,15 @@ namespace AutoPalace.Engine;
 /// <summary>Home, an inn or the Free Company's house once the bot is done. Mapping the Realm makes the trip.</summary>
 public sealed partial class Runner
 {
-    private const float KeeperReach = 6f;
+    /// <summary>Innkeepers stand behind a counter: the walker stops in front of it.</summary>
+    private const float KeeperReach = 12f;
+
+    private const int MaxAsks = 8;
 
     private AfterDeathAction trip;
     private Inn? tripInn;
     private bool tripUnderWay;
+    private int tripAsks;
     private DateTime tripStart, tripBusyAt, tripActionAt;
 
     /// <summary>Where we're going, for the window. Null when nowhere.</summary>
@@ -38,6 +42,7 @@ public sealed partial class Runner
         trip = where;
         tripInn = where == AfterDeathAction.GoToInn ? InnOf(Config) : null;
         tripUnderWay = false;
+        tripAsks = 0;
         tripStart = tripBusyAt = DateTime.UtcNow;
         TripGoal = where switch
         {
@@ -90,6 +95,9 @@ public sealed partial class Runner
                 break;
             case TripStep.GiveUp:
                 Navmesh.StopTravel();
+                Plugin.Log.Warning("The trip stopped in territory {Territory} at {Where} after {Seconds:F0} s; innkeeper {Keeper}. The walker says: {Why}",
+                    GameActions.Territory, GameActions.Player.Position, (now - tripStart).TotalSeconds,
+                    tripInn == null ? "not needed" : keeper == null ? "not in sight" : $"{GameActions.DistanceTo(keeper.Position):F1} y away", Navmesh.TravelFailure);
                 EndTrip("Couldn't get there");
                 break;
         }
@@ -149,7 +157,14 @@ public sealed partial class Runner
         else if (Addons.TryGetReady(Addons.Talk, out var talk)) Addons.AdvanceTalk(talk);
         else if (GameActions.Ready && !GameActions.Occupied)
         {
-            GameActions.Interact(keeper);
+            if (++tripAsks > MaxAsks)
+            {
+                EndTrip("The innkeeper didn't answer");
+                return;
+            }
+            // Every second try from closer, in case it's out of reach from here.
+            if (tripAsks % 2 == 0 && GameActions.DistanceTo(keeper.Position) > 3f) Navmesh.MoveTo(keeper.Position);
+            else GameActions.Interact(keeper);
             tripActionAt = now.AddSeconds(3);
         }
     }

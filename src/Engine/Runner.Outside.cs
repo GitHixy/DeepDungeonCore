@@ -282,7 +282,13 @@ public sealed unsafe partial class Runner
             if (++saveEnterTries > MaxSaveEnterTries)
             {
                 Addons.Callback(save, true, -1);
-                Stop($"the game won't enter save slot {Run.Slot + 1} (a finished or failed save has to be reset first)");
+                var slot = Run.Slot + 1;
+                if (Campaign.NotThere(Config))
+                {
+                    plugin.ConfigService.Save();
+                    Stop($"the game won't open save slot {slot}, so your run isn't in it. If it's in slot {3 - slot}, pick that one under \"Continue a run you started yourself\"");
+                }
+                else Stop($"the game won't enter save slot {slot} (a finished or failed save has to be reset first)");
                 return;
             }
             Addons.Callback(save, false, Run.Slot);

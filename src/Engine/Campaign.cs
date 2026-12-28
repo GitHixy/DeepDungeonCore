@@ -72,7 +72,7 @@ public static class Campaign
     /// Makes a run the player started by hand the title run, from the set that floor is in. Only with none of ours going:
     /// that one would be lost. False when nothing changed.
     /// </summary>
-    public static bool TakeOver(Configuration c, uint job, int floor, int slot, DateTime now)
+    public static bool TakeOver(Configuration c, uint job, int floor, int slot, DateTime now, bool seen = false)
     {
         if (c.TitleRun.Active || job == 0 || floor < 1 || floor > Dungeon.Current.LastFloor || slot is < 0 or > 1) return false;
         // The other slot holds a run of ours.
@@ -80,9 +80,34 @@ public static class Campaign
         if (slot != c.TitleSlot) (c.TitleSlot, c.FarmSlot) = (c.FarmSlot, c.TitleSlot);
         c.TitleRun = new TitleRunState
         {
-            Active = true, JobId = job, NextFloor = (floor - 1) / 10 * 10 + 1, StartedAt = now,
+            Active = true, Unproven = !seen, JobId = job, NextFloor = (floor - 1) / 10 * 10 + 1, StartedAt = now,
             Attempts = c.TitleRun.Attempts + 1, BestFloor = Math.Max(c.TitleRun.BestFloor, floor),
         };
+        return true;
+    }
+
+    /// <summary>
+    /// The slot a run started by hand is likely in: the one ours isn't in. A run of ours that just ended leaves its save behind, and the game
+    /// won't open that one again.
+    /// </summary>
+    public static int OwnRunSlot(Configuration c)
+        => c.ParkedRun.Active || c.TitleRun.Attempts == 0 ? c.TitleSlot : c.FarmSlot;
+
+    /// <summary>The game didn't open the slot of a run taken over: it isn't there. Gives it up, so the other slot can be picked. False for our own runs.</summary>
+    public static bool NotThere(Configuration c)
+    {
+        if (c.TitleRun is not { Active: true, Unproven: true } run) return false;
+        c.TitleRun = new TitleRunState { Attempts = Math.Max(0, run.Attempts - 1), BestFloor = run.BestFloor };
+        return true;
+    }
+
+    /// <summary>Inside with the title run: it's real, and it's on this floor, whatever we were told. True when that changed something.</summary>
+    public static bool Seen(TitleRunState run, int floor)
+    {
+        var set = (floor - 1) / 10 * 10 + 1;
+        if (!run.Active || !run.Unproven) return false;
+        run.Unproven = false;
+        run.NextFloor = set;
         return true;
     }
 

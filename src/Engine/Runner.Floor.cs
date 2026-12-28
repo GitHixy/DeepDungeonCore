@@ -236,7 +236,7 @@ public sealed unsafe partial class Runner
     /// <summary>The player's own run becomes the title run, saved in that slot.</summary>
     public void TakeOver(int atFloor, int slot)
     {
-        if (Running || !Campaign.TakeOver(Config, GameActions.JobId, atFloor, slot, DateTime.UtcNow)) return;
+        if (Running || !Campaign.TakeOver(Config, GameActions.JobId, atFloor, slot, DateTime.UtcNow, Snap.InPalace)) return;
         plugin.ConfigService.Save();
         Say($"{GameActions.JobAbbreviation}'s run in slot {Config.TitleSlot + 1} is the title run now, from floor {Config.TitleRun.NextFloor}. Press Start to go on.");
     }
@@ -267,6 +267,7 @@ public sealed unsafe partial class Runner
 
         floor = newFloor;
         floorStart = now;
+        if (Run?.Kind == RunKind.Title && Campaign.Seen(Config.TitleRun, newFloor)) plugin.ConfigService.Save();
         // A path started on the previous floor (e.g. to its Cairn) leads into a wall here.
         if (Navmesh.Busy) Navmesh.Stop();
         passageWaitSince = DateTime.MinValue;

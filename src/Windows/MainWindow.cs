@@ -116,11 +116,19 @@ public sealed partial class MainWindow : Window
             }
         }
         // The other slot holds a run of ours: only this one can be the player's.
-        if (takeOverSlot < 0 || Config.ParkedRun.Active) takeOverSlot = Config.TitleSlot;
+        if (takeOverSlot < 0 || Config.ParkedRun.Active) takeOverSlot = Campaign.OwnRunSlot(Config);
         if (Config.ParkedRun.Active) ImGui.TextColored(Theme.TextMuted, $"In slot {takeOverSlot + 1}: the other one holds {Runner.JobLabel(Config.ParkedRun.JobId)}'s run.");
-        else Theme.SegmentedControl("takeover", ref takeOverSlot, "Slot 1", "Slot 2");
+        else
+        {
+            Theme.SegmentedControl("takeover", ref takeOverSlot, "Slot 1", "Slot 2");
+            if (Config.TitleRun.Attempts > 0 && takeOverSlot == Config.TitleSlot)
+                ImGui.TextColored(Theme.Warn, $"{Dungeon.Current.PluginName}'s last run was in slot {Config.TitleSlot + 1}: if it's over, yours is in the other one.");
+        }
         if (Theme.GhostButton("Make it the title run"))
+        {
             Runner.TakeOver(inside ? Runner.Snap.Floor : takeOverFloor, takeOverSlot);
+            takeOverSlot = -1;
+        }
     }
 
     // ------------------------------------------------------------------ Run

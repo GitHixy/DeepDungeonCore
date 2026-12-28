@@ -24,6 +24,7 @@ public sealed class Navmesh
 
     private readonly ICallGateSubscriber<uint, object?, Task> pathToNpc;
     private readonly ICallGateSubscriber<bool> travelling;
+    private readonly ICallGateSubscriber<(string Code, string Message, string Report)> travelFailure;
 
     /// <summary>The one in use, as players know it.</summary>
     public string Name { get; internal set; } = "Mapping the Realm";
@@ -45,6 +46,7 @@ public sealed class Navmesh
         pathMoveTo = pi.GetIpcSubscriber<List<Vector3>, bool, object>("vnavmesh.Path.MoveTo");
         meshStatus = pi.GetIpcSubscriber<(uint, bool, bool, bool, bool, float)>("MappingTheRealm.GetMeshStatus");
         pathToNpc = pi.GetIpcSubscriber<uint, object?, Task>("MappingTheRealm.PathToEnpc");
+        travelFailure = pi.GetIpcSubscriber<(string, string, string)>("MappingTheRealm.GetLastRouteFailure");
         travelling = pi.GetIpcSubscriber<bool>("MappingTheRealm.IsPathing");
         nearestPoint = pi.GetIpcSubscriber<Vector3, float, float, Vector3?>("vnavmesh.Query.Mesh.NearestPoint");
     }
@@ -78,6 +80,9 @@ public sealed class Navmesh
 
     /// <summary>On a trip, teleports and doors included.</summary>
     public bool Travelling => Try(() => travelling.InvokeFunc(), false, quiet: true);
+
+    /// <summary>Why the last trip failed, in the walker's words. Empty when it didn't say.</summary>
+    public string TravelFailure => Try(() => travelFailure.InvokeFunc() is var f ? $"{f.Code} {f.Message}" : "", "", quiet: true) ?? "";
 
     /// <summary>Travels to an NPC, wherever it is. False when refused at once.</summary>
     public bool TravelToNpc(uint npc) => Try(() =>

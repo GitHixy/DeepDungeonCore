@@ -50,6 +50,9 @@ public sealed class TitleRunState
     /// <summary>True once a run has been started in the title slot and not lost since.</summary>
     public bool Active { get; set; }
 
+    /// <summary>The player's own run, taken over from outside: the slot and floor are their word until we've been in.</summary>
+    public bool Unproven { get; set; }
+
     /// <summary>First floor of the next set to play (1, 11, 21 ... 191). 201 means finished.</summary>
     public int NextFloor { get; set; } = 1;
 

@@ -238,8 +238,8 @@ this file changes.
 - Tomestones: if you turn it on, Knightshopper buys your list when they reach the number you set. It only buys for plugins you add under its Settings > IPC: if ours is missing, the settings and the start of a run say so.
 - After a lost title run: again, another job, close the game, shut down the PC, or stop and go home, to an inn you pick or to the Free Company's house, as you chose. The trips need Mapping the Realm; if one fails, we stay where we are.
 - Two title runs can be kept, one per save slot. You're asked before anything resets one.
-- A solo run you started by hand can be made the title run: pick its floor and slot in the main window. Until then it's played to the end of its set, and the plugin stops there without touching any save.
-- Changing the slot while standing at the entrance takes effect at once. If the game refuses a slot four times in a row, the plugin stops and says so.
+- A solo run you started by hand can be made the title run: pick its floor and slot in the main window. The slot our last run ended in isn't the one suggested. Until then it's played to the end of its set, and the plugin stops there without touching any save.
+- Changing the slot while standing at the entrance takes effect at once. If the game refuses a slot four times in a row, the plugin stops and says so; if it was for a run of yours, you can pick the other slot.
 
 ## 17. What it learns and shares
 
