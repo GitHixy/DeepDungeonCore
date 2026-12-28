@@ -27,6 +27,8 @@ public readonly record struct StoneMoment(
     public bool Doomed { get; init; }
     /// <summary>Monsters alive within 40 y, those on us included.</summary>
     public int MonstersNear { get; init; }
+    /// <summary>How far the way out is from open, 0 to 11.</summary>
+    public int PassageProgress { get; init; }
     /// <summary>Floor enchantments worth lifting, or no items.</summary>
     public bool BadEnchantment { get; init; }
 }
@@ -142,6 +144,7 @@ public sealed unsafe partial class Runner
             GameActions.HpRatio, (float)(Plan?.EmergencyHp ?? 0), raisingArmed || GameActions.HasStatusNamed("Raising"), Snap.PassageActive, behindSchedule, handled)
         {
             Title = Run?.Kind == RunKind.Title,
+            PassageProgress = Snap.PassageProgress,
             Doomed = blowUpKills,
             MonstersNear = enemies.Count(n => me != null && n.IsTargetable && GameActions.FlatDistance(n.Position, me.Position) < 40f),
             BadEnchantment = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.HasAnyStatus(Ids.BadEnchantments)
