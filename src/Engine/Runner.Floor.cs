@@ -1593,7 +1593,7 @@ public sealed unsafe partial class Runner
             pullingGuard = false;
             // Only a leftover exploring walk. Not our own moves in the fight (a dodge, the pull-away: Runner.Dodge, going up to a slow one: Runner.CloseIn):
             // stopped here every tick, they would start over each time and stutter on the spot.
-            if (Navmesh.Busy && !lookingAway && !dragHeld && !dodgeHeld && !closingIn && now > ownBossMoveUntil
+            if (Navmesh.Busy && !OwnFightMove(now)
                 && !passageHold && combatWalkUntil == DateTime.MinValue) Navmesh.Stop();
             watchSince = DateTime.MinValue;
             ReleaseRecoveryHold();
@@ -1838,7 +1838,7 @@ public sealed unsafe partial class Runner
             }
             // Stop the walk up to the boss, not a move the tactics just asked for: stopping every
             // frame cut each of those to a few centimetres (the "micro-steps" on floor 90).
-            if (Navmesh.Busy && DateTime.UtcNow > ownBossMoveUntil) Navmesh.Stop();
+            if (Navmesh.Busy && !OwnFightMove(DateTime.UtcNow)) Navmesh.Stop();
             SetStep(Phase.Boss, $"Floor {floor}: boss fight");
             FightBoss(now);
             return;

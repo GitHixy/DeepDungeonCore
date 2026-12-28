@@ -41,6 +41,12 @@ public sealed partial class Runner
     /// <summary>Until when a boss-fight move of ours is running (UpdateBoss leaves it alone).</summary>
     private DateTime ownBossMoveUntil = DateTime.MinValue;
 
+    /// <summary>
+    /// A walk of ours in a fight, not one left from before it. A short one starts at once: cancelled in the same tick, it doesn't even turn us
+    /// (Cold Feet, looked at both times).
+    /// </summary>
+    private bool OwnFightMove(DateTime now) => lookingAway || dragHeld || dodgeHeld || steppingOut || closingIn || now <= ownBossMoveUntil;
+
     /// <summary>A move during a boss fight that UpdateBoss mustn't cancel.</summary>
     private void BossMoveTo(Vector3 goal, float seconds = 4f)
     {

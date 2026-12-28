@@ -382,6 +382,14 @@ public static class DodgeSpot
         return best;
     }
 
+    /// <summary>Someone turned this way has the spot in front of them, or close to it: a gaze from there may take them.</summary>
+    public static bool Faces(Vector3 at, float rotation, Vector3 spot)
+    {
+        var (sin, cos) = MathF.SinCos(rotation);
+        var (x, z) = (spot.X - at.X, spot.Z - at.Z);
+        return x * sin + z * cos > -0.17f * MathF.Sqrt(x * x + z * z);
+    }
+
     /// <summary>Where a straight walk has got to after <paramref name="yalms"/>: on the way, or there.</summary>
     public static Vector3 Along(Vector3 from, Vector3 to, float yalms)
     {

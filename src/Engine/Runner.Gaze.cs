@@ -165,7 +165,11 @@ public sealed unsafe partial class Runner
         lookAwayUntil = now + TimeSpan.FromSeconds(left + GazeStays);
         if (known)
         {
-            LeaveAreas(caster, player.Position);
+            // The step didn't turn us, whatever stopped it: on the spot, at the last moment.
+            if (!LeaveAreas(caster, player.Position) && left <= 0.6 && !ConeNotGaze(caster.CastActionId)
+                && DodgeSpot.Faces(player.Position, player.Rotation, caster.Position))
+                ((FFXIVClientStructs.FFXIV.Client.Game.Object.GameObject*)player.Address)->SetRotation(
+                    MathF.Atan2(player.Position.X - caster.Position.X, player.Position.Z - caster.Position.Z));
             return;
         }
 
