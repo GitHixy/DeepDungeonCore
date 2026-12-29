@@ -299,6 +299,7 @@ public sealed partial class Runner : IDisposable
         EndWitchedFight();
         ClearHealingAoE();
         EndDrainControl();
+        EndStandOffShots();
         Navmesh.Stop();
         SetWalking(false);
         Vbm.FloorWalkOff = false;
