@@ -12,8 +12,8 @@ namespace AutoPalace.Engine;
 /// </summary>
 public sealed partial class Runner
 {
-    /// <summary>The game's "you cannot carry any more" for magicite (VBM reads the same row).</summary>
-    private const uint StoneFullLog = 9208;
+    /// <summary>The game's "you cannot carry any more" for magicite (VBM reads the same row), and the one that came after it.</summary>
+    private const uint StoneFullLog = 9208, LaterStoneFullLog = 10287;
 
     private DateTime stoneFullAt = DateTime.MinValue;
     private DateTime stoneRoomAt = DateTime.MinValue;
@@ -38,7 +38,7 @@ public sealed partial class Runner
     private void OnStoneFullLogMessage(ILogMessage message)
     {
         // Each plugin of the family hears every dungeon's messages.
-        if (message.LogMessageId != StoneFullLog || !Snap.InPalace || GameActions.Player is not { } me) return;
+        if (message.LogMessageId is not (StoneFullLog or LaterStoneFullLog) || !Snap.InPalace || GameActions.Player is not { } me) return;
         stoneFullAt = DateTime.UtcNow;
         stoneFullFloor = floor;
         stoneFullCoffer = Plugin.ObjectTable.Where(o => o.BaseId == Dungeon.Current.SilverCoffer && o.IsTargetable && GameActions.FlatDistance(o.Position, me.Position) < 5f)
