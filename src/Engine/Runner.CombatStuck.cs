@@ -24,6 +24,9 @@ public sealed unsafe partial class Runner
 
     /// <summary>Walking round to the monster of this fight, not away to another one.</summary>
     private bool WalkingToFight => combatWalkUntil != DateTime.MinValue && !escapeWalk;
+    private readonly UnseenRule unseen = new();
+    /// <summary>The monster we're walking to only to see it: 0 on any other walk.</summary>
+    private ulong walkToSee;
     private DateTime lastFarTargetNote = DateTime.MinValue;
     private ulong rangedPullTarget;
     private int rangedPulls;
@@ -296,6 +299,45 @@ public sealed unsafe partial class Runner
         progressSince = DateTime.MinValue;
         progressTarget = 0;
         disengages = 0;
+        walkToSee = 0;
+        unseen.Seen();
+    }
+
+    private static bool MeleeReach => GameActions.Role is "Tank" or "Melee";
+
+    private static float ReachOf(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IBattleNpc target)
+        => target.HitboxRadius + player.HitboxRadius + (MeleeReach ? 3f : 24f);
+
+    private static bool InSight(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IBattleNpc target)
+        => !GameActions.HidesFromPull(target) && Vector3.Distance(player.Position, target.Position) <= ReachOf(player, target);
+
+    /// <summary>
+    /// In reach of the target and out of its sight, a corner between us: it hits and we can't. Round to it, until the game
+    /// says we see it. A ranged job doesn't when others sleep next to it.
+    /// </summary>
+    private bool WalkIntoSight(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        if (GameActions.Incapacitated || player.IsCasting || SafeNavBusy || Plugin.TargetManager.Target is not IBattleNpc target || target.IsDead
+            || !GameActions.IsEnemy(target) || !InFight(target) || KeptAtRange(target)
+            || Vector3.Distance(player.Position, target.Position) > ReachOf(player, target) + 0.5f || !GameActions.HidesFromPull(target))
+        {
+            unseen.Seen();
+            return false;
+        }
+        if (!unseen.Due(target.GameObjectId, new(player.Position.X, player.Position.Z), MeleeReach, now)) return false;
+        if (!MeleeReach && SleepersAround(target.Position, SleepersNext).Any(n => n.GameObjectId != target.GameObjectId)) return false;
+        if (TrapsMatter)
+        {
+            if (!SafeMoveTo(target.Position, target.En(), now, optional: true, fewTrapsOk: true)) return false;
+        }
+        else Navmesh.MoveTo(target.Position);
+        Halt("combat-walk", true);
+        combatWalkUntil = now + TimeSpan.FromSeconds(6);
+        combatWalkStarted = now;
+        watchSince = DateTime.MinValue;
+        walkToSee = target.GameObjectId;
+        Note($"Floor {floor}: {target.En()} is {Vector3.Distance(player.Position, target.Position):F0} y away and out of sight, walking round to it.");
+        return true;
     }
 
     /// <summary>Each explore tick, in or out of combat. True while walking the way round.</summary>
@@ -311,10 +353,12 @@ public sealed unsafe partial class Runner
         // way gives the fight back to VBM with the movement still the dodge's.
         if (dodgeHeld)
         {
+            unseen.Seen();
             if (combatWalkUntil != DateTime.MinValue)
             {
                 combatWalkUntil = DateTime.MinValue;
                 escapeWalk = false;
+                walkToSee = 0;
                 safeTask = null;
                 roundWalls = null;
                 Halt("combat-walk", false);
@@ -330,6 +374,7 @@ public sealed unsafe partial class Runner
         {
             // Walking to another monster: once something is on us, the fight is VBM's.
             if (escapeWalk && (inCombat || FormPreyInReach(player))) combatWalkUntil = now;
+            if (walkToSee != 0 && (Plugin.ObjectTable.SearchById(walkToSee) is not IBattleNpc { IsDead: false } hidden || InSight(player, hidden))) combatWalkUntil = now;
             if (now < combatWalkUntil && (Navmesh.Busy || SafeNavBusy || roundWalls != null || now - combatWalkStarted < TimeSpan.FromSeconds(2)))
             {
                 watchSince = DateTime.MinValue;
@@ -337,6 +382,7 @@ public sealed unsafe partial class Runner
             }
             combatWalkUntil = DateTime.MinValue;
             escapeWalk = false;
+            walkToSee = 0;
             formPrey = 0;
             if (Navmesh.Busy) Navmesh.Stop();
             Halt("combat-walk", false);
@@ -354,6 +400,7 @@ public sealed unsafe partial class Runner
             return false;
         }
 
+        if (inCombat && WalkIntoSight(now, player)) return true;
         if (inCombat && NoProgress(now, player)) return true;
         if (FormWalk(now, player)) return true;
 

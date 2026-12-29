@@ -2149,7 +2149,7 @@ public sealed unsafe partial class Runner
             Transfigured = GameActions.Transformed,
             ItemPenalty = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked,
             KnockbackPenalty = GameActions.HasStatus(Ids.KnockbackPenalty),
-            Pox = GameActions.HasStatus(Ids.Pox) || GameActions.HasStatusNamed("Pox"),
+            Pox = GameActions.HasPox,
             Amnesia = GameActions.HasStatus(Ids.Amnesia),
             Pacified = GameActions.HasStatus(Ids.Pacification) || GameActions.HasStatus(Ids.Silence),
             BadEnchantment = GameActions.HasAnyStatus(Ids.BadEnchantments),

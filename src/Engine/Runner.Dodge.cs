@@ -85,7 +85,7 @@ public sealed unsafe partial class Runner
             if (Vector3.Distance(n.Position, player.Position) > (a.HideFrom ? HideRadius(n.CastActionId) + 1f : Math.Max(n.HitboxRadius + 15f, BlastRadius(n, 0f) + 2f))) continue;
             if (a is { EnrageAt: > 0, HideFrom: false, GetOut: true } && CoversTheRoom(n)) { roomWide = n; continue; }
             if (a.GetOut && !a.HideFrom && !ConeAfterAll(n, a)) Zoned(n, new(n.Position, BlastRadius(n, 8f) + 1f, StayIn: false));
-            else if (a.GetIn) Zoned(n, new(n.Position, DonutMiddle - 1f, StayIn: true));
+            else if (a.GetIn) Zoned(n, AreaOf(n, 1f) is { StayIn: true } donut ? donut : new(n.Position, DonutMiddle - 1f, StayIn: true));
             // One to hide from comes before the rest: stepping out of a smaller blast gives up the cover it needs. Of two,
             // the one that lands first. The others' areas are YieldToArea's.
             // A cross has an arm behind the caster as well (Rockslide, 60% of a tank's HP): VBM knows the shape and steps between two.
@@ -231,7 +231,7 @@ public sealed unsafe partial class Runner
         }
         else
         {
-            var inside = caster.HitboxRadius + 1f;
+            var inside = Math.Min(caster.HitboxRadius + 1f, (DonutHole(caster) ?? DonutMiddle) - 0.5f);
             if (len <= inside) { HoldStill(); return; }
             goal = WayIn() ?? caster.Position + dir * (caster.HitboxRadius * 0.5f);
             how = "getting in close, the middle is safe";
@@ -296,20 +296,24 @@ public sealed unsafe partial class Runner
         {
             var justShort = dodgeHeld && !Navmesh.Busy && GameActions.FlatDistance(player.Position, dodgeGoal) <= 1.5f;
             if (!justShort && !DodgeSpot.OutOfTime(player.Position, back, CastLeft(caster), RunSpeed)) return null;
-            // A walk ends up to a yalm short of its goal.
-            if (AreaOf(caster, 1.5f) is not { } own) return null;
+            // A walk ends up to a yalm short of its goal: farther out if there's time, and out by any way that's shorter than
+            // to its back when there's none left. Through the cone is where it lands.
             var reach = CastLeft(caster) * RunSpeed;
-            return DodgeSpot.AmongQuiet(player.Position, [own], TrapsMatter ? TrapSpots() : [], TrapClearance,
-                spot => GameActions.FlatDistance(player.Position, spot) <= reach && Walls.Clear(player.Position, spot) && Navmesh.OnMesh(spot),
-                Sleepers(player.Position), reach);
+            return Out(1.5f, reach) ?? Out(0.5f, reach) ?? (justShort ? null : Out(0.5f, GameActions.FlatDistance(player.Position, back) - 1f));
+
+            Vector3? Out(float spare, float within) => AreaOf(caster, spare) is not { } own ? null
+                : DodgeSpot.AmongQuiet(player.Position, [own], TrapsMatter ? TrapSpots() : [], TrapClearance,
+                    spot => GameActions.FlatDistance(player.Position, spot) <= within && Walls.Clear(player.Position, spot) && Navmesh.OnMesh(spot),
+                    Sleepers(player.Position), within);
         }
 
         // Close to the caster, or anywhere in the safe middle, past no possible trap.
         Vector3? WayIn()
         {
+            var middle = DonutHole(caster) ?? DonutMiddle;
             if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy
-                && GameActions.FlatDistance(dodgeGoal, caster.Position) <= DonutMiddle - 1f) return dodgeGoal;
-            return In(caster.HitboxRadius + 0.5f) ?? In(DonutMiddle - 1f);
+                && GameActions.FlatDistance(dodgeGoal, caster.Position) <= middle - 1f) return dodgeGoal;
+            return In(Math.Min(caster.HitboxRadius + 0.5f, middle - 1f)) ?? In(middle - 1f);
 
             Vector3? In(float radius) => DodgeSpot.AmongQuiet(player.Position, [new(caster.Position, radius, StayIn: true)],
                 TrapsMatter ? TrapSpots() : [], TrapClearance, spot => Walls.Clear(player.Position, spot) && Navmesh.OnMesh(spot),
@@ -382,7 +386,7 @@ public sealed unsafe partial class Runner
         => move.DrawsIn && caster.TotalCastTime - caster.CurrentCastTime < 1.2f
            && (GameActions.FlatDistance(caster.Position, at) < caster.HitboxRadius + 5f || (dodgeHeld && dodgeCaster == caster.GameObjectId));
 
-    /// <summary>The Dragon's Voice and its like leave 8 y around the caster safe.</summary>
+    /// <summary>The Dragon's Voice and its like leave 8 y around the caster safe. For those whose marker says nothing (<see cref="DonutHole"/>).</summary>
     private const float DonutMiddle = 8f;
 
     /// <summary>
@@ -396,6 +400,10 @@ public sealed unsafe partial class Runner
             ? a.EffectRange + (a.CastType == 5 ? caster.HitboxRadius : 0f)
             : unknown > 0 ? caster.HitboxRadius + unknown : 0f;
     }
+
+    /// <summary>The safe middle of a donut, from the name of its marker on the ground: 5 y for a Traverse Stone Eater's.</summary>
+    private static float? DonutHole(IBattleNpc n)
+        => CastRow(n) is { CastType: 10 } a ? DodgeSpot.DonutHole(a.Omen.ValueNullable?.Path.ExtractText(), a.EffectRange) : null;
 
     /// <summary>A blast around the caster too wide to run out of while it's cast.</summary>
     private static bool CoversTheRoom(IBattleNpc n)
@@ -619,7 +627,7 @@ public sealed unsafe partial class Runner
         => GameActions.Role == "Tank" && floor < Dungeon.Current.AreasKillFrom && Brain.WorstHit(ActionName(n.CastActionId)) is > 0 and < 0.15;
 
     /// <summary>The circle, line or cone a monster is casting, with <paramref name="spare"/> yalms around it. Null when it casts none.</summary>
-    private static DodgeSpot.Zone? AreaOf(IBattleNpc n, float spare = 0.5f)
+    private DodgeSpot.Zone? AreaOf(IBattleNpc n, float spare = 0.5f)
     {
         if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is not { EffectRange: > 0 } a) return null;
         // Types 3 and 4 start at the hitbox's edge, 12 and 13 at the caster's middle.
@@ -633,6 +641,9 @@ public sealed unsafe partial class Runner
         if (a.CastType is 3 or 13)
             return (DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText()) ?? (CastSideways(n) ? 180 : null)) is { } degrees
                 ? DodgeSpot.Zone.Cone(n.Position, facing, length, degrees, spare) : null;
+        // A boss's is VBM's. One cast at somebody else is out of the fight.
+        if (DonutHole(n) is { } hole)
+            return Snap.IsBossFloor || n.TargetObjectId != GameActions.Player?.GameObjectId ? null : DodgeSpot.Zone.Donut(n.Position, hole, a.EffectRange, spare);
         if (a is not { CastType: 2, EffectRange: <= 15 }) return null;
         var center = n.Position;
         if (a.Range != 0)

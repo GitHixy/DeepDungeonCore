@@ -177,8 +177,11 @@ public static unsafe class GameActions
         return false;
     }
 
-    /// <summary>The floor's "Auto-heal Penalty": HP doesn't come back by waiting.</summary>
-    public static bool NoNaturalRegen => HasStatusNamed("Auto-heal Penalty", "Auto-Heal Penalty");
+    /// <summary>The floor's "Auto-heal Penalty", or Accursed Pox for its 10 minutes: HP doesn't come back by waiting.</summary>
+    public static bool NoNaturalRegen => HasPox || HasStatusNamed("Auto-heal Penalty", "Auto-Heal Penalty");
+
+    /// <summary>Accursed Pox. By name too: it has more than one id.</summary>
+    public static bool HasPox => HasStatus(Ids.Pox) || HasStatusNamed("Pox");
 
     /// <summary>Losing HP over time: it goes on after the fight, for up to 30 s.</summary>
     public static bool DamageOverTime => HasStatusNamed("Poison", "Windburn", "Sludge", "Concussion", "Bleeding", "Burns", "Stab Wound", "Flesh Wound", "Frostbite");

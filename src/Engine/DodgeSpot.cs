@@ -62,6 +62,12 @@ public static class DodgeSpot
         private float HalfAngle { get; init; }
         private float Behind { get; init; }
         public bool FourWays { get; init; }
+        /// <summary>A donut's outer edge, past which it's safe again. 0 when it isn't known.</summary>
+        private float Outer { get; init; }
+
+        /// <summary>Everything between two circles, <paramref name="margin"/> wider both ways.</summary>
+        public static Zone Donut(Vector3 from, float hole, float outer, float margin)
+            => new(from, MathF.Max(1f, hole - margin), StayIn: true) { Outer = outer + margin };
 
         /// <summary>A straight line forward from the caster, <paramref name="margin"/> wider on every side.</summary>
         public static Zone Line(Vector3 from, float facing, float length, float width, float margin)
@@ -93,7 +99,7 @@ public static class DodgeSpot
         public bool Safe(Vector3 p)
         {
             var distance = Flat(Center, p);
-            if (StayIn) return distance <= Radius;
+            if (StayIn) return distance <= Radius || Outer > 0 && distance >= Outer;
             if (HalfWidth == 0 && (HalfAngle == 0 || distance >= Radius)) return distance >= Radius;
             var (sin, cos) = MathF.SinCos(Facing);
             var ahead = (p.X - Center.X) * sin + (p.Z - Center.Z) * cos;
@@ -313,6 +319,14 @@ public static class DodgeSpot
     /// <summary>The angle in a cone marker's name ("gl_fan120_1bxf"). Null when it's no cone's.</summary>
     public static int? FanDegrees(string? marker)
         => System.Text.RegularExpressions.Regex.Match(marker ?? "", @"fan(\d{2,3})") is { Success: true } m && int.Parse(m.Groups[1].Value) is > 0 and <= 360 and var degrees ? degrees : null;
+
+    /// <summary>
+    /// The safe middle from a donut marker's name, outer edge then hole ("gl_dnt_6005ar2": 60 and 5). The marker is drawn to the
+    /// attack's own range: a 6010 on a 30 y attack leaves 5 y, not 10. Null when the name doesn't say.
+    /// </summary>
+    public static float? DonutHole(string? marker, float range)
+        => System.Text.RegularExpressions.Regex.Match(marker ?? "", @"(?:dnt|cle)_(\d{2})(\d{2})") is { Success: true } m
+           && int.Parse(m.Groups[1].Value) is > 0 and var outer && int.Parse(m.Groups[2].Value) is > 0 and var hole ? hole * range / outer : null;
 
     /// <summary>Walking to the spot keeps our back to the caster (within 80 degrees of straight away from it).</summary>
     public static bool BackTo(Vector3 caster, Vector3 from, Vector3 spot)

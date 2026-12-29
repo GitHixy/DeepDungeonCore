@@ -86,7 +86,7 @@ this file changes.
 - Between fights an area cast on us from afar is left at once, tanks included. Everything else waits until it lands.
 - A cross-shaped attack (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms.
 - An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers): we stay on the monster and kill it.
-- Already clear of a cone: we stay there until it lands. No time to get behind the monster: the nearest way out. If its back is inside another attack: the nearest spot out of both.
+- Already clear of a cone: we stay there until it lands. No time to get behind the monster: the nearest way out, never through it. Its back inside another attack: out of both.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
 - Dodges go no farther than the attack, and check walls, traps and sleeping monsters. With time to spare, the way that wakes nobody (not on a tank).
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. A wall doesn't stop the Traverse Gnoll's Maul (81-83): with no interrupt or stun we run 26 yalms away.
@@ -140,7 +140,7 @@ this file changes.
 - Regen potions that are mostly bought (the other dungeons) wait until the fight has really hurt. In Heaven-on-High and Pilgrim's Traverse, from floor 61, a little sooner: under 75% HP with three or more on us, about 67% with two or on a boss, 50% with one. Back to half HP when too few are left to last to the boss.
 - A new one never goes over a regen with more than 3 seconds left.
 - Instant potions (Hyper, Super, Max): with ten or more, under 80% HP in a fight. With fewer, later, or under 80% too when EchoAI warns. The last two wait for 50%.
-- Resting with a regen running: no instant potion on top. Where HP doesn't come back by itself, an instant one ready within 15 seconds is waited for.
+- Resting with a regen running: no instant potion on top. Where HP doesn't come back by itself (Auto-heal Penalty, Accursed Pox), nothing is waited for but potions: an instant one ready within 15 seconds.
 - Palace of the Dead: a Super-Potion or Max-Potion you brought is drunk under 30% HP in a fight, when its cooldown allows. Main-stat potions share that cooldown and come first on bosses.
 - Main-stat potions: on bosses, on three or more past floor 50, or when the clock runs late. Not while you hold instant potions, which share the cooldown.
 - Food is eaten when Well Fed has under five minutes left: the one you picked, or the best Vitality food in the bag. A coffer waiting for a pomander to be used goes first.
@@ -170,7 +170,7 @@ this file changes.
 - Corridors the floor doesn't have are known, and walks go through the middle of the open doors.
 - No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.
 - Running into a wall is noticed in a second and a half, and the character steps to where the room is. The same wall again: we walk somewhere else ourselves the third time, or to the open exit already the second time.
-- In a fight, 6 seconds without getting to the monster: we walk to it ourselves, around the possible traps. If that wakes others, only from the third try.
+- In a fight, 6 seconds without getting to the monster: we walk to it ourselves, around the possible traps. If that wakes others, only from the third try. In reach of it but out of its sight, a corner between us: 2 seconds (4 for ranged jobs), then round to it.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
 - Trap spots seen by players are added where Palantir knows few.
 - A Warrior keeps Primal Rend while a possible trap lies between us and the target: its leap sets off whatever it passes. Otherwise it goes as soon as it's ready next to the target, unless an attack is about to land on us, and Primal Ruination right after it.
@@ -187,7 +187,7 @@ this file changes.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a climb the same goes for every floor, from 7 in Heaven-on-High, while there's room for a magicite or an incense.
 - Late, on Eureka Orthos from floor 51: a silver coffer within 10 yalms is still opened with room for a demiclone and 95% HP.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. Heaven-on-High title runs with three magicites, one of them not an Elder: it's opened while the exit's count is under 7, and if there's a magicite inside, a non-Elder one is used to make room. The free gold ones around it are still opened.
-- Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
+- Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms. From 131 a damage dealer's last Steel is kept for the boss, unless HP is under 25%.
 - A possible trap on every way there: tried again from other places, five times at most.
 - Monsters asleep around it: left, and taken once they're gone. A tank under Amnesia doesn't pull them out one by one when they are three or more.
 - Three of its pomander already held: one of ours is used first, if that isn't a waste and we can get to the coffer, and it is opened 2.5 seconds later. If a fight or the open exit gets in between, we go back for it within 2 minutes and 30 yalms. On floors without items it's left.

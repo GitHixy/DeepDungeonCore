@@ -411,9 +411,9 @@ public sealed class StatusOverlay
             list.Add(($"Danger: {danger}", Theme.Bad, true, "A monster the brain, the bestiary or the community flags as a killer is close."));
         if (GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked)
             list.Add(("No items", Theme.Bad, true, "Item Penalty: potions and pomanders can't be used for now."));
-        if (GameActions.HasStatus(Ids.Pox))
-            list.Add(("Pox", Theme.Bad, true, "Pox: HP drops and healing is weaker until Purity or the floor's end."));
-        if (GameActions.NoNaturalRegen)
+        if (GameActions.HasPox)
+            list.Add(("Pox", Theme.Bad, true, "Accursed Pox: HP doesn't come back by resting, for 10 minutes or until a Purity."));
+        else if (GameActions.NoNaturalRegen)
             list.Add(("No regen", Theme.Warn, false, "This floor's enchantment stops natural HP regeneration."));
         if (runner.Snap.InPalace)
         {

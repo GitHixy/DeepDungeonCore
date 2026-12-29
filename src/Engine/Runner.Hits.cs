@@ -23,7 +23,7 @@ public sealed unsafe partial class Runner
     private DateTime lastInTrapForm = DateTime.MinValue;
 
     /// <summary>Someone standing there is in what the monster is casting. False too when the game's data doesn't say.</summary>
-    private static bool Reaches(IBattleNpc n, Vector3 spot)
+    private bool Reaches(IBattleNpc n, Vector3 spot)
         => Learning.Bestiary.Ability(n.CastActionId) is { HideFrom: true } ? !OutOfItsWay(n.Position, spot, n.CastActionId)
             : AreaOf(n) is { } area && !area.Safe(spot);
 
