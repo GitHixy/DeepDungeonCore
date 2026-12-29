@@ -101,7 +101,7 @@ this file changes.
 
 - Interrupts are kept for casts that kill, take our actions away or cover the whole room. Others get one when nothing worse can come.
 - They are asked for only with the monster in reach and in sight (3 yalms for tanks and melee, 25 for ranged).
-- Temporary Misdirection (Saichania) counts as one that takes our movement away.
+- Temporary Misdirection (Saichania) counts as one that takes our movement away. Once it's on us, VBM does all the walking until it ends: only it can wait for the arrow to point the right way.
 - Tanks walk up to 6 yalms to interrupt a room-wide blast.
 - The stun is kept for an enrage that comes at low HP (Traverse Queen's Final Sting, 15%), from a quarter of its HP earlier. Only worse casts may use it meanwhile.
 - An enrage nobody can run from (Final Sting on Pilgrim's Traverse 65-68): from that same moment its monster is killed first, and a tank's invulnerability goes up if the cast is about to land.

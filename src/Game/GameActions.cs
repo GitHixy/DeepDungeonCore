@@ -198,6 +198,9 @@ public static unsafe class GameActions
     /// </summary>
     public static bool Incapacitated => HasAnyStatus(IncapacitatingStatuses);
 
+    /// <summary>A walker following a path stands still: only VBM waits for the arrow to point its way, and then goes.</summary>
+    public static bool Misdirected => HasAnyStatus(Ids.Misdirection);
+
     private static readonly uint[] IncapacitatingStatuses = [1u /* Petrification */, 2u /* Stun */, 3u /* Sleep */];
 
     public static bool FreeToUseItem()

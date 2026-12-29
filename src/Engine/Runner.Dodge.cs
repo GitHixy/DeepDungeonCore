@@ -44,6 +44,8 @@ public sealed unsafe partial class Runner
             return;
         }
 
+        if (LeaveItToVbm(now)) return;
+
         // Wherever a knockback leaves us, the way out starts from there.
         if (thrown.Landed(new(player.Position.X, player.Position.Z), now) && dodgeHeld)
         {
@@ -695,6 +697,24 @@ public sealed unsafe partial class Runner
     private static bool HugeGetOut(IBattleNpc caster, Learning.BeastAbility move)
         => move.Huge || ActionName(caster.CastActionId).Equals("Cry", StringComparison.OrdinalIgnoreCase);
 
+    private DateTime misdirectedAt = DateTime.MinValue;
+
+    /// <summary>
+    /// Under Temporary Misdirection our walks go nowhere, and a path being followed keeps VBM from walking too. Of 21 Trounces
+    /// cast at us under it 9 landed, of 58 without it none.
+    /// </summary>
+    private bool LeaveItToVbm(DateTime now)
+    {
+        if (!GameActions.InCombat || Snap.IsBossFloor || !GameActions.Misdirected) return false;
+        EndDrag();
+        EndDodge();
+        steppingOut = running = false;
+        if (Navmesh.Busy) Navmesh.Stop();
+        if (now - misdirectedAt > TimeSpan.FromSeconds(10)) Note($"Floor {floor}: Temporary Misdirection, {Vbm.BackendName} does the walking until it's over.");
+        misdirectedAt = now;
+        return true;
+    }
+
     private void EndDodge()
     {
         coverCaster = 0;
@@ -779,7 +799,7 @@ public sealed unsafe partial class Runner
         var ring = RingComing(now);
         var arriving = player == null ? [] : ArrivingPatrols(player);
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
-            || GameActions.Transformed || dodgeHeld || passageHold || DungeonMovementHold() != null
+            || GameActions.Transformed || GameActions.Misdirected || dodgeHeld || passageHold || DungeonMovementHold() != null
             // A tank's pack is fought where it stands, but for one just pulled from range and a room with too many.
             || (TankPacks && !dragHeld && pulledOut == 0 && !TooCrowded(player.Position)))
         { EndDrag(); return; }

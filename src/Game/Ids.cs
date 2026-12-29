@@ -43,6 +43,8 @@ public static class Ids
 
     // ---------------------------------------------------------------- statuses
     public const uint Pox = 1087;
+    /// <summary>Temporary Misdirection: we only walk where the arrow on us points.</summary>
+    public static readonly uint[] Misdirection = [1422, 2936, 3694, 3909];
     public const uint Blind = 1088;
     public const uint HpDown = 1089;
     public const uint DamageDown = 1090;

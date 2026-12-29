@@ -301,7 +301,7 @@ public sealed unsafe partial class Runner
     private bool UpdateCombatStuck(DateTime now)
     {
         var player = GameActions.Player;
-        if (player == null || lookingAway) { EndRangedHold(); return false; }
+        if (player == null || lookingAway || (GameActions.InCombat && GameActions.Misdirected)) { EndRangedHold(); combatWatchSince = DateTime.MinValue; return false; }
         // Never leave VBM quiet: the pull takes half a second, anything longer means it went elsewhere.
         if (rangedHoldSince != DateTime.MinValue && now - rangedHoldSince > TimeSpan.FromSeconds(2)) EndRangedHold();
         var inCombat = GameActions.InCombat;
