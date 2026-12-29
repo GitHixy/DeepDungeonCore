@@ -227,7 +227,8 @@ public sealed unsafe partial class Runner
                 .ToList();
             if (all.Count == 0) return false;
             stuckSkip.Add(all[0].GameObjectId);
-            var next = all.Skip(1).FirstOrDefault(n => !Feared(n)
+            // The form for kills has nothing to fear from the ones that hit hard.
+            var next = all.Skip(1).FirstOrDefault(n => !(InKillForm ? NeverWake(n) : Feared(n))
                                                        && !IsMimic(n)
                                                        && !IsWraith(n));
             if (next == null) return false;

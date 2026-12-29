@@ -100,15 +100,16 @@ public sealed partial class Runner
         lastWallEscape = now;
         if (!again) wallEscapeFrom = pos;
         wallSince = now;
-        // With the exit there to walk to, the second time is enough.
+        // With the exit there to walk to, or in the form for kills, the second time is enough.
         var exitThere = Snap.PassageActive && !GameActions.InCombat && GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) != null;
-        if (TrapRule.SameWall(wallEscapes, exitThere))
+        var hurry = exitThere || InKillForm;
+        if (TrapRule.SameWall(wallEscapes, hurry))
         {
             wallRestUntil = now + TimeSpan.FromSeconds(60);
             wallRestAt = pos;
             wallEscapes = 0;
-            Note($"Floor {floor}: the same wall {(exitThere ? "twice" : "three times")}, VBM keeps going back to it: walking somewhere else myself.");
-            return WalkToAnotherMonster(now, pos);
+            Note($"Floor {floor}: the same wall {(hurry ? "twice" : "three times")}, VBM keeps going back to it: walking somewhere else myself.");
+            return WalkToAnotherMonster(now, pos) || (!AnyMonsterNear(pos) && WalkToAnotherRoom(now, pos));
         }
 
         var cairn = Snap.PassageActive ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) : null;

@@ -19,9 +19,9 @@ public static class TrapRule
     /// </summary>
     public static float LongestRound(float past) => past + 40f;
 
-    /// <summary>The same wall again and again: we walk somewhere else ourselves. After the second time when the exit is there to go to.</summary>
+    /// <summary>The same wall again and again: we walk somewhere else ourselves. After the second time when the exit is there to go to, or a form's minute is running out.</summary>
     /// <param name="again">Times it came back, not counting the first.</param>
-    public static bool SameWall(int again, bool exitThere) => again >= (exitThere ? 1 : 2);
+    public static bool SameWall(int again, bool hurry) => again >= (hurry ? 1 : 2);
 
     /// <summary>A monster woken is worse than a trap that may not be there.</summary>
     public static bool RoundIsBetter(int wakesRound, int wakesPast) => wakesRound <= wakesPast;
