@@ -49,6 +49,16 @@ public sealed unsafe partial class Runner
     }
 
     /// <summary>
+    /// This is the spot: the goal of an earlier dodge would count as the one we're on our way to, and every walk out of another
+    /// attack was called off a tick after it began (<see cref="YieldToArea"/>).
+    /// </summary>
+    private void StayPut()
+    {
+        if (Navmesh.Busy) Navmesh.Stop();
+        if (GameActions.Player is { } player) dodgeGoal = player.Position;
+    }
+
+    /// <summary>
     /// Walks to the nearest cover, or out of its range, that we can get to before the cast ends. Stopped on the way, or there and still in sight: the
     /// search starts again from where we are, knowing what stopped us. Without any cover we stay in the fight: the cast
     /// ends with its caster, and running in the open saves nobody.
@@ -89,7 +99,7 @@ public sealed unsafe partial class Runner
                 Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {(ThroughWalls(caster.CastActionId) ? "out of its reach" : coverCaster == caster.GameObjectId ? "in cover" : "a wall already between us")}: staying.");
             }
             HoldFor(caster, at, now, cover: true);
-            if (Navmesh.Busy) Navmesh.Stop();
+            StayPut();
             return;
         }
 
@@ -118,7 +128,7 @@ public sealed unsafe partial class Runner
         if ((noCover || CastLeft(caster) < 1.5f) && !ThroughWalls(caster.CastActionId) && Hidden(caster.Position, at))
         {
             HoldFor(caster, at, now, cover: true);
-            if (Navmesh.Busy) Navmesh.Stop();
+            StayPut();
             return;
         }
         if (noCover)
