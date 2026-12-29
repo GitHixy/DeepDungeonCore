@@ -75,6 +75,8 @@ public sealed partial class Runner
         var passage = GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false);
         var close = passage != null && GameActions.FlatDistance(passage.Position, player.Position) <= GuardsFrom;
         var guards = close ? SleepersAround(passage!.Position, AggroReach) : [];
+        if (close && guards.Count < 2 && SleepersAround(passage!.Position, LureRule.ByTheWayOut(AggroReach, true)) is { Count: >= 2 } around && around.Any(FoughtAlone))
+            guards = around;
         return guards.Count >= 2 ? (guards, $"asleep by the {Dungeon.Current.PassageName}")
             : (GuardsOnTheWay(player), $"asleep on the way to the {Dungeon.Current.PassageName}");
     }
@@ -83,10 +85,11 @@ public sealed partial class Runner
     private bool PassageGuards(DateTime now, IPlayerCharacter player)
     {
         pullingGuard = false;
-        if (!Snap.PassageActive || TankPacks || InKillForm || (behindSchedule && SetTime >= LastStretch) || GameActions.Transformed) return false;
+        if (!Snap.PassageActive || InKillForm || (behindSchedule && SetTime >= LastStretch) || GameActions.Transformed) return false;
         if (!Vbm.HasFocusPreset || !(CanPullFromRange(player) || GameActions.HasRangedPull)) return false;
         var (guards, where) = GuardsOfTheWayOut(player);
-        if (guards.Count == 0 || guards.Any(NeverWake)) return false;
+        // A tank taking packs takes them together, but for one that's fought alone.
+        if (guards.Count == 0 || guards.Any(NeverWake) || (TankPacks && !guards.Any(FoughtAlone))) return false;
         var next = guards.Where(n => MayLure(n, player.Position))
             .OrderBy(n => n.GameObjectId == lureTarget ? 0f : GameActions.FlatDistance(n.Position, player.Position))
             .FirstOrDefault();

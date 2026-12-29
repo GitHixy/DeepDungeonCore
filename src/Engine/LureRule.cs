@@ -12,6 +12,21 @@ public static class LureRule
     public static int Company(bool noItems, bool noRegen, bool tank, bool late, int floor, int pairsApartFrom)
         => noItems || (!tank && !late && (noRegen || floor >= pairsApartFrom)) ? 1 : 2;
 
+    /// <summary>One that a tank fights with nothing else around (the profile's <c>FoughtAlone</c>) never goes with another, packs or not.</summary>
+    public static bool NeverTogether(bool tank, bool alone, int company, bool aloneAmongThem) => tank && company > 0 && (alone || aloneAmongThem);
+
+    /// <summary>
+    /// How far from the way out one asleep still counts as next to it. With one that's fought alone there, farther: it takes a second
+    /// one walking up while we stand on it to have both.
+    /// </summary>
+    public static float ByTheWayOut(float reach, bool foughtAlone) => foughtAlone ? reach + 7f : reach;
+
+    /// <summary>
+    /// Whether a dangerous monster nearer the way out may be walked to instead of the closest: only when the closest is dangerous too,
+    /// and with nobody asleep around it. One of the two is fought either way.
+    /// </summary>
+    public static bool DangerousInstead(bool closestDangerous, int company) => closestDangerous && company == 0;
+
     /// <summary>How far from the others' reach to pull from, and the least when there's no such spot. They notice from 10 y or so.</summary>
     public const float WideSpot = 3.5f, TightSpot = 0.5f;
 

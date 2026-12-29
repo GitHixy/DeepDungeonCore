@@ -27,6 +27,7 @@ this file changes.
 ## 3. Finding monsters and pulling
 
 - Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
+- Tanks and healers: a monster nearer the exit's room comes before the closest one, if it's on its own and at most 30 yalms farther. From 75% HP (90% for tanks taking packs) and with time in hand. A dangerous one only when the closest is dangerous too.
 - Monsters that blow up as they die (Orthos Gelato) count as killed about 2 seconds later. With the exit closed, its count at 5 of 11 or more and nothing else on us, no new fight starts until then.
 - A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from. While the game says the monster is out of sight, we walk on until it shows. If it refuses the shot all the same, we step 5 yalms closer than we stood and try again.
 - Of two or more asleep together, the one that hits much harder is pulled out first, while HP and defensives are at their best.
@@ -52,7 +53,7 @@ this file changes.
 - Heaven-on-High and Pilgrim's Traverse from 71: always one at a time, unless Anointed.
 - A crowd, three or more others within 18 yalms (Heaven-on-High and Eureka Orthos from 51, Pilgrim's Traverse from 61, not when Anointed): one is pulled out from range and fought away from the rest. If the fight starts among them, we back away the way we came, and nothing is pulled in on purpose while they're that close.
 - A set where packs went badly drops to three only with both defensives ready, then to one at a time.
-- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles, for Traverse Rider (81-85), whose knockbacks throw us into the others' attacks, and for Invoked Succubus and Humbaba (84-89).
+- Anzu (Palace of the Dead, 176-179) stuns, bleeds and hits hard: a tank never pulls it in as an extra, and pulls nothing in while it is in the fight. The same for Forgiven Spite (Pilgrim's Traverse, 72-75) and its circles, for Traverse Rider (81-85), whose knockbacks throw us into the others' attacks, for Invoked Succubus and Humbaba (84-89), and for Heavenly Onryo (Heaven-on-High, 61-69). Asleep next to another monster, any of these is pulled out on its own first.
 - In a fight with room for more, the nearest safe monster is pulled in with the ranged attack.
 - A Machinist uses nothing that splashes around the target (Checkmate, Double Check, Ricochet) while another monster sleeps within 6 yalms of it or of anything else on us, and for 2 seconds after.
 
@@ -200,7 +201,7 @@ this file changes.
 ## 14. The exit and the end of a set
 
 - The exit's room is guessed from the map before it's in sight.
-- Monsters asleep next to the open exit are pulled one at a time until one is left. Tanks taking packs don't.
+- Monsters asleep next to the open exit are pulled one at a time until one is left. Tanks taking packs don't, unless one of them is a monster they fight alone (section 4): then those within 17 yalms of the exit count.
 - Attacked on the exit with the transfer nearly done: we stay and fight there.
 - Fake exits (Heaven-on-High): a Safety disarms them. Without one, rest to 90-95% HP before stepping on. One that does nothing is left for the other.
 - The last floor has no monsters: we walk to its exit and use it, because the climb only counts then.

@@ -33,7 +33,7 @@ public sealed partial class Runner
     {
         if (seekFloor != floor) { seekFloor = floor; seekSkip.Clear(); EndSeek(); }
         // Late or hurt, only for those that die in a hit.
-        var onlyEasy = floorOverdue || behindSchedule || GameActions.HpRatio < 0.9f;
+        var onlyEasy = floorOverdue || behindSchedule || GameActions.HpRatio < (TankPacks ? 0.9f : 0.75f);
         if (Plan == null || Snap.PassageActive || (onlyEasy && !EasyPreyAround(player)) || dodgeHeld || lookingAway)
         {
             EndSeek();
@@ -124,7 +124,7 @@ public sealed partial class Runner
     /// sleeper with it when a tank takes packs (groups of two to its pull size), plus 0.6 of its distance from the Cairn
     /// while the Cairn is closed (kill near the Cairn or on the way, so we're there when it opens), and less for one that
     /// sleeps next to a votive candelabra. Only monsters
-    /// that are safe to take: never dangerous ones, Wraiths or Mimics, nor anything next to them, and for everyone but a
+    /// that are safe to take: never dangerous ones (but alone, with the closest dangerous too), Wraiths or Mimics, nor anything next to them, and for everyone but a
     /// tank taking packs no more company than the plan's pull allows. Worth it only when it scores 10 y better than the
     /// closest and is at most 30 y farther away. Never for a DPS: passing the closest one leaves it behind our back.
     /// </summary>
@@ -159,18 +159,22 @@ public sealed partial class Runner
         if (InFight(closest)) return null;
         var nearest = Vector3.Distance(closest.Position, player.Position);
         var closestScore = Score(closest, Group(closest).Count);
+        var closestRisky = !packs && Risky(closest);
+        // Never one that must not notice us, is fought from afar, or looks like a coffer.
+        bool Dangerous(IBattleNpc n) => Risky(n) && !(!NeverWake(n) && !KeptAtRange(n) && !IsWraith(n) && !IsMimic(n)
+            && LureRule.DangerousInstead(closestRisky, SleepersAround(n.Position, n.HitboxRadius + AggroReach + 4f).Count(o => o.GameObjectId != n.GameObjectId)));
 
         IBattleNpc? best = null;
         var bestScore = float.MaxValue;
         var bestSize = 0;
         foreach (var n in all)
         {
-            if (seekSkip.Contains(n.GameObjectId) || InFight(n) || Risky(n) || n.GameObjectId == closest.GameObjectId) continue;
+            if (seekSkip.Contains(n.GameObjectId) || InFight(n) || Dangerous(n) || n.GameObjectId == closest.GameObjectId) continue;
             var group = Group(n);
             if (group.Count > maxGroup || (packs && group.Count < 2 && !ByAVotive(n))
                 || group.Any(o => o.GameObjectId != n.GameObjectId && (Risky(o) || InFight(o)))) continue;
             if (TooCrowded(n.Position, n.GameObjectId)) continue;
-            if (all.Any(o => Brain.IsDangerous(o.BaseId) && Vector3.Distance(o.Position, n.Position) < 12f + PackRadius / 2)) continue;
+            if (all.Any(o => o.GameObjectId != n.GameObjectId && Brain.IsDangerous(o.BaseId) && Vector3.Distance(o.Position, n.Position) < 12f + PackRadius / 2)) continue;
             if (Vector3.Distance(n.Position, player.Position) > nearest + 30f) continue;
             var score = Score(n, group.Count);
             if (score < bestScore) { bestScore = score; best = n; bestSize = group.Count; }

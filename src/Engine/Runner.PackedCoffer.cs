@@ -191,6 +191,9 @@ public sealed partial class Runner
         }
         else BlockChests(false);
 
+        // One on the way out rather than the closest off it (Runner.PackSeek), before going after the closest one's group.
+        if (lureTarget == 0 && !(Plugin.TargetManager.Target is IBattleNpc { IsDead: false } aimed && Opening(aimed)) && SeekPack(now, player)) return true;
+
         // ------------------------------------------------ the monster VBM is about to pull, with company
         // Only while VBM is out pulling (once the Cairn is open it heads there and pulls nothing).
         if (canLure && !Snap.PassageActive && Plugin.TargetManager.Target is IBattleNpc picked && GameActions.IsEnemy(picked) && !picked.IsDead
@@ -201,7 +204,7 @@ public sealed partial class Runner
                 .Where(n => n.GameObjectId != next.GameObjectId).ToList();
             var company = companyList.Count;
             var patrol = next.GameObjectId == patrolFirst;
-            if (patrol || (company > 0 && WorthLuring(companyList)))
+            if (patrol || (company > 0 && (WorthLuring(companyList) || NeverTogether(next, companyList))))
             {
                 if (Lure(now, player, next, patrol ? "it walks about near the others" : $"{company} more asleep next to it") == LureState.Busy) return true;
                 lureFailed.Add(next.GameObjectId);
@@ -258,10 +261,10 @@ public sealed partial class Runner
     {
         if (Snap.PassageActive || Plugin.TargetManager.Target is not IBattleNpc picked || !GameActions.IsEnemy(picked) || picked.IsDead
             || !picked.IsTargetable || InFight(picked) || lureFailed.Contains(picked.GameObjectId) || Vector3.Distance(picked.Position, player.Position) >= 45f) return false;
-        var company = SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f).Count(n => n.GameObjectId != picked.GameObjectId);
-        if (company == 0 || !(IsMimic(picked) || TooCrowded(picked.Position, picked.GameObjectId))) return false;
+        var company = SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f).Where(n => n.GameObjectId != picked.GameObjectId).ToList();
+        if (company.Count == 0 || !(IsMimic(picked) || TooCrowded(picked.Position, picked.GameObjectId) || NeverTogether(picked, company))) return false;
         EndSeek();
-        if (Lure(now, player, picked, $"{company} more asleep next to it") == LureState.Busy) return true;
+        if (Lure(now, player, picked, $"{company.Count} more asleep next to it") == LureState.Busy) return true;
         lureFailed.Add(picked.GameObjectId);
         return false;
     }
@@ -322,6 +325,9 @@ public sealed partial class Runner
         // One that can't be seen yet comes from any side: never fight next to it.
         => (GameActions.Role != "Tank" && company.Any(GameActions.HidesUntilNear))
            || company.Count >= LureRule.Company(GameActions.ItemsBlocked, GameActions.NoNaturalRegen, GameActions.Role == "Tank", behindSchedule, floor, Dungeon.Current.PairsApartFrom);
+
+    private static bool NeverTogether(IBattleNpc n, List<IBattleNpc> company)
+        => LureRule.NeverTogether(GameActions.Role == "Tank", FoughtAlone(n), company.Count, company.Any(FoughtAlone));
 
     /// <summary>
     /// Not given up on. One that a possible trap kept us from is tried again, twice at most, once VBM has walked on: it
