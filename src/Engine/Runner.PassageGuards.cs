@@ -63,6 +63,14 @@ public sealed partial class Runner
                 .Where(n => onTheWay.Contains(n.GameObjectId) && SleepersAround(n.Position, n.HitboxRadius + AggroReach).Count > 1).ToList();
 
     /// <summary>
+    /// The same while VBM does the walking: there's no path of ours to look along then, so those in sight across the straight way.
+    /// </summary>
+    private List<IBattleNpc> GuardsAcross(IPlayerCharacter player, Vector3 exit)
+        => SleepersAround(player.Position, GuardsFrom)
+            .Where(n => GuardRule.Across(player.Position, exit, n.Position, n.HitboxRadius + AggroReach)
+                        && SleepersAround(n.Position, n.HitboxRadius + AggroReach).Count > 1 && !Walls.SightBlocked(player.Position, n.Position)).ToList();
+
+    /// <summary>
     /// The way out open but not in sight yet, and VBM standing still: on foot to where the map says it is. Before the
     /// watchdog steps back from a wall that isn't there.
     /// </summary>
@@ -82,8 +90,10 @@ public sealed partial class Runner
         var guards = close ? SleepersAround(passage!.Position, AggroReach) : [];
         if (close && guards.Count < 2 && SleepersAround(passage!.Position, LureRule.ByTheWayOut(AggroReach, true)) is { Count: >= 2 } around && around.Any(FoughtAlone))
             guards = around;
-        return guards.Count >= 2 ? (guards, $"asleep by the {Dungeon.Current.PassageName}")
-            : (GuardsOnTheWay(player), $"asleep on the way to the {Dungeon.Current.PassageName}");
+        if (guards.Count >= 2) return (guards, $"asleep by the {Dungeon.Current.PassageName}");
+        var onOurWay = GuardsOnTheWay(player);
+        if (onOurWay.Count == 0 && close) onOurWay = GuardsAcross(player, passage!.Position);
+        return (onOurWay, $"asleep on the way to the {Dungeon.Current.PassageName}");
     }
 
     /// <summary>Out of combat: true while pulling one of them.</summary>
