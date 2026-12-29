@@ -24,6 +24,7 @@ public sealed partial class Runner
     {
         if (Snap.IsBossFloor || GameActions.IsDead || GameActions.Player is not { } player)
         {
+            EndBehindWall();
             EndPyretic();
             return false;
         }
@@ -45,10 +46,16 @@ public sealed partial class Runner
                 && Learning.Bestiary.Ability(n.CastActionId) is not { Pyretic: true });
         if (other != null && left <= PyreticRule.LastChance && floor >= Dungeon.Current.AreasKillFrom && RaiseInvuln(now))
             Note($"Floor {floor}: {ActionName(other.CastActionId)} from the {other.En()} lands while we can't move, invulnerability up.");
+        if (!pyreticHeld && !debuffed && other == null && left is { } time && HideFromPyretic(caster!, time, now, player))
+        {
+            if (left <= PyreticRule.StopAt && Plugin.TargetManager.Target != null) Plugin.TargetManager.Target = null;
+            return true;
+        }
         var leaving = other != null || !pyreticHeld && dodgeHeld && Navmesh.Busy && dodgeCaster != caster?.GameObjectId;
         if (!PyreticRule.StandStill(left, since, debuffed, leaving))
         {
             EndPyretic();
+            EndBehindWall();
             return false;
         }
 

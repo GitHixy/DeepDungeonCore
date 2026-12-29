@@ -290,6 +290,7 @@ public sealed unsafe partial class Runner
         ResetSafeNav();
         EndLookAway();
         EndPyretic();
+        EndBehindWall();
         ResetHoard();
         ResetCombatStuck();
         entryTries = 0;
@@ -1323,6 +1324,7 @@ public sealed unsafe partial class Runner
         focusPreset = false;
         halts.Clear();
         pyreticHeld = false;
+        heatHeld = false;
         coverHeld = false;
         Vbm.LetWalk();
         Vbm.WalkOverCasts(false);

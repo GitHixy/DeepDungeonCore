@@ -24,6 +24,18 @@ public static class PyreticRule
     /// <summary>Another cast that lands before we can move again.</summary>
     public static bool LandsMeanwhile(float otherLeft, float castLeft) => otherLeft > 0f && otherLeft < castLeft + Holds;
 
+    /// <summary>How long a ready stun is waited for before going behind a wall instead.</summary>
+    private const float StunWithin = 1.5f;
+
+    /// <summary>
+    /// Behind a wall it does nothing at all, in the open it hits and holds us for five seconds or more. Not when the stun is about
+    /// to end the cast, nor for a caster about to die.
+    /// </summary>
+    public static bool WorthHiding(float casterHp, bool stunReady, float castFor) => casterHp > 0.1f && !(stunReady && castFor < StunWithin);
+
+    /// <summary>The longest walk behind a wall: there half a second before the last moment to stop.</summary>
+    public static float WalkBehindWall(float castLeft, float speed) => System.Math.Max(0f, castLeft - OutBy - 0.5f) * speed;
+
     /// <param name="castLeft">Seconds left on the cast, null when nothing is casting it.</param>
     /// <param name="sinceDue">Seconds since such a cast was last seen about to land, null when none was.</param>
     /// <param name="debuffed">The debuff is on us.</param>

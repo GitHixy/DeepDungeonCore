@@ -108,7 +108,7 @@ this file changes.
 - Each monster's cast is judged by its own entry in the guide, not by another monster's move of the same name: Traverse Queen's Unfinal Sting is dodged, never stunned.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
 - Pilgrim's Traverse and Heaven-on-High: BossMod no longer spends the interrupt on just any cast. With a Traverse Gnoll in the fight (81-83), interrupt and stun wait for its Maul, whatever else is cast.
-- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible. Otherwise nothing at all from 2 s before it lands until it's gone: a skill used in the last second kills too. Another area on us: out of it first, or invulnerability.
+- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible, or we go behind a wall in reach, where it does nothing. Otherwise nothing at all from 2 s before it lands until it's gone: a skill used in the last second kills too. Another area on us: out of it first, or invulnerability.
 - Triple and Quadruple Blow (Invoked Humbaba, Pilgrim's Traverse 86-89) always end with Bellows, a cone in front of it that kills. Ranged jobs walk up to it during the blows: from there, behind it is one step away.
 - Casters and healers have neither, and dodge.
 
