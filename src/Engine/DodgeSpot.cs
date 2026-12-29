@@ -397,6 +397,12 @@ public static class DodgeSpot
         return best;
     }
 
+    /// <summary>
+    /// A straight walk that goes into none of these: already too near one, it only has to lead away from it.
+    /// </summary>
+    public static bool ClearOf(Vector3 from, Vector3 to, IEnumerable<Zone> hazards)
+        => hazards.All(h => SegmentDistance(h.Center, from, to) >= Math.Min(h.Radius, Flat(h.Center, from)) - 0.01f);
+
     /// <summary>Someone turned this way has the spot in front of them, or close to it: a gaze from there may take them.</summary>
     public static bool Faces(Vector3 at, float rotation, Vector3 spot)
     {

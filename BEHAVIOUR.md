@@ -93,7 +93,7 @@ this file changes.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze.
 - Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or 11 yalms off, and wait for the blast.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
-- Before a boss's push: still, where it lands us clear of puddles. Twister (Orthos 40): stay off till gone.
+- Before a boss's push: still, where it lands us clear of puddles. Twister (Orthos 40): off it till gone, 12 s.
 - Fights near sleeping monsters move to a quiet spot and stay there, also during attacks that miss us.
 - Turned into an owlet or toad with two or more on us: we run until it ends. The HP lost as it ends (half, 30% for a toad) is blamed on no monster.
 

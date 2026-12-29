@@ -158,7 +158,25 @@ public sealed unsafe partial class Runner
         var at = GameActions.Player!.Position;
         var nearest = Plugin.ObjectTable.Where(o => o.BaseId == twister.Object).Select(o => (float?)DodgeSpot.Flat(at, o.Position)).Min();
         var past = (now - twisterUntil).TotalSeconds;
-        if (BossTwister.Stays(past, nearest, AreasBeingCast().Any(a => !a.Zone.Safe(at)))) return true;
+        var next = Plugin.ObjectTable.OfType<IBattleNpc>().Any(n => GameActions.IsEnemy(n) && n.IsCasting
+            && twister.Casts.Contains(n.CastActionId) && CastLeft(n) is > 0f and <= BossTwister.SetOff);
+        if (BossTwister.Stays(past, nearest, next))
+        {
+            if (Navmesh.Busy) return true;
+            var areas = AreasBeingCast().Select(a => a.Zone).ToList();
+            if (areas.All(z => z.Safe(at))) return true;
+            // Something else lands here: out of it ourselves, as VBM's way out can lead through the twister.
+            var hazards = Plugin.ObjectTable.Where(o => twister.Hazards.ContainsKey(o.BaseId))
+                .Select(o => new DodgeSpot.Zone(o.Position, twister.Hazards[o.BaseId], StayIn: false)).ToList();
+            if (DodgeSpot.Nearest(at, 20f, s => DodgeSpot.Flat(s, twister.Middle) < twister.Arena - 1f && areas.All(z => z.Safe(s))
+                    && hazards.All(h => h.Safe(s)) && DodgeSpot.ClearOf(at, s, hazards)) is { } spot)
+            {
+                ownBossMoveUntil = DateTime.UtcNow.AddSeconds(3);
+                Navmesh.Follow([spot]);
+                Plugin.Log.Debug("Floor {Floor}: out of the next attack, {Yalms:F0} y, round the twister {Nearest:F1} y away", floor, DodgeSpot.Flat(at, spot), nearest);
+                return true;
+            }
+        }
         Plugin.Log.Debug("Floor {Floor}: walking again {Past:F1} s after the twister, the nearest {Nearest} away", floor,
             past + BossTwister.StepEnds, nearest is { } d ? $"{d:F1} y" : "gone");
         return false;
