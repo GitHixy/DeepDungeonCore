@@ -88,14 +88,14 @@ this file changes.
 - An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers): we stay on the monster and kill it.
 - Already clear of a cone: we stay there until it lands. No time to get behind the monster: the nearest way out, never through it. Its back inside another attack: out of both.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
-- Dodges go no farther than the attack, and check walls, traps and sleeping monsters. With time to spare, the way that wakes nobody (not on a tank).
+- Dodges go no farther than the attack, and check walls, traps and sleeping monsters. With time, the way that wakes nobody (not on a tank).
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. A wall doesn't stop the Traverse Gnoll's Maul (81-83): with no interrupt or stun we run 26 yalms away.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze.
 - Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or 11 yalms off, and wait for the blast.
-- Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
+- Pilgrim's Traverse 99: Spinelash goes down a gold line, so no window breaks. Bounds of Sin: out over the last pillar's place. Each Drain Aether gets its own touch.
 - Before a boss's push: still, where it lands us clear of puddles. Twister (Orthos 40): off it till gone, 12 s.
 - Fights near sleeping monsters move to a quiet spot and stay there, also during attacks that miss us.
-- Turned into an owlet or toad with two or more on us: we run until it ends. The HP lost as it ends (half, 30% for a toad) is blamed on no monster.
+- Turned into an owlet or toad with two or more on us: we run until it ends.
 
 ## 7. Interrupts and stuns
 
