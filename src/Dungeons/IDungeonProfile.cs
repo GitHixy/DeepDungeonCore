@@ -294,6 +294,9 @@ public interface IDungeonProfile
     /// <summary>One that kills every monster on the floor a few seconds after it's used, with nothing able to hurt us meanwhile.</summary>
     bool StoneClears(byte stone) => false;
 
+    /// <summary>One that shows the floor's traps, as a Sight does.</summary>
+    bool StoneShowsTraps(byte stone) => false;
+
     /// <summary>Boss floors and their bosses, for the settings.</summary>
     (int Floor, string Name)[] Bosses { get; }
 }

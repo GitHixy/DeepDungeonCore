@@ -21,6 +21,7 @@ this file changes.
 - Behind the budget, or slower than other players' pace allows (where that pace fills the hour, only once a floor has taken longer than theirs): only what opens the exit, then out.
 - Three minutes on one floor: only what opens the exit, then straight there.
 - Nothing left to fight and every way on passes possible traps: up to six at 90% HP or more. More than that, another room is tried a few seconds later, and then any way will do.
+- A Mazeroot shows the traps like a Sight: from then on only those are walked round, and no Sight is spent on that floor.
 - Two minutes around the same spot with every careful way refused: straight on, possible traps or not.
 - Sprint is used between fights. Bard, Machinist and Dancer use Peloton while Sprint is on cooldown.
 

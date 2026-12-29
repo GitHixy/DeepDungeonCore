@@ -93,6 +93,12 @@ public sealed unsafe partial class Runner
                     dropInteracts = 0;
                     stoneFullAt = DateTime.MinValue;
                 }
+                // The traps on show are the only ones there are, and a Sight on top of it would be wasted.
+                if (Dungeon.Current.StoneShowsTraps(asked.Stone))
+                {
+                    usedThisFloor.Add(Pomander.Sight);
+                    pomanderTookEffect.Add(Pomander.Sight);
+                }
                 if (Dungeon.Current.StoneClears(asked.Stone) && !Snap.IsBossFloor) stoneClearsUntil = now + TimeSpan.FromSeconds(6);
                 Plugin.Log.Info("Floor {Floor}: {Stone} took effect after {Ms:F0} ms.", floor, StoneName(asked.Stone), (now - asked.At).TotalMilliseconds);
             }

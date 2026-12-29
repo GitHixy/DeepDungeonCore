@@ -92,6 +92,8 @@ public sealed partial class Runner
             cairnCoffersTried.Add(coffer.GameObjectId);
             cairnCoffer = coffer.GameObjectId;
             cairnCofferSince = now;
+            // Left over from another walk, it would turn this one down before any path was looked for.
+            safeOptionalFailed = false;
             Halt("coffer", true);
             Note($"Floor {floor}: a {(coffer.BaseId == Dungeon.Current.GoldCoffer ? "gold" : "silver")} coffer {GameActions.FlatDistance(coffer.Position, cairn.Position):F0} y from the {Dungeon.Current.PassageName}, opening it on the way.");
         }
