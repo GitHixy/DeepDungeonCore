@@ -20,6 +20,14 @@ public static class VotiveRule
         => TimeSpan.FromMinutes(59) - setTime < TimeSpan.FromSeconds(floorsAfter * AFloor + ABoss);
 
     /// <summary>
+    /// One with monsters asleep next to it, once the way out is open: they're pulled out first. 28 of 198 were left for them. A
+    /// good effect, nine in ten, makes the next floor 20 to 40 s shorter, about what a fight takes. From 71 a fight costs a
+    /// death in about a hundred: only for a single guard there, with our HP nearly full.
+    /// </summary>
+    public static bool GuardsWorth(int guards, int floor, float hp)
+        => floor >= 71 ? guards == 1 && hp >= 0.9f : guards is 1 or 2 && hp >= 0.7f;
+
+    /// <summary>
     /// A form opens no coffers, and with the way out open it has done its work: it goes for a coffer worth opening close by.
     /// </summary>
     public static bool FormDone(bool passageOpen, bool inCombat, bool late, bool cofferNear)

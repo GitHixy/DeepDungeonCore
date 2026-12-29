@@ -129,13 +129,13 @@ public sealed partial class Runner
         // A tank on 1-50 takes the pack as it is (TankPacks): nothing to pull out, no coffer left for its guards.
         // It walks to the next group instead (Runner.PackSeek).
         if (canLure && OutOfTheCrowd(now, player)) return true;
+        ForgetGuardsGone();
+        if (canLure && GuardedPrize(now, player)) return true;
         if (TankPacks) { EndLure(); BlockChests(SilverTooRisky(player)); return SeekPack(now, player); }
         // Already walking to the monster we chose (Runner.PackSeek): carry on. Those that die in a hit come before any coffer.
         if (seekTarget != 0) return SeekPack(now, player);
         if (lureTarget == 0 && EasyPreyAround(player) && SeekPack(now, player)) return true;
 
-        ForgetGuardsGone();
-        if (canLure && GuardedGold(now, player)) return true;
         // ------------------------------------------------ a coffer guarded by a pack
         var coffer = (Plan?.OpenChests ?? false) && !behindSchedule
             ? Plugin.ObjectTable
@@ -214,22 +214,34 @@ public sealed partial class Runner
         return SeekPack(now, player);
     }
 
-    /// <summary>The way out is open and one or two sleep next to a gold coffer: one by one, away from it. True while at it.</summary>
-    private bool GuardedGold(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    /// <summary>
+    /// The way out open, and a votive candelabra or a gold coffer still kept by one or two asleep: they're pulled away one by one
+    /// first. The candelabra comes first and is for tanks too. True while at it.
+    /// </summary>
+    private bool GuardedPrize(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
     {
-        if (!Snap.PassageActive || behindSchedule || GameActions.Role == "Tank" || !(Plan?.OpenChests ?? false)) return false;
-        var (coffer, guards) = Plugin.ObjectTable
-            .Where(o => o.BaseId == Dungeon.Current.GoldCoffer && IsCoffer(o) && !packedCoffersLeft.Contains(o.GameObjectId)
-                        && Vector3.Distance(o.Position, player.Position) < DropReach && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0)
-            .OrderBy(o => Vector3.Distance(o.Position, player.Position))
-            .Select(o => (Coffer: o, Guards: SleepersAround(o.Position, GuardRadius)))
-            .FirstOrDefault(c => CofferDetour.GuardsWorth(c.Guards.Count, floor, Dungeon.Current.GuardedGoldUpTo, setToSpare, GameActions.HpRatio)
-                                 && !c.Guards.Any(n => Feared(n) || IsMimic(n) || KeptAtRange(n)));
-        if (coffer == null) return false;
+        if (!Snap.PassageActive || behindSchedule) return false;
+        var gold = GameActions.Role != "Tank" && (Plan?.OpenChests ?? false);
+        var votives = !VotiveRule.Late(SetTime, 8 - (floor - 1) % 10);
+        var (prize, guards) = Plugin.ObjectTable
+            .Where(o => IsCoffer(o) && !packedCoffersLeft.Contains(o.GameObjectId)
+                        && (IsVotive(o) ? votives && !dropTried.Contains(o.GameObjectId) : gold && o.BaseId == Dungeon.Current.GoldCoffer)
+                        && Vector3.Distance(o.Position, player.Position) < (IsVotive(o) ? SilverRule.Reach : DropReach)
+                        && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0)
+            .OrderByDescending(IsVotive).ThenBy(o => Vector3.Distance(o.Position, player.Position))
+            .Select(o => (Prize: o, Guards: SleepersAround(o.Position, GuardRadius)))
+            .FirstOrDefault(c => (IsVotive(c.Prize) ? VotiveRule.GuardsWorth(c.Guards.Count, floor, GameActions.HpRatio)
+                                     : CofferDetour.GuardsWorth(c.Guards.Count, floor, Dungeon.Current.GuardedGoldUpTo, setToSpare, GameActions.HpRatio))
+                                 && !c.Guards.Any(n => Feared(n) || IsMimic(n) || KeptAtRange(n) || lureFailed.Contains(n.GameObjectId)));
+        if (prize == null) return false;
+        EndSeek();
+        var what = IsVotive(prize) ? "votive candelabra" : "gold coffer";
         var guard = guards.FirstOrDefault(n => n.GameObjectId == lureTarget) ?? guards.OrderBy(n => Vector3.Distance(n.Position, player.Position)).First();
-        if (Lure(now, player, guard, $"next to a gold coffer, {guards.Count} in all and the {Dungeon.Current.PassageName} open") == LureState.Busy) return true;
-        packedCoffersLeft.Add(coffer.GameObjectId);
-        Note($"Floor {floor}: leaving that coffer.");
+        if (Lure(now, player, guard, $"next to a {what}, {guards.Count} in all and the {Dungeon.Current.PassageName} open") == LureState.Busy) return true;
+        // With one guard the coffer itself is forgotten and looked at again: the monster is what says it was tried.
+        lureFailed.Add(guard.GameObjectId);
+        packedCoffersLeft.Add(prize.GameObjectId);
+        Note($"Floor {floor}: leaving that {what}.");
         return false;
     }
 
