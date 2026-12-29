@@ -371,6 +371,11 @@ public sealed class Vbm
     public bool Set(string type, string field, string value, bool force = false, bool optional = false, bool save = false)
     {
         var key = $"{type}.{field}";
+        if (key == PullKey)
+        {
+            wantedPull = value;
+            if (floorWalkOff) value = NoFloorWalk;
+        }
         if (unknownFields.Contains(key))
             return false;
         if (!force && applied.TryGetValue(key, out var old) && old == value)
@@ -394,6 +399,24 @@ public sealed class Vbm
         applied[key] = value;
         Plugin.Log.Debug("{Backend} cfg {Type} {Field} {Value} -> {Output}", BackendName, type, field, value, text);
         return true;
+    }
+
+    private const string PullKey = "AutoDDConfig.MaxPull", NoFloorWalk = "-1";
+    private string? wantedPull;
+    private bool floorWalkOff;
+
+    /// <summary>
+    /// VBM's walk from room to room, off while one floor turns into the next: for a frame it looks up the new floor's map before it
+    /// has one, and after that error Dalamud never updates VBM again until it's reloaded. Under a pull limit of -1 it skips that walk.
+    /// </summary>
+    public bool FloorWalkOff
+    {
+        set
+        {
+            if (value == floorWalkOff) return;
+            floorWalkOff = value;
+            if (wantedPull is { } pull) Set("AutoDDConfig", "MaxPull", pull);
+        }
     }
 
     /// <summary>Forget what was applied, so everything is sent again (e.g. after BossMod reloads, or on a new floor).</summary>

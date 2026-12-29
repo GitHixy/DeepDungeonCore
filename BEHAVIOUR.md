@@ -206,6 +206,7 @@ this file changes.
 - The exit's room is guessed from the map before it's in sight.
 - Monsters asleep next to the open exit are pulled one at a time until one is left. The same for two or more close together across the straight way there, seen from 40 yalms. The one chosen stays chosen until it's pulled or can't be. Tanks taking packs don't, unless one of them is a monster they fight alone (section 4): then those within 17 yalms of the exit count.
 - Attacked on the exit with the transfer nearly done: we stay and fight there.
+- On the exit and until the next floor is loaded, BossMod's walk from room to room is off: it could fail between two floors and stop working until reloaded.
 - Fake exits (Heaven-on-High): a Safety disarms them. Without one, rest to 90-95% HP before stepping on. One that does nothing is left for the other.
 - The last floor has no monsters: we walk to its exit and use it, because the climb only counts then.
 - The last boss of Eureka Orthos and Pilgrim's Traverse is on 99. We never leave from there: the way on to 100 is walked, and its exit used.
