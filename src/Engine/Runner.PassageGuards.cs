@@ -21,12 +21,17 @@ public sealed partial class Runner
     private const float GuardsFrom = 40f;
 
     private bool pullingGuard;
+    /// <summary>The one we're pulling: it stays the choice until it's pulled or given up, or we'd start and stop several times a second.</summary>
+    private ulong guardPicked;
+    private string guardWhere = string.Empty;
 
     /// <summary>
     /// The sleeping monsters our last walk to the passage, or to a coffer by it, goes past, whichever way they look: one that only wakes to what it
     /// sees has turned round by the time we get there.
     /// </summary>
     private readonly HashSet<ulong> onTheWay = [];
+
+    private ulong guardHeldNote;
 
     private static string PassageWalk => $"the {Dungeon.Current.PassageName}";
     private static string PassageCofferWalk => $"a coffer by the {Dungeon.Current.PassageName}";
@@ -88,6 +93,18 @@ public sealed partial class Runner
         if (!Snap.PassageActive || InKillForm || (behindSchedule && SetTime >= LastStretch) || GameActions.Transformed) return false;
         if (!Vbm.HasFocusPreset || !(CanPullFromRange(player) || GameActions.HasRangedPull)) return false;
         var (guards, where) = GuardsOfTheWayOut(player);
+        if (guards.Count == 0 && guardPicked != 0 && guardPicked == lureTarget && Plugin.ObjectTable.SearchById(guardPicked) is IBattleNpc { IsDead: false } held
+            && !InFight(held) && GuardRule.Holds(GameActions.FlatDistance(held.Position, player.Position), GuardsFrom))
+        {
+            if (guardHeldNote != guardPicked)
+            {
+                guardHeldNote = guardPicked;
+                Plugin.Log.Debug("Floor {Floor}: {Name} no longer counts as {Where} from {Dist:F1} y ({Company} with it, on the way {OnTheWay}, targetable {Targetable}), pulling it all the same",
+                    floor, held.En(), guardWhere, GameActions.FlatDistance(held.Position, player.Position), SleepersAround(held.Position, held.HitboxRadius + AggroReach).Count,
+                    onTheWay.Contains(guardPicked), held.IsTargetable);
+            }
+            (guards, where) = ([held], guardWhere);
+        }
         // A tank taking packs takes them together, but for one that's fought alone.
         if (guards.Count == 0 || guards.Any(NeverWake) || (TankPacks && !guards.Any(FoughtAlone))) return false;
         var next = guards.Where(n => MayLure(n, player.Position))
@@ -107,6 +124,7 @@ public sealed partial class Runner
         if (Lure(now, player, next, $"{guards.Count} {where}") == LureState.Busy)
         {
             pullingGuard = true;
+            (guardPicked, guardWhere) = (next.GameObjectId, where);
             return true;
         }
         lureFailed.Add(next.GameObjectId);

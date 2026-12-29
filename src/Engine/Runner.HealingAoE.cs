@@ -48,7 +48,8 @@ public sealed partial class Runner
         // Half a yalm more for one of us on the move.
         var asleep = Snap.IsBossFloor || !GameActions.InCombat ? 0 : SleepersAround(player.Position, HealingAoERule.Radius + 0.5f).Count;
         if (asleep > 0 && HealingAoERule.LetSleep(inReach, asleep, TankPullNow(), HeadingOut)) letSleepUntil = now.AddSeconds(1);
-        var want = now < letSleepUntil && (inReach <= 2 || asleep >= 2) ? tank.Single : HealingAoERule.Wanted(healing, inReach) ? "ForceAOE" : null;
+        var witched = HealingAoERule.OneOfTheWitched(GameActions.JobAbbreviation, Deep, witchedFight, inReach, GameActions.HpRatio);
+        var want = witched || (now < letSleepUntil && (inReach <= 2 || asleep >= 2)) ? tank.Single : HealingAoERule.Wanted(healing, inReach) ? "ForceAOE" : null;
         if (want == tankAoE) return;
         ClearHealingAoE();
         if (want == null) return;
@@ -57,6 +58,7 @@ public sealed partial class Runner
             ok |= Vbm.SetTransient(preset, tank.Module, "AOE", want);
         (tankAoE, tankAoEModule) = (want, tank.Module);
         if (want == "ForceAOE") Plugin.Log.Debug("Floor {Floor}: AoE to heal on {Count} in reach: {Ok}", floor, inReach, ok);
+        else if (witched) Plugin.Log.Debug("Floor {Floor}: {Count} on us, all witched: one target at a time: {Ok}", floor, inReach, ok);
         else Plugin.Log.Debug("Floor {Floor}: {Asleep} asleep in reach of our AoE, {Count} on us: one target at a time: {Ok}", floor, asleep, inReach, ok);
     }
 

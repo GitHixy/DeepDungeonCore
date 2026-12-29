@@ -196,7 +196,7 @@ public sealed partial class Runner
 
         // ------------------------------------------------ the monster VBM is about to pull, with company
         // Only while VBM is out pulling (once the Cairn is open it heads there and pulls nothing).
-        if (canLure && !Snap.PassageActive && Plugin.TargetManager.Target is IBattleNpc picked && GameActions.IsEnemy(picked) && !picked.IsDead
+        if (canLure && !Snap.PassageActive && (Plugin.TargetManager.Target ?? GroupPull()) is IBattleNpc picked && GameActions.IsEnemy(picked) && !picked.IsDead
             && picked.IsTargetable && !InFight(picked) && OneOfItsGroup(picked, player.Position) is { } next
             && Vector3.Distance(next.Position, player.Position) < 45f)
         {
@@ -206,7 +206,11 @@ public sealed partial class Runner
             var patrol = next.GameObjectId == patrolFirst;
             if (patrol || (company > 0 && (WorthLuring(companyList) || NeverTogether(next, companyList))))
             {
-                if (Lure(now, player, next, patrol ? "it walks about near the others" : $"{company} more asleep next to it") == LureState.Busy) return true;
+                if (Lure(now, player, next, patrol ? "it walks about near the others" : $"{company} more asleep next to it") == LureState.Busy)
+                {
+                    groupPull = next.GameObjectId;
+                    return true;
+                }
                 lureFailed.Add(next.GameObjectId);
                 return false;
             }
@@ -216,6 +220,12 @@ public sealed partial class Runner
         // Nothing to lure: the next monster on the way to the Cairn rather than just the closest (Runner.PackSeek).
         return SeekPack(now, player);
     }
+
+    private ulong groupPull;
+
+    /// <summary>The one we're pulling out of its group, while nothing is targeted: VBM drops its target when it's told to stand still.</summary>
+    private Dalamud.Game.ClientState.Objects.Types.IGameObject? GroupPull()
+        => lureTarget != 0 && lureTarget == groupPull ? Plugin.ObjectTable.SearchById(groupPull) : null;
 
     /// <summary>
     /// The way out open, and a votive candelabra or a gold coffer still kept by one or two asleep: they're pulled away one by one

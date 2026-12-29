@@ -100,12 +100,14 @@ public sealed partial class Runner
         lastWallEscape = now;
         if (!again) wallEscapeFrom = pos;
         wallSince = now;
-        if (wallEscapes >= 2)
+        // With the exit there to walk to, the second time is enough.
+        var exitThere = Snap.PassageActive && !GameActions.InCombat && GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false) != null;
+        if (TrapRule.SameWall(wallEscapes, exitThere))
         {
             wallRestUntil = now + TimeSpan.FromSeconds(60);
             wallRestAt = pos;
             wallEscapes = 0;
-            Note($"Floor {floor}: the same wall three times, VBM keeps going back to it: walking somewhere else myself.");
+            Note($"Floor {floor}: the same wall {(exitThere ? "twice" : "three times")}, VBM keeps going back to it: walking somewhere else myself.");
             return WalkToAnotherMonster(now, pos);
         }
 

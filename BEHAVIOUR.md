@@ -120,6 +120,7 @@ this file changes.
 - Gudanna and Dendainsonne (Palace of the Dead, 80 and 180): the invulnerability is kept for Ecliptic Meteor once it wouldn't be back in time for it, and goes up 1.5 seconds before the hit, only under 85% HP. Under 20% HP it still goes up at any time. On 180 a Warrior also keeps Inner Release and its gauge from 25% of the boss's HP and spends them as the meteors begin.
 - How hard each cast hits is measured, and shared between players. Before one that would leave us under 20%, a potion goes in.
 - Tanks with one or two monsters on them hit one at a time while another sleeps within their AoE, if waking it makes more than they take at once, or with the exit open. With three or more on them the AoE goes on.
+- Warrior, Dark Knight and Gunbreaker, on the deep floors: with three or more on us, all witched, one at a time from 50% HP, so that one is dead when the Witching wears off.
 - Warrior: under Raw Intuition or Bloodwhetting, AoE from two monsters, because it heals more. Not when the line above says one at a time. On a boss it also throws its axe under Inner Release, while out of reach.
 - Dark Knight: Abyssal Drain is kept as a heal.
 - Paladin: Clemency in a fight, under 50% HP when no instant potion is about to be ready, under 35% in any case.
@@ -167,7 +168,7 @@ this file changes.
 - With nothing between us and a spot up to 15 yalms away, we walk straight there. The route is planned only when something is in the way: a planned one may include a jump, and backs up for the run-up first.
 - Corridors the floor doesn't have are known, and walks go through the middle of the open doors.
 - No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.
-- Running into a wall is noticed in a second and a half, and the character steps to where the room is.
+- Running into a wall is noticed in a second and a half, and the character steps to where the room is. The same wall again: we walk somewhere else ourselves the third time, or to the open exit already the second time.
 - In a fight, 6 seconds without getting to the monster: we walk to it ourselves, around the possible traps. If that wakes others, only from the third try.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
 - Trap spots seen by players are added where Palantir knows few.
@@ -201,7 +202,7 @@ this file changes.
 ## 14. The exit and the end of a set
 
 - The exit's room is guessed from the map before it's in sight.
-- Monsters asleep next to the open exit are pulled one at a time until one is left. Tanks taking packs don't, unless one of them is a monster they fight alone (section 4): then those within 17 yalms of the exit count.
+- Monsters asleep next to the open exit are pulled one at a time until one is left. The one chosen stays chosen until it's pulled or can't be. Tanks taking packs don't, unless one of them is a monster they fight alone (section 4): then those within 17 yalms of the exit count.
 - Attacked on the exit with the transfer nearly done: we stay and fight there.
 - Fake exits (Heaven-on-High): a Safety disarms them. Without one, rest to 90-95% HP before stepping on. One that does nothing is left for the other.
 - The last floor has no monsters: we walk to its exit and use it, because the climb only counts then.

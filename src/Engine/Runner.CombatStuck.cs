@@ -235,7 +235,8 @@ public sealed unsafe partial class Runner
         combatWalkUntil = now + TimeSpan.FromSeconds(25);
         combatWalkStarted = now;
         escapeWalk = true;
-        if (!SafeMoveTo(goal, what, now, optional: true, nothingElse: stuckRepeats >= 2))
+        // To the exit, past a possible trap or two: refused, we stood there until the ordinary walk took the same way.
+        if (!SafeMoveTo(goal, what, now, optional: true, fewTrapsOk: cairn != null, nothingElse: stuckRepeats >= 2))
         {
             combatWalkUntil = DateTime.MinValue;
             escapeWalk = false;
