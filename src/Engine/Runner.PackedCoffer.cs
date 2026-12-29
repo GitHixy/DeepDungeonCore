@@ -97,6 +97,7 @@ public sealed partial class Runner
             packedCoffersLeft.Clear();
             lureFailed.Clear();
             onTheWay.Clear();
+            wokenOnTheWay.Clear();
             lureBlockedFor = 0;
             silverSkipNoted = false;
             EndLure();

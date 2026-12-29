@@ -31,6 +31,9 @@ public sealed partial class Runner
     /// </summary>
     private readonly HashSet<ulong> onTheWay = [];
 
+    /// <summary>Those among them that the walk wakes, with no way round: seen, or too close.</summary>
+    private readonly HashSet<ulong> wokenOnTheWay = [];
+
     private ulong guardHeldNote;
 
     private static string PassageWalk => $"the {Dungeon.Current.PassageName}";
@@ -41,6 +44,8 @@ public sealed partial class Runner
         // The walk to pull one of them out is ours too: it changes nothing about who is on the way.
         if ((safeWhat != PassageWalk && safeWhat != PassageCofferWalk) || GameActions.Player is not { } player) return;
         onTheWay.Clear();
+        wokenOnTheWay.Clear();
+        foreach (var w in AggroOnPath(player.Position, path, safeGoal)) wokenOnTheWay.Add(w.Mob.GameObjectId);
         foreach (var n in SleepersAround(player.Position, 70f))
         {
             var from = player.Position;
@@ -56,11 +61,12 @@ public sealed partial class Runner
         }
     }
 
-    /// <summary>Those still asleep in reach, with another one close enough to come along.</summary>
+    /// <summary>Those still asleep in reach, with another one close enough to come along, or that our walk wakes on its own.</summary>
     private List<IBattleNpc> GuardsOnTheWay(IPlayerCharacter player)
         => onTheWay.Count == 0 ? []
             : SleepersAround(player.Position, GuardsFrom)
-                .Where(n => onTheWay.Contains(n.GameObjectId) && SleepersAround(n.Position, n.HitboxRadius + AggroReach).Count > 1).ToList();
+                .Where(n => onTheWay.Contains(n.GameObjectId)
+                            && GuardRule.Pull(SleepersAround(n.Position, n.HitboxRadius + AggroReach).Count, wokenOnTheWay.Contains(n.GameObjectId))).ToList();
 
     /// <summary>
     /// The same while VBM does the walking: there's no path of ours to look along then, so those in sight across the straight way.
