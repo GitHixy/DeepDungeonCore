@@ -51,6 +51,9 @@ public interface IDungeonProfile
     /// <summary>The first floor of the deep half, where monsters hit hard enough to play it with more care (101 in the Palace).</summary>
     int DeepFloor { get; }
 
+    /// <summary>The last floor where the monsters asleep next to a gold coffer are pulled away with the way out open.</summary>
+    int GuardedGoldUpTo => 0;
+
     /// <summary>From this floor two monsters at once are too much for anyone but a tank: pairs are pulled apart too.</summary>
     int PairsApartFrom => DeepFloor;
 

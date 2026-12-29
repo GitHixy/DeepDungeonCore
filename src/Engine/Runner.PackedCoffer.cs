@@ -135,6 +135,7 @@ public sealed partial class Runner
         if (lureTarget == 0 && EasyPreyAround(player) && SeekPack(now, player)) return true;
 
         ForgetGuardsGone();
+        if (canLure && GuardedGold(now, player)) return true;
         // ------------------------------------------------ a coffer guarded by a pack
         var coffer = (Plan?.OpenChests ?? false) && !behindSchedule
             ? Plugin.ObjectTable
@@ -211,6 +212,25 @@ public sealed partial class Runner
         EndLure();
         // Nothing to lure: the next monster on the way to the Cairn rather than just the closest (Runner.PackSeek).
         return SeekPack(now, player);
+    }
+
+    /// <summary>The way out is open and one or two sleep next to a gold coffer: one by one, away from it. True while at it.</summary>
+    private bool GuardedGold(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        if (!Snap.PassageActive || behindSchedule || GameActions.Role == "Tank" || !(Plan?.OpenChests ?? false)) return false;
+        var (coffer, guards) = Plugin.ObjectTable
+            .Where(o => o.BaseId == Dungeon.Current.GoldCoffer && IsCoffer(o) && !packedCoffersLeft.Contains(o.GameObjectId)
+                        && Vector3.Distance(o.Position, player.Position) < DropReach && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0)
+            .OrderBy(o => Vector3.Distance(o.Position, player.Position))
+            .Select(o => (Coffer: o, Guards: SleepersAround(o.Position, GuardRadius)))
+            .FirstOrDefault(c => CofferDetour.GuardsWorth(c.Guards.Count, floor, Dungeon.Current.GuardedGoldUpTo, setToSpare, GameActions.HpRatio)
+                                 && !c.Guards.Any(n => Feared(n) || IsMimic(n) || KeptAtRange(n)));
+        if (coffer == null) return false;
+        var guard = guards.FirstOrDefault(n => n.GameObjectId == lureTarget) ?? guards.OrderBy(n => Vector3.Distance(n.Position, player.Position)).First();
+        if (Lure(now, player, guard, $"next to a gold coffer, {guards.Count} in all and the {Dungeon.Current.PassageName} open") == LureState.Busy) return true;
+        packedCoffersLeft.Add(coffer.GameObjectId);
+        Note($"Floor {floor}: leaving that coffer.");
+        return false;
     }
 
     /// <summary>A tank taking packs, and more monsters around that spot than a pack: asleep or walking, not in the fight yet.</summary>
@@ -326,7 +346,7 @@ public sealed partial class Runner
         // Close enough to hit it, and clear of the others' reach: pull from right here (a spot worked out in a
         // straight line can sit behind a wall).
         var shooter = !CanPullFromRange(player);
-        var pullReach = shooter ? GameActions.RangedPullReach - 1f - lureCloser : LureDistance + 2f;
+        var pullReach = shooter ? GameActions.RangedPullReach - 1f - lureCloser : LureDistance + 2f - lureCloser;
         var reachToGuard = Vector3.Distance(player.Position, guard.Position) - guard.HitboxRadius;
         var clearHere = !SleepersAround(player.Position, AggroReach + (lureSpotTight && lureSpotFor == guard.GameObjectId ? LureRule.TightSpot : LureRule.WideSpot) - 0.5f).Any(n => n.GameObjectId != guard.GameObjectId);
         // A caster's range often starts behind a corner: on until the monster is in sight.
@@ -424,6 +444,15 @@ public sealed partial class Runner
             var sent = GameActions.FirstStrike(guard, out var refused);
             Plugin.Log.Debug("Floor {Floor}: VBM isn't opening on {Name} at {Dist:F0} y, our own shot: {Result}, status {Status}",
                 floor, guard.En(), reachToGuard, sent ? "sent" : "refused", refused);
+            // Ready and turned down: something too small for our rays hides it. From closer, not again from here.
+            if (!sent && refused == 0 && pullReach > 10f)
+            {
+                lureCloser += 5f;
+                lureAtSpotSince = DateTime.MinValue;
+                lureBest = float.MaxValue;
+                lureProgressAt = now;
+                return LureState.Busy;
+            }
         }
         if (lureHeld && !ownShot) Vbm.Set("AIConfig", "ForbidMovement", "true");
         if (!lureHeld)

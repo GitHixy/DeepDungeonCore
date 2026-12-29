@@ -52,6 +52,15 @@ public static class CofferDetour
     public static bool Far(bool deep, System.TimeSpan setToSpare, float distance, float hp)
         => Plenty(setToSpare) && distance < FarReach && hp >= (deep ? 0.9f : 0.8f);
 
+    /// <summary>
+    /// A gold coffer with one or two asleep next to it, once the way out is open: they're pulled out one by one first. A
+    /// damage dealer's fight against one with company near costs a death in 900 to 3,300 in the Palace, in 400 on the easier floors of
+    /// Heaven-on-High and Pilgrim's Traverse, but in 50 to 140 in Eureka Orthos.
+    /// </summary>
+    /// <param name="upTo">The last floor for it, 0 for nowhere.</param>
+    public static bool GuardsWorth(int guards, int floor, int upTo, System.TimeSpan setToSpare, float hp)
+        => guards is 1 or 2 && floor <= upTo && Plenty(setToSpare) && hp >= 0.7f;
+
     /// <summary>The way there once planned: through the doors it can be far longer, and a coffer isn't worth waking anyone.</summary>
     public static bool FarWayWorth(float walk, int woken) => walk <= FarWalk && woken == 0;
 

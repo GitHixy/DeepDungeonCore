@@ -28,7 +28,7 @@ this file changes.
 
 - Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
 - Monsters that blow up as they die (Orthos Gelato) count as killed about 2 seconds later. With the exit closed, its count at 5 of 11 or more and nothing else on us, no new fight starts until then.
-- A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from.
+- A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from. If the game refuses the shot, we step 5 yalms closer and try again.
 - Of two or more asleep together, the one that hits much harder is pulled out first, while HP and defensives are at their best.
 - Not for tanks: a monster walking about in the same room as those asleep is pulled first, or it joins the fight halfway.
 - Mimics are pulled one at a time from range when others sleep next to them, by tanks too.
@@ -178,6 +178,7 @@ this file changes.
 - Dropped by monsters: up to 30 yalms away, 15 above floor 180.
 - With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry or on the deep floors. Gold ones get the 25 on the deep floors too, with 5 minutes or more to spare in the set. Late, a gold one within 5 yalms is opened also before the exit is open. Gold ones up to 50 with 10 minutes or more to spare in the set, up to those same floors as the line below. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
 - Gold in other rooms, with the exit open, on every floor. With 10 minutes or more to spare and 80% HP (90% on the deep floors): those up to 80 yalms away and 100 on foot, only if nobody is asleep around it and the way there passes no possible trap and wakes no one.
+- Gold with one or two asleep next to it, within 30 yalms and with the exit open: everyone but tanks pulls them away one by one first, with 10 minutes to spare and 70% HP. On every floor of Palace of the Dead, up to 70 in Heaven-on-High and Pilgrim's Traverse, never in Eureka Orthos.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a Heaven-on-High climb the same goes for 7-30 while there's room for a magicite.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. Heaven-on-High title runs with three magicites, one of them not an Elder: it's opened while the exit's count is under 7, and if there's a magicite inside, a non-Elder one is used to make room. The free gold ones around it are still opened.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
