@@ -57,22 +57,23 @@ public sealed unsafe partial class Runner
     private Vector3? coneExit;
     private DateTime coneNotedUntil = DateTime.MinValue;
 
-    /// <summary>
-    /// Angles of the gazes that are a cone with no marker on the ground to read it from. Cursed Gaze (Orthonaga): 26 of
-    /// them in replays hit up to 42 degrees off its front and never from 70 on, whichever way we faced.
-    /// </summary>
-    private static readonly Dictionary<uint, int> GazeFans = new() { [32448] = 120 };
-
     /// <summary>The cone a gaze reaches. Null when it's all around, or its angle isn't known.</summary>
     private static DodgeSpot.Zone? GazeCone(IBattleNpc n)
     {
         if (ConeNotGaze(n.CastActionId)
             || Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is not { CastType: 3 or 13, EffectRange: > 0 } a) return null;
         var degrees = DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText())
-                      ?? (GazeFans.TryGetValue(n.CastActionId, out var measured) ? measured : null);
+                      ?? (GazeRule.Fans.TryGetValue(n.CastActionId, out var measured) ? measured : null);
         return degrees is { } d
             ? DodgeSpot.Zone.Cone(n.Position, n.Rotation, a.EffectRange + (a.CastType == 3 ? n.HitboxRadius : 0f), d, 0.5f) : null;
     }
+
+    /// <summary>Clear of a gaze's cone, and nothing more to do about it.</summary>
+    private static bool ClearOfGaze(IBattleNpc n, Vector3 at)
+        => GazeCone(n)?.Safe(at) == true && !GazeRule.TurnToo(n.CastActionId, GameActions.FlatDistance(n.Position, at), GazeReach(n.CastActionId) + n.HitboxRadius);
+
+    private static float GazeReach(uint actionId)
+        => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(actionId)?.EffectRange ?? 0f;
 
     /// <summary>
     /// The nearest way out of the cone we can walk before the cast ends, clear of walls, traps and the others' areas: still
@@ -120,7 +121,7 @@ public sealed unsafe partial class Runner
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting
                         && (bossFloor ? IsBossGazeWeHandle(n.CastActionId) : IsGaze(n.CastActionId) || IsBossGazeWeHandle(n.CastActionId))
                         && Vector3.Distance(n.Position, player.Position) < 30f
-                        && GazeCone(n)?.Safe(player.Position) != true)
+                        && !ClearOfGaze(n, player.Position))
             .OrderBy(n => n.TotalCastTime - n.CurrentCastTime)
             .FirstOrDefault();
 
@@ -143,7 +144,7 @@ public sealed unsafe partial class Runner
             EndLookAway();
             known = false;
         }
-        if (!known && CastDue(caster) && GazeCone(caster) is { } cone && OutOfCone(caster, cone, player.Position, left) is { } side)
+        if (!known && CastDue(caster) && GazeCone(caster) is { } cone && !cone.Safe(player.Position) && OutOfCone(caster, cone, player.Position, left) is { } side)
         {
             if (now >= coneNotedUntil)
                 Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()} only reaches its front, out of it ({left:F1}s).");
