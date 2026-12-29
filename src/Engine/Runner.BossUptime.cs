@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using AutoPalace.Dungeons;
 using AutoPalace.Game;
@@ -25,6 +26,33 @@ public sealed unsafe partial class Runner
     }
 
     private bool? burstHeld;
+    private bool burstGauge;
+    private readonly HashSet<ulong> addsSeen = [];
+    private DateTime addsFellAt = DateTime.MinValue;
+    /// <summary>This wave gets the burst; null until its adds can be hit.</summary>
+    private bool? burstThisWave;
+
+    /// <summary>The adds of the wave on the field get the job's burst, or it's too late for them and it stays for the next.</summary>
+    private bool BurstForThisWave(IReadOnlyCollection<IBattleNpc> enemies, uint job)
+    {
+        var now = DateTime.UtcNow;
+        // The boss is the first one seen, alone. A wave's three fall within a couple of seconds.
+        var fresh = false;
+        foreach (var n in enemies) fresh |= addsSeen.Add(n.GameObjectId);
+        if (enemies.Count < 2) return false;
+        if (fresh && now - addsFellAt > TimeSpan.FromSeconds(20))
+        {
+            addsFellAt = now;
+            burstThisWave = null;
+        }
+        if (burstThisWave is { } decided) return decided;
+        var skill = BossRule.BurstSkill(job);
+        var readyIn = skill == 0 ? 0f : RecastLeft(skill);
+        var inTime = BossRule.BurstInTime((now - addsFellAt).TotalSeconds, readyIn);
+        burstThisWave = inTime;
+        if (!inTime) Note($"Floor {floor}: the burst is {readyIn:F0} s away, too late for these adds: kept for the next ones.");
+        return inTime;
+    }
 
     /// <summary>
     /// Where a boss's adds have to die in time, the job's burst waits for them: every minute VBM spends it on the boss just
@@ -33,16 +61,30 @@ public sealed unsafe partial class Runner
     private void BurstForAdds()
     {
         bool? want = null;
+        bool? gauge = null;
+        if (!GameActions.InCombat && addsSeen.Count > 0)
+        {
+            addsSeen.Clear();
+            addsFellAt = DateTime.MinValue;
+            burstThisWave = null;
+        }
         var job = GameActions.Player?.ClassJob.RowId ?? 0;
         if (Snap.IsBossFloor && GameActions.InCombat && !GameActions.IsDead && Dungeon.Current.AddsEnrageAfter(floor) > 0 && BossRule.KeepsBurstForAdds(job))
-            want = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable) < 2;
+        {
+            var enemies = Plugin.ObjectTable.OfType<IBattleNpc>().Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable).ToList();
+            want = !BurstForThisWave(enemies, job);
+            // The gauge isn't on a timer: it goes on any adds there are.
+            gauge = enemies.Count >= 2;
+        }
         else if (BossLastPhase is { } phase && GameActions.InCombat && !GameActions.IsDead && job == BossRule.Warrior)
             want = LastPhaseRule.HoldBurst(phase, BossHpLeft(), lastPhaseBegun);
-        if (want == burstHeld) return;
+        var spend = gauge ?? want == false;
+        if (want == burstHeld && spend == burstGauge) return;
         burstHeld = want;
+        burstGauge = spend;
         // Given back whatever the job is now: it can have changed since.
         var ok = true;
-        if (want == null || job == BossRule.Warrior) ok &= Vbm.HoldWarriorBurst(Config.VbmPreset, want);
+        if (want == null || job == BossRule.Warrior) ok &= Vbm.HoldWarriorBurst(Config.VbmPreset, want, spend);
         ok &= Vbm.HoldBurst(Config.VbmPreset, want == true ? job : 0);
         Plugin.Log.Debug("Floor {Floor}: burst {Burst}: {Ok}", floor, want switch { true => "kept", false => "now", _ => "back to VBM" }, ok);
     }

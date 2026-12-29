@@ -18,6 +18,20 @@ public static class BossRule
     /// <summary>Jobs whose burst is kept for a boss's adds that have to die in time.</summary>
     public static bool KeepsBurstForAdds(uint job) => job == Warrior || BurstTracks.For(job).Count > 0;
 
+    /// <summary>
+    /// The tanks' burst comes back every 60 s and the shrublets every 56.5: each wave gets it later. Pressed within 8 s of
+    /// their fall it killed all three in time 8 times out of 10, 12 s after it never did, and the next wave had none either.
+    /// </summary>
+    private const float BurstWorthUntil = 12f;
+
+    /// <summary>The skill a tank's burst hangs on, 0 for the jobs whose damage doesn't follow one a minute long.</summary>
+    public static uint BurstSkill(uint job) => job switch { 19 => 20, Warrior => 7389, 32 => 7390, 37 => 16138, _ => 0 };
+
+    /// <summary>The burst can still kill this wave: otherwise it's kept whole for the next one.</summary>
+    /// <param name="fallenFor">Seconds since this wave's adds can be hit.</param>
+    /// <param name="readyIn">Seconds until the burst is ready.</param>
+    public static bool BurstInTime(double fallenFor, float readyIn) => fallenFor + readyIn <= BurstWorthUntil;
+
     /// <summary>What a tank does about adds that enrage after a boss's cast.</summary>
     /// <param name="castLeft">Seconds left of that cast, null when it isn't being cast.</param>
     public static bool Brace(float? castLeft, int adds) => adds > 0 && castLeft is <= BraceLead;

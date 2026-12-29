@@ -25,6 +25,8 @@ public readonly record struct StoneMoment(
     public bool Title { get; init; }
     /// <summary>One on us is about to blow itself up, for more than we have left.</summary>
     public bool Doomed { get; init; }
+    /// <summary>Two or more of a boss's adds are alive and about to enrage.</summary>
+    public bool AddsEnraging { get; init; }
     /// <summary>Monsters alive within 40 y, those on us included.</summary>
     public int MonstersNear { get; init; }
     /// <summary>How far the way out is from open, 0 to 11.</summary>
@@ -157,6 +159,7 @@ public sealed unsafe partial class Runner
             PassageProgress = Snap.PassageProgress,
             RoomWanted = StoneRoomWanted,
             Doomed = blowUpKills,
+            AddsEnraging = enemies.Count(n => n.IsTargetable) >= 3 && AddsAboutToEnrage(),
             MonstersNear = enemies.Count(n => me != null && n.IsTargetable && GameActions.FlatDistance(n.Position, me.Position) < 40f),
             BadEnchantment = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.HasAnyStatus(Ids.BadEnchantments)
                              || (Dungeon.Current.VotiveEffects.TryGetValue(Snap.CurrentEnchantment, out var lit) && lit.Bad),

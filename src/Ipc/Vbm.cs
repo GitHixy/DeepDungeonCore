@@ -230,8 +230,8 @@ public sealed class Vbm
         return ok;
     }
 
-    /// <summary>The Warrior's Inner Release and gauge wait (true) or go out (false); null gives them back to VBM.</summary>
-    public bool HoldWarriorBurst(string preset, bool? hold)
+    /// <summary>The Warrior's Inner Release waits (true) or goes out (false), its gauge apart; null gives both back to VBM.</summary>
+    public bool HoldWarriorBurst(string preset, bool? hold, bool spendGauge)
     {
         var ok = true;
         foreach (var name in new[] { preset, FocusName(preset) })
@@ -239,7 +239,7 @@ public sealed class Vbm
             if (hold is { } wait)
             {
                 ok &= SetTransient(name, WarriorModule, "IR", wait ? "Delay" : "Automatic");
-                ok &= SetTransient(name, WarriorModule, "Burst", wait ? "Conserve" : "Spend");
+                ok &= SetTransient(name, WarriorModule, "Burst", spendGauge ? "Spend" : "Conserve");
                 continue;
             }
             ClearTransient(name, WarriorModule, "IR");
