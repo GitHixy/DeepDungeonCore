@@ -746,6 +746,7 @@ public sealed unsafe partial class Runner
     private DateTime lastDrag = DateTime.MinValue;
     private Vector3 dragGoal;
     private int dragsThisFloor;
+    private int patrolDrags;
     private int dragFloor;
     /// <summary>Monsters that didn't follow a drag (casters stand and cast): no more drags while they're in the fight.</summary>
     private readonly System.Collections.Generic.HashSet<ulong> wontFollow = [];
@@ -859,9 +860,9 @@ public sealed unsafe partial class Runner
         if (BackOffAfterPull(now, player) || TurnBack(now, player)) return;
         // Sleepers stay where they are, a patrol is here in a few seconds: it doesn't wait for the rest of the fifteen.
         if (now - lastDrag < TimeSpan.FromSeconds(arriving.Count > 0 ? 3 : 15)) return;
-        // VBM can head back toward the same pack after every drag: three a floor, none once we're behind schedule.
-        if (dragFloor != floor) { dragFloor = floor; dragsThisFloor = 0; }
-        if (behindSchedule || dragsThisFloor >= 5) return;
+        // VBM can head back toward the same pack after every drag: a few a floor, none once we're behind schedule.
+        if (dragFloor != floor) { dragFloor = floor; dragsThisFloor = patrolDrags = 0; }
+        if (!LureRule.MayPullAway(behindSchedule, dragsThisFloor, patrolDrags, arriving.Count > 0)) return;
 
         var engagedList = Plugin.ObjectTable.OfType<IBattleNpc>()
             .Where(n => GameActions.IsEnemy(n) && !n.IsDead
@@ -880,7 +881,7 @@ public sealed unsafe partial class Runner
                         && Vector3.Distance(n.Position, player.Position) < n.HitboxRadius + AggroReach + 3f)
             .ToList();
         var comers = arriving.Where(a => near.All(n => n.GameObjectId != a.Id)).ToList();
-        if (near.Count == 0 && comers.Count == 0) return;
+        if ((near.Count == 0 && comers.Count == 0) || !LureRule.MayPullAway(behindSchedule, dragsThisFloor, patrolDrags, comers.Count > 0)) return;
 
         // Away from all of them: the opposite of their average direction, then 35 and 70 degrees either side,
         // far enough that the fight (our monster stops a few yards from us) ends up clear of every sleeper's reach.
@@ -987,7 +988,6 @@ public sealed unsafe partial class Runner
         }
 
         dragged = engagedList.Select(n => n.GameObjectId).ToList();
-        if (dragFloor != floor) { dragFloor = floor; dragsThisFloor = 0; }
         dragHeld = true;
         dragSince = now;
         dragGap = float.MaxValue;
@@ -1000,7 +1000,8 @@ public sealed unsafe partial class Runner
             EndDrag();
             return;
         }
-        dragsThisFloor++;
+        if (comers.Count > 0) patrolDrags++;
+        else dragsThisFloor++;
         LastDragFromTrail = trail.Contains(onMesh);
         if (comers.Count > 0)
         {

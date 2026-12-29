@@ -12,6 +12,12 @@ public static class LureRule
     public static int Company(bool noItems, bool noRegen, bool tank, bool late, int floor, int pairsApartFrom)
         => noItems || (!tank && !late && (noRegen || floor >= pairsApartFrom)) ? 1 : 2;
 
+    /// <summary>
+    /// Whether a fight may still be moved on this floor. From sleepers five times: they stay where they are, and VBM can go back to them
+    /// each time. A patrol comes only once each way: counted apart, or the first two of a floor leave none for the next four.
+    /// </summary>
+    public static bool MayPullAway(bool late, int fromSleepers, int fromPatrols, bool patrol) => !late && (patrol ? fromPatrols < 12 : fromSleepers < 5);
+
     /// <summary>One that a tank fights with nothing else around (the profile's <c>FoughtAlone</c>) never goes with another, packs or not.</summary>
     public static bool NeverTogether(bool tank, bool alone, int company, bool aloneAmongThem) => tank && company > 0 && (alone || aloneAmongThem);
 
