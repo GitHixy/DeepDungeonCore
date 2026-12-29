@@ -49,6 +49,13 @@ public sealed class BeastAbility
                             && !Note.Contains("forward", StringComparison.OrdinalIgnoreCase);
     /// <summary>One half of the room, then the other right after it (Left-sided Shockwave).</summary>
     public bool BothSides => Directional && Note.Contains("both sides", StringComparison.OrdinalIgnoreCase);
+    /// <summary>
+    /// Which half goes first, where only the note says it: 1 its left, -1 its right, 0 not written. The Invoked Gusion's Smites are
+    /// cast straight ahead.
+    /// </summary>
+    public int FirstSide => !BothSides ? 0 : FirstHalf("left") ? 1 : FirstHalf("right") ? -1 : 0;
+    private bool FirstHalf(string side)
+        => System.Text.RegularExpressions.Regex.IsMatch(Note, $@"first\s+{side} side", System.Text.RegularExpressions.RegexOptions.IgnoreCase);
     /// <summary>A charge that returns down its own line right after, with no marker (One-two March).</summary>
     public bool ComesBack => Note.Contains("back to the original position", StringComparison.OrdinalIgnoreCase);
     /// <summary>A blast around it, then right after, with no cast, everything but that same circle (Growing Circles of Ablution).</summary>

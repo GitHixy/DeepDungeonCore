@@ -18,6 +18,9 @@ public sealed unsafe partial class Runner
     /// <summary>How long after the first part the second can still come: measured for the charge, which hits 3.6 s later.</summary>
     private const float OtherHalfFor = 2.5f, WayBackFor = 3.9f;
 
+    /// <summary>The Invoked Gusion's other half hits 3.3 s after the first, for four times a damage dealer's HP.</summary>
+    private const float SmiteHalfFor = 3.9f;
+
     /// <summary>A blast and donut pair: the second hits 3.3 s after the first, on the same circle of 10 y.</summary>
     private const float TurnedOutFor = 3.6f, PairRadius = 10f;
 
@@ -66,15 +69,15 @@ public sealed unsafe partial class Runner
 
     private void NoteSideCast(IBattleNpc n, BeastAbility move, DateTime now)
     {
-        var facing = CastFacing(n);
-        if (move.BothSides) 
+        var facing = HalfFacing(n) ?? CastFacing(n);
+        if (move.BothSides)
         {
             var (from, range) = (n.Position, CastRow(n)?.EffectRange ?? 20);
-            NoteSecondPart(n, spare => DodgeSpot.Zone.Cone(from, facing + MathF.PI, range, 180, spare), OtherHalfFor, now);
+            NoteSecondPart(n, spare => DodgeSpot.Zone.Cone(from, facing + MathF.PI, range, 180, spare), HalfFacing(n) != null ? SmiteHalfFor : OtherHalfFor, now);
         }
         if (sideCastNoted == (n.GameObjectId, n.CastActionId)) return;
         sideCastNoted = (n.GameObjectId, n.CastActionId);
-        Plugin.Log.Debug("Floor {Floor}: {Move} from the {Name} goes to its {Side}, VBM steps out of it", floor, ActionName(n.CastActionId), n.En(),
+        Plugin.Log.Debug("Floor {Floor}: {Move} from the {Name} goes to its {Side} first", floor, ActionName(n.CastActionId), n.En(),
             MathF.Sin(facing - n.Rotation) > 0 ? "left" : "right");
     }
 

@@ -38,7 +38,7 @@ this file changes.
 - Pilgrim's Traverse 76-79 and 86-89: Forgiven Corruption and Invoked Baal cast an attack that kills from 45 yalms while nobody fights them. We hide behind a wall from it, from both if two cast at once. With no cover in reach the caster is pulled, which ends it.
 - Nothing left to fight in sight, the exit still closed and nobody moving for five seconds: on to another room at once.
 - Nothing in sight for 8 seconds: a walk to where monsters usually stand, from the maps players share. After that, to rooms not seen yet.
-- Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away. With the open exit past one, even rooms away, we stand back and watch it up to 45 seconds at a time for that moment. Others asleep on every way there are first pulled out from range, one by one, and fought away from it.
+- Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away. With the open exit past one, even rooms away, we stand back and watch it up to 45 seconds at a time for that moment. Others asleep on every way there are first pulled out from range, one by one, and fought away from it. One that walks toward a fight is never taken with the pack: tanks move away from it too.
 - The Forgiven Doubts of Pilgrim's Traverse 61-64 are invisible until we're close, and notice us from every side. We count them among the monsters asleep all the same: walks go round them, and nobody but tanks fights next to one.
 - The mandragoras an Alteration makes never attack first and die in a hit: nobody goes round them or counts them as guards. They count for the exit like any kill, so up to 70 yalms away they come first, unless another monster sleeps next to them or on the way.
 - Monsters that hear: near them we walk instead of running. In a fight as well, from 50% HP, while no monster is casting and we have nothing to get away from. Tanks taking packs don't.
@@ -108,7 +108,8 @@ this file changes.
 - Each monster's cast is judged by its own entry in the guide, not by another monster's move of the same name: Traverse Queen's Unfinal Sting is dodged, never stunned.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
 - Pilgrim's Traverse and Heaven-on-High: BossMod no longer spends the interrupt on just any cast. With a Traverse Gnoll in the fight (81-83), interrupt and stun wait for its Maul, whatever else is cast.
-- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible. Otherwise nothing at all from 0.8 s before it lands until it's gone; another area on us: out of it first, or invulnerability.
+- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible. Otherwise nothing at all from 2 s before it lands until it's gone: a skill used in the last second kills too. Another area on us: out of it first, or invulnerability.
+- Triple and Quadruple Blow (Invoked Humbaba, Pilgrim's Traverse 86-89) always end with Bellows, a cone in front of it that kills. Ranged jobs walk up to it during the blows: from there, behind it is one step away.
 - Casters and healers have neither, and dodge.
 
 ## 8. Defensives
@@ -184,6 +185,7 @@ this file changes.
 - Gold with one or two asleep next to it, within 30 yalms and with the exit open: everyone but tanks pulls them away one by one first, with 10 minutes to spare and 70% HP. On every floor of Palace of the Dead, up to 70 in Heaven-on-High and Pilgrim's Traverse, never in Eureka Orthos.
 - A magicite or a Poisonfruit that killed the whole floor: with ten minutes to spare, the other rooms are searched for gold, and silver where it's fetched, before the way out.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a climb the same goes for every floor, from 7 in Heaven-on-High, while there's room for a magicite or an incense.
+- Late, on Eureka Orthos from floor 51: a silver coffer within 10 yalms is still opened with room for a demiclone and 95% HP.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. Heaven-on-High title runs with three magicites, one of them not an Elder: it's opened while the exit's count is under 7, and if there's a magicite inside, a non-Elder one is used to make room. The free gold ones around it are still opened.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
 - A possible trap on every way there: tried again from other places, five times at most.

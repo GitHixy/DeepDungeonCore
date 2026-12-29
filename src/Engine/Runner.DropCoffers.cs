@@ -301,9 +301,13 @@ public sealed partial class Runner
 
         // Late, with the way out still closed: only one we're passing.
         bool NextToUs(IGameObject o)
-            => (floorOverdue || behindSchedule) && o.BaseId == Dungeon.Current.GoldCoffer && !dropTried.Contains(o.GameObjectId)
+            => (floorOverdue || behindSchedule) && !dropTried.Contains(o.GameObjectId)
                && now - onCairnAt > TimeSpan.FromSeconds(10)
-               && CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true)
+               && (o.BaseId == Dungeon.Current.GoldCoffer
+                       && CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true)
+                   || o.BaseId == Dungeon.Current.SilverCoffer
+                       && SilverRule.WorthItLate(floor, Dungeon.Current.LateSilverFrom, Snap.Stones.Count(s => s == 0),
+                           GameActions.FlatDistance(player.Position, o.Position), (float)player.CurrentHp / player.MaxHp))
                && !Walls.WalkBlocked(player.Position, o.Position);
 
         bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && (SteelWanted || CofferDetour.Plenty(setToSpare));

@@ -17,6 +17,7 @@ public sealed unsafe partial class Runner
 
     private bool closingIn;
     private Vector3 closeInGoal;
+    private DateTime blowSeen = DateTime.MinValue;
 
     private void CloseInOnSlow()
     {
@@ -31,8 +32,10 @@ public sealed unsafe partial class Runner
             Vbm.Set("AIConfig", "ForbidMovement", "false");
             return;
         }
-        var at = GameActions.Player!.Position;
-        if (!closingIn) Note($"Floor {floor}: {(Plugin.TargetManager.Target as IBattleNpc)?.En()} can be hit safely for now, going in.");
+        var (at, now) = (GameActions.Player!.Position, DateTime.UtcNow);
+        if (!closingIn)
+            Note(now - blowSeen < TimeSpan.FromSeconds(4) ? $"Floor {floor}: Bellows comes after these blows, going next to it to step behind in time."
+                : $"Floor {floor}: {(Plugin.TargetManager.Target as IBattleNpc)?.En()} can be hit safely for now, going in.");
         closingIn = true;
         Vbm.Set("AIConfig", "ForbidMovement", "true");
         // Its rotation walks too, to where it thinks we should stand.
@@ -52,7 +55,8 @@ public sealed unsafe partial class Runner
     {
         var player = GameActions.Player;
         if (player == null || !GameActions.InCombat || GameActions.IsDead || GameActions.Transformed || Snap.IsBossFloor || dodgeHeld || lookingAway
-            || Halted || dragHeld || passageHold || GameActions.Role is not ("Tank" or "Melee") || DungeonMovementHold() != null) return null;
+            || Halted || dragHeld || passageHold || DungeonMovementHold() != null) return null;
+        if (GameActions.Role is not ("Tank" or "Melee")) return NextToBlows(player);
         if (Plugin.TargetManager.Target is not IBattleNpc { IsDead: false } target)
         {
             // Alone with it, VBM can be left without a target.
@@ -79,4 +83,28 @@ public sealed unsafe partial class Runner
         if (AreasBeingCast().Any(a => !a.Zone.Safe(spot) || !a.Zone.Safe(at))) return null;
         return Walls.Clear(at, spot) ? spot : null;
     }
+
+    /// <summary>See <see cref="BlowsRule"/>. The step behind it is VBM's, as for whoever fights it from close by.</summary>
+    private Vector3? NextToBlows(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        var (at, now) = (player.Position, DateTime.UtcNow);
+        IBattleNpc? beast = null;
+        foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
+        {
+            if (n.IsDead || !GameActions.IsEnemy(n) || !InFight(n) || n.TargetObjectId != player.GameObjectId || Vector3.Distance(n.Position, at) > 25f) continue;
+            var casting = n.IsCasting ? n.CastActionId : 0;
+            if (BlowsRule.IsBlow(casting)) (blowSeen, blowFrom) = (now, n.GameObjectId);
+            if (n.GameObjectId == blowFrom && BlowsRule.ComeIn(false, casting, (float)(now - blowSeen).TotalSeconds)) beast = n;
+        }
+        if (beast == null) return null;
+        var away = at - beast.Position;
+        away.Y = 0;
+        var distance = away.Length();
+        var reach = beast.HitboxRadius + player.HitboxRadius;
+        var spot = distance <= (closingIn ? reach + 0.8f : reach) || distance < 0.1f ? at : beast.Position + away * (reach / distance);
+        if (AreasBeingCast().Any(a => !a.Zone.Safe(spot) || !a.Zone.Safe(at)) || SleepersAround(spot, AggroReach).Count > 0) return null;
+        return Walls.Clear(at, spot) ? spot : null;
+    }
+
+    private ulong blowFrom;
 }

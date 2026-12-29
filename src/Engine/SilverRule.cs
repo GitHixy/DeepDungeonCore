@@ -24,6 +24,15 @@ public static class SilverRule
     /// <summary>The HP share under which none is opened, by us or by VBM.</summary>
     public static float OpenFrom(bool hunting) => hunting ? 0.95f : 0.85f;
 
+    /// <summary>
+    /// Late, one this close is still opened on the deep floors where a stone is worth more than the seconds. Never without room for it.
+    /// </summary>
+    public const float LateReach = 10f;
+
+    /// <param name="from">The first floor for it, 0 for nowhere (<see cref="Dungeons.IDungeonProfile.LateSilverFrom"/>).</param>
+    public static bool WorthItLate(int floor, int from, int freeStoneSlots, float distance, float hp)
+        => from > 0 && floor >= from && freeStoneSlots > 0 && distance <= LateReach && hp >= OpenFrom(true);
+
     public static bool WorthTheWalk(bool hunting, float distance, float hp, bool late, bool met = false)
         => hunting && !late && distance < CofferDetour.Reach(met) && hp >= OpenFrom(true);
 }

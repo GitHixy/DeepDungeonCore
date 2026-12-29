@@ -103,6 +103,7 @@ public sealed unsafe partial class Runner
                 NoteSideCast(n, a, now);
                 continue;
             }
+            if (HalfFacing(n) != null) NoteSideCast(n, a, now);
             // Only a cone the game's sheet gives the width of.
             if ((a.Directional && !a.Backward || ConeAfterAll(n, a)) && AreaOf(n) is { } ahead) Zoned(n, ahead);
             if (caster != null && !(a.HideFrom && (!move!.HideFrom || CastLeft(n) < CastLeft(caster)))) continue;
@@ -163,10 +164,11 @@ public sealed unsafe partial class Runner
         else if (move.Directional || cone)
         {
             // Where the cone goes: out of its nose, or out of its back.
-            var turned = cone ? CastFacing(caster) : caster.Rotation;
+            var half = HalfFacing(caster);
+            var turned = half ?? (cone ? CastFacing(caster) : caster.Rotation);
             var facing = new Vector3(MathF.Sin(turned), 0, MathF.Cos(turned)) * (move.Backward ? -1f : 1f);
-            // Already well out of it (more than 75° off its middle): stay and keep hitting.
-            if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos(75f * MathF.PI / 180f)) { HoldStill(); return; }
+            // Already well out of it (more than 75° off its middle, 100° of half a room's): stay and keep hitting.
+            if (len >= 0.5f && Vector3.Dot(dir, facing) <= MathF.Cos((half != null ? 100f : 75f) * MathF.PI / 180f)) { HoldStill(); return; }
             if (!move.Backward && AnotherWayOut(caster, player.Position, now)) return;
             // Clear of it in front too, past its reach, or on the way to such a spot (from a dodge of two at once): the way
             // round to its back would run through the cone just before it lands.
@@ -183,7 +185,7 @@ public sealed unsafe partial class Runner
             var nearest = move.Backward || aside != null ? null : NearestOut(goal);
             goal = nearest ?? goal;
             if (BetterTaken(goal)) { TakeIt(); return; }
-            how = nearest != null ? "to the nearest spot out of it" : aside != null ? "to a spot safe from the other one too" : move.Backward ? "getting in front of it" : "getting behind it";
+            how = nearest != null ? "to the nearest spot out of it" : aside != null ? "to a spot safe from the other one too" : move.Backward ? "getting in front of it" : half != null ? "to its other side" : "getting behind it";
         }
         else if (move.GetOut || move.DrawsIn)
         {
@@ -414,6 +416,10 @@ public sealed unsafe partial class Runner
 
     private static bool CastSideways(IBattleNpc n) => DodgeSpot.Sideways(CastFacing(n), n.Rotation);
 
+    /// <summary>The middle of the half of the room it hits first, when the cast itself goes straight ahead and only the guide tells.</summary>
+    private static float? HalfFacing(IBattleNpc n)
+        => !CastSideways(n) && Bestiary.Ability(n.CastActionId) is { FirstSide: not 0 and var side } ? CastFacing(n) + side * MathF.PI / 2 : null;
+
     /// <summary>
     /// One VBM fights from out of its reach, going in to hit only while it casts. Standing off isn't being stuck, and its
     /// cast is left at the end: leaving at the start gives up the only time to hit it.
@@ -618,6 +624,7 @@ public sealed unsafe partial class Runner
         if (Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(n.CastActionId) is not { EffectRange: > 0 } a) return null;
         // Types 3 and 4 start at the hitbox's edge, 12 and 13 at the caster's middle.
         var length = a.EffectRange + (a.CastType is 3 or 4 ? n.HitboxRadius : 0f);
+        if (HalfFacing(n) is { } half) return DodgeSpot.Zone.Cone(n.Position, half, length, 180, spare);
         var facing = CastFacing(n);
         if (a is { CastType: 11, XAxisModifier: > 0 }) return DodgeSpot.Zone.Cross(n.Position, facing, length, a.XAxisModifier, spare);
         if (a.CastType is 4 or 12 && a.XAxisModifier > 0) return DodgeSpot.Zone.Line(n.Position, facing, length, a.XAxisModifier, spare);
@@ -808,8 +815,13 @@ public sealed unsafe partial class Runner
         if (player == null || GameActions.IsDead || Snap.IsBossFloor || !GameActions.InCombat
             || GameActions.Transformed || GameActions.Misdirected || dodgeHeld || passageHold || DungeonMovementHold() != null
             // A tank's pack is fought where it stands, but for one just pulled from range and a room with too many.
-            || (TankPacks && !dragHeld && pulledOut == 0 && !TooCrowded(player.Position)))
+            || (TankPacks && !dragHeld && pulledOut == 0 && !TooCrowded(player.Position) && !BeastClose()))
         { EndDrag(); return; }
+        // One that must never notice us is no part of a pack.
+        bool BeastClose()
+            => !NeverWakeHandled && (NeverWakes(player.Position, KeepClearRule.Noticed).Count > 0
+                                     || arriving.Any(w => Plugin.ObjectTable.SearchById(w.Id) is IBattleNpc n && NeverWake(n)));
+
         if (ring)
         {
             if (dragHeld) Plugin.Log.Debug("Floor {Floor}: pull-away over, a ring comes after {Cast}", floor, ActionName(Accelerate));
@@ -1070,7 +1082,8 @@ public sealed unsafe partial class Runner
             if (patrolsTold.Add(w.Id))
                 Plugin.Log.Debug("Floor {Floor}: patrol {Id:X} ({Name}) coming, within reach in {Seconds:F1} s, {Yalms:F0} y away, {Way}{Packs}", floor, w.Id,
                     (Plugin.ObjectTable.SearchById(w.Id) as IBattleNpc)?.En(), seconds, GameActions.FlatDistance(w.Way[0], player.Position),
-                    w.KnownRound ? "on its round" : "straight on", TankPacks ? ", taken with the pack" : "");
+                    w.KnownRound ? "on its round" : "straight on",
+                    TankPacks && !(Plugin.ObjectTable.SearchById(w.Id) is IBattleNpc beast && NeverWake(beast)) ? ", taken with the pack" : "");
         return arriving.Select(a => a.Walker).ToList();
     }
 

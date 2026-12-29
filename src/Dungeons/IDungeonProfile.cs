@@ -260,6 +260,9 @@ public interface IDungeonProfile
     /// <summary>The floors where they're fetched for the stones in them: on the climb, while there's room for one.</summary>
     (int From, int To) StoneHunt => (0, 0);
 
+    /// <summary>From this floor a silver coffer next to us is opened even when late, for the stone it may hold; 0 for nowhere.</summary>
+    int LateSilverFrom => 0;
+
     /// <summary>The floors where gold coffers off the way are fetched while no Steel is held for the boss.</summary>
     (int From, int To) SteelHunt => (0, 0);
 
