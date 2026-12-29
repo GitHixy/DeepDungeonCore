@@ -210,6 +210,37 @@ public static unsafe class GameActions
         return ActionManager.GetActionInRangeOrLoS(action, (CsGameObject*)me.Address, (CsGameObject*)target.Address) is not (outOfSight or outOfRange);
     }
 
+    /// <summary>The first ranged attack of the jobs that have neither a ranged pull nor a first shot of their own here.</summary>
+    private static readonly Dictionary<string, uint> FirstSpells = new()
+    {
+        ["THM"] = 142, ["BLM"] = 142, ["ACN"] = 163, ["SMN"] = 163, ["RDM"] = 7503, ["PCT"] = 34650,
+        ["CNJ"] = 119, ["WHM"] = 119, ["SCH"] = 17869, ["AST"] = 3596, ["SGE"] = 24283,
+    };
+
+    /// <summary>
+    /// The game itself says the target is out of sight for the attack we'd pull with. Of 80 pulls where nothing landed our own
+    /// rays had seen a wall in 15: what hides a monster is often too small or not solid for them.
+    /// </summary>
+    public static bool HidesFromPull(IGameObject target)
+    {
+        const uint outOfSight = 562;
+        if (Player is not { } me) return false;
+        if (!RangedPulls.TryGetValue(JobAbbreviation, out var id) && !FirstShots.TryGetValue(JobAbbreviation, out id) && !FirstSpells.TryGetValue(JobAbbreviation, out id)) return false;
+        return ActionManager.GetActionInRangeOrLoS(id, (CsGameObject*)me.Address, (CsGameObject*)target.Address) == outOfSight;
+    }
+
+    /// <summary>Seconds since the last weaponskill or spell, null once the next can go.</summary>
+    public static float? GcdElapsed
+    {
+        get
+        {
+            const int globalCooldown = 57;
+            var am = ActionManager.Instance();
+            var detail = am == null ? null : am->GetRecastGroupDetail(globalCooldown);
+            return detail != null && detail->IsActive ? detail->Elapsed : null;
+        }
+    }
+
     public static bool CanTeleport()
         => ActionManager.Instance()->GetActionStatus(ActionType.GeneralAction, 7) == 0;
 

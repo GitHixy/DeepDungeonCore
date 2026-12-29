@@ -29,6 +29,8 @@ public sealed unsafe partial class Runner
     private int appraiserTalks;
     private int sacksLastHeld = -1;
     private uint sackAppraising;
+    /// <summary>Since when there has been only the appraiser's list, with no sack left for it.</summary>
+    private DateTime sackListEmptySince = DateTime.MinValue;
     private readonly HashSet<string> sackMenusSeen = [];
 
     private void ResetSackState()
@@ -39,6 +41,7 @@ public sealed unsafe partial class Runner
         appraiserTalks = 0;
         sacksLastHeld = -1;
         sackAppraising = 0;
+        sackListEmptySince = DateTime.MinValue;
         sackMenusSeen.Clear();
     }
 
@@ -82,7 +85,12 @@ public sealed unsafe partial class Runner
         var talkOpen = Addons.IsReady(Addons.Talk) || Addons.IsReady(Addons.SelectString)
                        || Addons.IsReady(Addons.SelectIconString) || Addons.IsReady(Addons.SelectYesno)
                        || Addons.IsReady(Addons.ItemInspectionList) || Addons.IsReady(Addons.ItemInspectionResult);
-        if (held == 0 && (!talkOpen || sacksAtStart <= 0))
+        // With another plugin answering its windows the list can stay open after the last sack: nothing in it to click any more.
+        var onlyTheList = held == 0 && Addons.IsReady(Addons.ItemInspectionList) && !Addons.IsReady(Addons.Talk)
+                          && !Addons.IsReady(Addons.SelectYesno) && !Addons.IsReady(Addons.ItemInspectionResult);
+        if (!onlyTheList) sackListEmptySince = DateTime.MinValue;
+        else if (sackListEmptySince == DateTime.MinValue) sackListEmptySince = now;
+        if (SackRule.Finished(held, sacksAtStart, talkOpen, onlyTheList ? now - sackListEmptySince : TimeSpan.Zero))
         {
             foreach (var name in new[] { Addons.ItemInspectionResult, Addons.ItemInspectionList })
                 if (Addons.TryGetReady(name, out var w)) Addons.Close(w);
@@ -158,7 +166,7 @@ public sealed unsafe partial class Runner
         if (Addons.TryGetReady(Addons.ItemInspectionList, out var list))
         {
             SetStep(Phase.Travelling, $"{AppraiserFirst}: handing over a sack ({held} left)");
-            if (ActionReady(0.8))
+            if (held > 0 && ActionReady(0.8))
             {
                 if (sackMenusSeen.Add("lockbox list"))
                     Plugin.Log.Info("Appraiser's list: {Strings}", string.Join(" | ", Addons.Strings(list).Take(12)));

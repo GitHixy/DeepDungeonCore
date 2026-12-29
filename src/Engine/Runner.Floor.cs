@@ -1583,6 +1583,7 @@ public sealed unsafe partial class Runner
         if (floor % 10 != 1) setCleared = false;
 
         var inCombat = GameActions.InCombat;
+        if (!Snap.IsBossFloor) NoteCoffersMet(now);
         // Where the Cairn should be, from the first seconds (and how far off that was, once it's in sight).
         if (GameActions.Player is { } guesser && Snap.InPalace && !Snap.IsBossFloor) PredictedCairn(guesser.Position);
         SetStep(Phase.Exploring, inCombat
@@ -1651,10 +1652,12 @@ public sealed unsafe partial class Runner
             EndDrop(retry: true);
             return;
         }
-        if (OwedCofferNear && lureTarget == 0)
+        if (lureTarget == 0 && (OwedCofferNear || ClearedRoomFirst))
         {
             EndSeek();
             if (OpenDroppedCoffers(now)) return;
+            // A silver one that only wants more HP: the rest comes before the next monster too.
+            if (silverWaits && HoldForRecovery(now)) return;
         }
         if (PackedCoffer(now))
         {

@@ -27,6 +27,16 @@ public static class LureRule
     /// </summary>
     public static bool PatrolFirst(bool tank, float toPicked, float toPatrol, float apart) => !tank && apart < 25f && toPatrol < toPicked + 10f;
 
+    /// <summary>A weaponskill or spell went out after the last fight ended: VBM has already opened on its own target.</summary>
+    /// <param name="gcdElapsed">Seconds since the last one, null when the next is ready.</param>
+    public static bool ShotGone(float? gcdElapsed, double outOfCombat) => gcdElapsed is { } g && g < outOfCombat - 0.1;
+
+    /// <summary>
+    /// The game turned the shot down from this far: where to try from next, null when that's as near as it gets. Off the distance
+    /// we stood at, not off the longest one: with the monster at 17 y the next try came from the same spot.
+    /// </summary>
+    public static float? Closer(float reach) => reach > 8f ? System.MathF.Max(5f, reach - 5f) : null;
+
     /// <summary>The pull from range VBM should have opened a while ago: a second for our own shot, before the pull is given up.</summary>
     public static bool OwnShot(double waited, bool casting) => !casting && waited is >= 2.5 and < 3.5;
 }

@@ -28,9 +28,9 @@ this file changes.
 
 - Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
 - Monsters that blow up as they die (Orthos Gelato) count as killed about 2 seconds later. With the exit closed, its count at 5 of 11 or more and nothing else on us, no new fight starts until then.
-- A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from. If the game refuses the shot, we step 5 yalms closer and try again.
+- A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from. While the game says the monster is out of sight, we walk on until it shows. If it refuses the shot all the same, we step 5 yalms closer than we stood and try again.
 - Of two or more asleep together, the one that hits much harder is pulled out first, while HP and defensives are at their best.
-- Not for tanks: a monster walking about in the same room as those asleep is pulled first, or it joins the fight halfway.
+- Not for tanks: a monster walking about in the same room as those asleep is pulled first, or it joins the fight halfway. Once a shot has gone at another one, that one is kept.
 - Mimics are pulled one at a time from range when others sleep next to them, by tanks too.
 - Where two at once are too much, pairs are split as well: deep floors for damage dealers, all of Eureka Orthos, and any floor without items or without natural HP regen.
 - Too close to pull only one: a few steps back first, well clear of the others or, with no such spot, just out of their reach. In a crowd of four or more, when one can't be pulled out, two others of it are tried. When VBM doesn't open on it within 2.5 seconds, a ranged job sends its first shot itself. If the pull fails, we don't walk into the group instead (tanks taking packs do).
@@ -175,11 +175,12 @@ this file changes.
 ## 12. Coffers
 
 - VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves. VBM opens all or none: while one is left to the monsters asleep around it, the core opens the free gold ones within reach.
+- While the exit is closed, everyone but tanks opens the gold coffers within 45 yalms before the next fight, when nobody sleeps next to them or on the way. The same for silver on the floors where it's fetched off the way. A free votive candelabra comes before the next fight too, for tanks as well. One we had in sight is gone back for from up to 80 yalms, if the way is under 100 and wakes nobody: a ranged fight can end rooms away. Never when the set is late. Past 3 minutes on a floor it goes on for a quarter of the minutes the set has to spare, 3 more at most.
 - Dropped by monsters: up to 30 yalms away, 15 above floor 180.
 - With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry or on the deep floors. Gold ones get the 25 on the deep floors too, with 5 minutes or more to spare in the set. Late, a gold one within 5 yalms is opened also before the exit is open. Gold ones up to 50 with 10 minutes or more to spare in the set, up to those same floors as the line below. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
 - Gold in other rooms, with the exit open, on every floor. With 10 minutes or more to spare and 80% HP (90% on the deep floors): those up to 80 yalms away and 100 on foot, only if nobody is asleep around it and the way there passes no possible trap and wakes no one.
 - Gold with one or two asleep next to it, within 30 yalms and with the exit open: everyone but tanks pulls them away one by one first, with 10 minutes to spare and 70% HP. On every floor of Palace of the Dead, up to 70 in Heaven-on-High and Pilgrim's Traverse, never in Eureka Orthos.
-- Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a Heaven-on-High climb the same goes for 7-30 while there's room for a magicite.
+- Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a climb the same goes for every floor, from 7 in Heaven-on-High, while there's room for a magicite or an incense.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. Heaven-on-High title runs with three magicites, one of them not an Elder: it's opened while the exit's count is under 7, and if there's a magicite inside, a non-Elder one is used to make room. The free gold ones around it are still opened.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
 - A possible trap on every way there: tried again from other places, five times at most.
@@ -230,7 +231,7 @@ this file changes.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills under 25% in a fight, and with three on us not in its first 5 seconds. In a form, attacks of 30% HP or more are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled.
 - Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner.
 - Whoever a stone calls (magicite, demiclone, incense) is never counted among the monsters.
-- Votive candelabras (Pilgrim's Traverse) are lit on every floor, up to 45 yalms away, unless the set is running out of its hour. While the way out is closed, monsters asleep next to one die first. Once it's open, one or two are pulled away one by one, by tanks too: at 70% HP up to floor 70, from 71 only a single one at 90%. A form one gave us lights nothing. With the way out open and time to spare it's dropped for a gold coffer, a useful silver one or another candelabra within 30 yalms with nothing asleep next to it.
+- Votive candelabras (Pilgrim's Traverse) are lit on every floor, up to 45 yalms away, 80 once the way out is open (60 if guarded), unless the set runs out of time. Monsters asleep next to one die first; once the way out is open only one or two, by tanks too: at 70% HP up to floor 70, from 71 a single one at 90%. A form one gave us lights nothing. With the way out open and time to spare it's dropped for a gold coffer, a useful silver one or another candelabra within 30 yalms with nothing asleep next to it.
 - On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either: to the closest monsters, then room to room until the way out is in sight.
 - Outside a fight, stones wait for the character to stand still. With the exit about to open (7 of 11), no demiclone is called for the floor.
 - In Heaven-on-High, Komainu, Inugami and Senri are visited for their buff when one is within 45 yalms and the way is safe.
@@ -238,7 +239,7 @@ this file changes.
 ## 16. Between sets
 
 - Potions: with fewer than 20 left and something to trade for them, we go out and buy, in stacks of 20. Up to 80 before the sets that drink them freely. Once out for them we always buy, even if a sack opened on the way held a few.
-- Sacks go to the appraiser, with at least two free bag slots.
+- Sacks go to the appraiser, with at least two free bag slots. Its list is closed 3 seconds after the last one.
 - Tomestones: if you turn it on, Knightshopper buys your list when they reach the number you set. It only buys for plugins you add under its Settings > IPC: if ours is missing, the settings and the start of a run say so.
 - After a lost title run: again, another job, close the game, shut down the PC, or stop and go home, to an inn you pick or to the Free Company's house, as you chose. The trips need Mapping the Realm; if one fails, we stay where we are.
 - Two title runs can be kept, one per save slot. You're asked before anything resets one.

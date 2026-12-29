@@ -24,6 +24,6 @@ public static class SilverRule
     /// <summary>The HP share under which none is opened, by us or by VBM.</summary>
     public static float OpenFrom(bool hunting) => hunting ? 0.95f : 0.85f;
 
-    public static bool WorthTheWalk(bool hunting, float distance, float hp, bool late)
-        => hunting && !late && distance < Reach && hp >= OpenFrom(true);
+    public static bool WorthTheWalk(bool hunting, float distance, float hp, bool late, bool met = false)
+        => hunting && !late && distance < CofferDetour.Reach(met) && hp >= OpenFrom(true);
 }

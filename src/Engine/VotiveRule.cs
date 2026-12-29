@@ -14,6 +14,12 @@ public static class VotiveRule
     /// <summary>Yalms farther a monster asleep next to one may be, among those to kill first.</summary>
     public const float GuardWorth = 30f;
 
+    /// <summary>
+    /// One with monsters to pull out first, the way out open: one in ten was never within 45 y of our way. A free one is fetched from
+    /// <see cref="CofferDetour.FarReach"/> then.
+    /// </summary>
+    public const float GuardedReach = 60f;
+
     /// <param name="setTime">Since the set began.</param>
     /// <param name="floorsAfter">Floors between this one and the boss's.</param>
     public static bool Late(TimeSpan setTime, int floorsAfter)

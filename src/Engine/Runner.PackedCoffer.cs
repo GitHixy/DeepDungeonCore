@@ -47,8 +47,8 @@ public sealed partial class Runner
     private bool lureHeld;
     /// <summary>Tank and melee: shots of the job's ranged attack at the monster being pulled.</summary>
     private int lureShots;
-    /// <summary>Yards taken off the pull distance after the game turned the shot down (no line of sight).</summary>
-    private float lureCloser;
+    /// <summary>The farthest to pull from after the game turned a shot down: closer than where that one was tried.</summary>
+    private float lureFrom = float.MaxValue;
 
     /// <summary>A shot was refused with a wall between us: on toward it until we see it.</summary>
     private bool lureNeedsSight;
@@ -226,7 +226,7 @@ public sealed partial class Runner
         var (prize, guards) = Plugin.ObjectTable
             .Where(o => IsCoffer(o) && !packedCoffersLeft.Contains(o.GameObjectId)
                         && (IsVotive(o) ? votives && !dropTried.Contains(o.GameObjectId) : gold && o.BaseId == Dungeon.Current.GoldCoffer)
-                        && Vector3.Distance(o.Position, player.Position) < (IsVotive(o) ? SilverRule.Reach : DropReach)
+                        && Vector3.Distance(o.Position, player.Position) < (IsVotive(o) ? VotiveRule.GuardedReach : DropReach)
                         && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0)
             .OrderByDescending(IsVotive).ThenBy(o => Vector3.Distance(o.Position, player.Position))
             .Select(o => (Prize: o, Guards: SleepersAround(o.Position, GuardRadius)))
@@ -272,6 +272,8 @@ public sealed partial class Runner
     /// </summary>
     private IBattleNpc? OneOfItsGroup(IBattleNpc picked, Vector3 at)
     {
+        // VBM is opening on it: another one now, and both come.
+        if (Opening(picked)) return MayLure(picked, at) ? picked : null;
         if (PatrolNear(picked, at) is { } patrol) return patrol;
         if (MayLure(picked, at))
         {
@@ -286,6 +288,12 @@ public sealed partial class Runner
         if (!LureRule.TryAnother(group.Count, group.Count(n => lureFailed.Contains(n.GameObjectId)))) return null;
         return group.Where(n => MayLure(n, at) && !NeverWake(n)).OrderBy(n => n.GameObjectId == lureTarget ? 0f : Vector3.Distance(n.Position, at)).FirstOrDefault();
     }
+
+    /// <summary>The first shot at it has gone, or can at any moment: we stand where we pull it from.</summary>
+    private bool Opening(IBattleNpc picked)
+        => (lureTarget == picked.GameObjectId && lureAtSpotSince != DateTime.MinValue)
+           || GameActions.Player is { IsCasting: true }
+           || (outOfCombatSince != DateTime.MinValue && LureRule.ShotGone(GameActions.GcdElapsed, (DateTime.UtcNow - outOfCombatSince).TotalSeconds));
 
     /// <summary>One that walks about in the same room as the monster we're about to pull. The one chosen stays chosen while it stops.</summary>
     private IBattleNpc? PatrolNear(IBattleNpc picked, Vector3 at)
@@ -345,7 +353,7 @@ public sealed partial class Runner
             lureShots = 0;
             lureNeedsSight = false;
             lureShotAt = DateTime.MinValue;
-            lureCloser = 0f;
+            lureFrom = float.MaxValue;
             Note($"Floor {floor}: {guard.En()} ({why}): pulling it out on its own from range.");
         }
 
@@ -358,11 +366,18 @@ public sealed partial class Runner
         // Close enough to hit it, and clear of the others' reach: pull from right here (a spot worked out in a
         // straight line can sit behind a wall).
         var shooter = !CanPullFromRange(player);
-        var pullReach = shooter ? GameActions.RangedPullReach - 1f - lureCloser : LureDistance + 2f - lureCloser;
+        var pullReach = MathF.Min(shooter ? GameActions.RangedPullReach - 1f : LureDistance + 2f, lureFrom);
         var reachToGuard = Vector3.Distance(player.Position, guard.Position) - guard.HitboxRadius;
         var clearHere = !SleepersAround(player.Position, AggroReach + (lureSpotTight && lureSpotFor == guard.GameObjectId ? LureRule.TightSpot : LureRule.WideSpot) - 0.5f).Any(n => n.GameObjectId != guard.GameObjectId);
         // A caster's range often starts behind a corner: on until the monster is in sight.
-        var unseen = (lureNeedsSight || !shooter) && Walls.SightBlocked(guard.Position, player.Position);
+        var unseen = GameActions.HidesFromPull(guard) || ((lureNeedsSight || !shooter) && Walls.SightBlocked(guard.Position, player.Position));
+        // It walked behind something while we stood there: on until it shows again, instead of waiting for a shot that can't go.
+        if (unseen && lureAtSpotSince != DateTime.MinValue && now - lureAtSpotSince > TimeSpan.FromSeconds(0.5) && !player.IsCasting)
+        {
+            lureAtSpotSince = DateTime.MinValue;
+            lureBest = float.MaxValue;
+            lureProgressAt = now;
+        }
         if (lureAtSpotSince == DateTime.MinValue && (reachToGuard > pullReach || !clearHere || unseen))
         {
             if (!clearHere && StepBackToPull(now, player, guard, pullReach))
@@ -436,9 +451,9 @@ public sealed partial class Runner
                 lureNeedsSight = !shot && status == 0 && Walls.SightBlocked(guard.Position, player.Position);
                 // It has walked off out of range while we stood there: after it.
                 var walkedOff = !shot && reachToGuard > pullReach;
-                if (lureNeedsSight || walkedOff || (!shot && status == 0 && GameActions.RangedPullReach - 1f - lureCloser > 10f))
+                if (lureNeedsSight || walkedOff || (!shot && status == 0 && LureRule.Closer(reachToGuard) != null))
                 {
-                    if (!lureNeedsSight && !walkedOff) lureCloser += 5f;
+                    if (!lureNeedsSight && !walkedOff) lureFrom = LureRule.Closer(reachToGuard) ?? lureFrom;
                     lureAtSpotSince = DateTime.MinValue;
                     lureBest = float.MaxValue;
                     lureProgressAt = now;
@@ -457,9 +472,9 @@ public sealed partial class Runner
             Plugin.Log.Debug("Floor {Floor}: VBM isn't opening on {Name} at {Dist:F0} y, our own shot: {Result}, status {Status}",
                 floor, guard.En(), reachToGuard, sent ? "sent" : "refused", refused);
             // Ready and turned down: something too small for our rays hides it. From closer, not again from here.
-            if (!sent && refused == 0 && pullReach > 10f)
+            if (!sent && refused == 0 && LureRule.Closer(reachToGuard) is { } closer)
             {
-                lureCloser += 5f;
+                lureFrom = closer;
                 lureAtSpotSince = DateTime.MinValue;
                 lureBest = float.MaxValue;
                 lureProgressAt = now;

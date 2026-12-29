@@ -44,6 +44,28 @@ public static class CofferDetour
     public const float FarWalk = 100f;
 
     /// <summary>
+    /// A gold coffer nobody sleeps next to while the way out is still closed: before the next monster. VBM shoots at whoever comes
+    /// in range first, and a ranged fight ends rooms away: on floors 1-30 of the Palace they left 0.56 a floor shut, tanks 0.26.
+    /// </summary>
+    /// <param name="met">See <see cref="Reach"/>.</param>
+    public static bool Cleared(bool tank, bool passageOpen, bool hurry, float distance, bool met)
+        => !tank && !passageOpen && !hurry && distance < Reach(met);
+
+    /// <summary>
+    /// Too long on this floor to go back for a coffer: it depends on how long, and on what the set has left. A quarter of the
+    /// minutes to spare, three at most. A set that is late itself is always too late.
+    /// </summary>
+    /// <param name="over">Time on this floor past its limit, zero or less when it isn't.</param>
+    public static bool TooLate(bool setLate, System.TimeSpan over, System.TimeSpan setToSpare)
+        => setLate || (over > System.TimeSpan.Zero && (over > setToSpare / 4 || over > System.TimeSpan.FromMinutes(3)));
+
+    /// <summary>
+    /// How far off a coffer is fetched, in a straight line. Half the ranged fights end more than 35 y from where they began: one we
+    /// had in plain sight (<paramref name="met"/>) is gone back for from farther, by a way that wakes nobody.
+    /// </summary>
+    public static float Reach(bool met) => met ? FarReach : SilverRule.Reach;
+
+    /// <summary>
     /// A gold coffer in a room we never went into, once the way out is open: a quarter of them are left there. Only with
     /// minutes to spare and our HP up. On every floor: the deepest leave 1 to 1.7 of them shut, and walking about with the way
     /// out open costs a death in 36 minutes at most.

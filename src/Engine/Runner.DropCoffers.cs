@@ -38,6 +38,10 @@ public sealed partial class Runner
     private readonly Dictionary<ulong, string> silverWhy = [];
     /// <summary>A silver coffer close by that only wants more HP: rest up to it.</summary>
     private bool silverWaits;
+    /// <summary>Coffers and candelabras we've had in plain sight on this floor: their room is one we were in, or looked into.</summary>
+    private readonly HashSet<ulong> coffersMet = [];
+    private int metFloor;
+    private DateTime metAt = DateTime.MinValue;
     private ulong dropGoing;
     private DateTime dropGoingSince = DateTime.MinValue;
     /// <summary>The one we're on is in another room, fetched only because there's time: see <see cref="CofferDetour.Far"/>.</summary>
@@ -46,6 +50,32 @@ public sealed partial class Runner
     /// <summary>Tries at opening the one we're on: a gold coffer with a pomander we have 3 of stays shut.</summary>
     private int dropInteracts;
     private int dropFloor;
+
+    /// <summary>Notes the coffers in sight, in a fight too: running from a monster can end rooms away from them.</summary>
+    private void NoteCoffersMet(DateTime now)
+    {
+        if (metFloor != floor)
+        {
+            metFloor = floor;
+            coffersMet.Clear();
+        }
+        if (now - metAt < TimeSpan.FromSeconds(0.5) || GameActions.Player is not { } me) return;
+        metAt = now;
+        foreach (var o in Plugin.ObjectTable)
+            if (IsCoffer(o) && !coffersMet.Contains(o.GameObjectId) && Vector3.Distance(o.Position, me.Position) < SilverRule.Reach
+                && !Walls.WalkBlocked(me.Position, o.Position))
+                coffersMet.Add(o.GameObjectId);
+    }
+
+    /// <summary>Back to a room we were in: the planned way says whom it would wake, not the straight line through other rooms.</summary>
+    private bool BackByPath(IGameObject o, Vector3 from)
+        => FromAfar(o) && (Vector3.Distance(o.Position, from) >= SilverRule.Reach || SleeperOnTheWay(from, o.Position));
+
+    /// <summary>Fetched from farther than the others: seen before, or a candelabra once there's only the way out left.</summary>
+    private bool FromAfar(IGameObject o) => coffersMet.Contains(o.GameObjectId) || (Snap.PassageActive && IsVotive(o));
+
+    private bool QuietToFetch(IGameObject o, Vector3 from)
+        => SleepersAround(o.Position, GuardRadius).Count == 0 && (FromAfar(o) || !SleeperOnTheWay(from, o.Position));
 
     /// <summary>True while walking to, or opening, a coffer VBM left behind.</summary>
     private bool OpenDroppedCoffers(DateTime now)
@@ -110,8 +140,8 @@ public sealed partial class Runner
             .Where(o => IsCoffer(o) && !SilverUseless(o) && (!shortOfTime || (IsVotive(o) && !lateForVotive) || NextToUs(o) || (o.BaseId == Dungeon.Current.GoldCoffer && OnTheWayOut(o)))
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
                         && Vector3.Distance(o.Position, player.Position) < (o.GameObjectId == dropGoing && dropFar ? CofferDetour.FarWalk
-                            : Far(o) ? CofferDetour.FarReach : FetchSilver(o) || FetchVotive(o) || Wanted(o) ? SilverRule.Reach : reach)
-                        && (o.GameObjectId == dropGoing || Owed(o) || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o) || NextToUs(o) || Far(o)
+                            : Far(o) ? CofferDetour.FarReach : Cleared(o) || FetchSilver(o) || FetchVotive(o) ? CofferDetour.Reach(FromAfar(o)) : Wanted(o) ? SilverRule.Reach : reach)
+                        && (o.GameObjectId == dropGoing || Owed(o) || FetchSilver(o) || FetchVotive(o) || OnTheWayOut(o) || FreeWhileOff(o) || NextToUs(o) || Far(o) || Cleared(o)
                             || (droppedByMobs.Contains(o.GameObjectId)
                                 && (!hurry || CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true))))
                         && !(o.BaseId == Dungeon.Current.SilverCoffer && SilverTooRisky(player)))
@@ -202,17 +232,17 @@ public sealed partial class Runner
                         // Within reach already: VBM's to open, as long as it still opens them.
                         && (floorOverdue || behindSchedule || chestsBlocked || chestsOffStuck || Owed(o) || Snap.PassageActive || Vector3.Distance(o.Position, player.Position) >= 2.5f)
                         && (Owed(o) ? FreeToFetch(o, player.Position)
-                            : SleepersAround(o.Position, GuardRadius).Count == 0 && !SleeperOnTheWay(player.Position, o.Position)))
+                            : QuietToFetch(o, player.Position)))
             .OrderByDescending(Owed).ThenBy(o => Vector3.Distance(o.Position, player.Position))
             .FirstOrDefault();
         if (left == null) return false;
 
-        dropFar = !(Owed(left) || FetchSilver(left) || FetchVotive(left) || OnTheWayOut(left) || FreeWhileOff(left) || NextToUs(left) || droppedByMobs.Contains(left.GameObjectId));
+        dropFar = (!Owed(left) && BackByPath(left, player.Position)) || !(Owed(left) || FetchSilver(left) || FetchVotive(left) || OnTheWayOut(left) || FreeWhileOff(left) || NextToUs(left) || droppedByMobs.Contains(left.GameObjectId));
         dropTried.Add(left.GameObjectId);
         dropGoing = left.GameObjectId;
         dropGoingSince = now;
         dropInteracts = 0;
-        Note($"Floor {floor}: a {(IsVotive(left) ? "votive candelabra" : "coffer")} {Vector3.Distance(left.Position, player.Position):F0} y away{(dropFar ? " in another room" : "")} with no monster around, {(IsVotive(left) ? "lighting" : "opening")} it.");
+        Note($"Floor {floor}: a {(IsVotive(left) ? "votive candelabra" : "coffer")} {Vector3.Distance(left.Position, player.Position):F0} y away{(coffersMet.Contains(left.GameObjectId) ? dropFar ? " in a room we were in" : "" : dropFar && !Cleared(left) ? " in another room" : "")} with no monster around, {(IsVotive(left) ? "lighting" : "opening")} it.");
         Halt("dropped coffer", true);
         // The walk to the way out would go on, and the one to the coffer never start.
         Navmesh.Stop();
@@ -223,7 +253,7 @@ public sealed partial class Runner
         return true;
 
         // Too long on this floor is no hurry while the set has minutes to spare, as for the other coffers.
-        bool LateForSilver() => behindSchedule || (floorOverdue && hurry);
+        bool LateForSilver() => LateForCoffers;
 
         // Why each silver coffer and votive in reach is or isn't fetched, once per reason: the log is all there is to judge
         // the rules by. Where only HP is missing for a silver one, a few seconds of rest first.
@@ -234,7 +264,8 @@ public sealed partial class Runner
                 var votive = IsVotive(o);
                 if (!(votive || (HuntingSilver && o.BaseId == Dungeon.Current.SilverCoffer)) || !o.IsTargetable || o.GameObjectId == dropGoing) continue;
                 var d = Vector3.Distance(o.Position, player.Position);
-                if (d >= SilverRule.Reach) continue;
+                var met = FromAfar(o);
+                if (d >= CofferDetour.Reach(met)) continue;
                 var why = !votive && SilverUseless(o) ? "the aetherpool is full"
                     : dropTried.Contains(o.GameObjectId) ? "tried already"
                     : packedCoffersLeft.Contains(o.GameObjectId) ? "left for its guards"
@@ -242,10 +273,10 @@ public sealed partial class Runner
                     : (votive ? lateForVotive : LateForSilver()) ? "late"
                     : now - onCairnAt <= TimeSpan.FromSeconds(10) ? "on the way out already"
                     : SleepersAround(o.Position, GuardRadius).Count is > 0 and var guards ? $"{guards} asleep next to it"
-                    : SleeperOnTheWay(player.Position, o.Position) ? "one asleep on the way"
+                    : !met && SleeperOnTheWay(player.Position, o.Position) ? "one asleep on the way"
                     : !votive && player.CurrentHp < player.MaxHp * SilverRule.OpenFrom(true) ? "HP too low"
                     : "free to fetch";
-                if (why == "HP too low" && d < SilverRule.RestFor) silverWaits = true;
+                if (why == "HP too low" && (met || d < SilverRule.RestFor)) silverWaits = true;
                 if (silverWhy.TryGetValue(o.GameObjectId, out var last) && last == why) continue;
                 silverWhy[o.GameObjectId] = why;
                 Plugin.Log.Debug("Floor {Floor}: {What} at {X:F0},{Z:F0}, {D:F0} y: {Why}", floor, votive ? "votive candelabra" : "silver coffer", o.Position.X, o.Position.Z, d, why);
@@ -256,7 +287,7 @@ public sealed partial class Runner
         bool FetchSilver(IGameObject o)
             => o.BaseId == Dungeon.Current.SilverCoffer && now - onCairnAt > TimeSpan.FromSeconds(10)
                && SilverRule.WorthTheWalk(HuntingSilver, Vector3.Distance(o.Position, player.Position),
-                   (float)player.CurrentHp / player.MaxHp, LateForSilver());
+                   (float)player.CurrentHp / player.MaxHp, LateForSilver(), coffersMet.Contains(o.GameObjectId));
 
         // VBM lights one only when the walk happens to end next to it.
         bool FetchVotive(IGameObject o) => IsVotive(o) && !lateForVotive && now - onCairnAt > TimeSpan.FromSeconds(10);
@@ -276,6 +307,10 @@ public sealed partial class Runner
 
         bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && (SteelWanted || CofferDetour.Plenty(setToSpare));
 
+        bool Cleared(IGameObject o)
+            => o.BaseId == Dungeon.Current.GoldCoffer && OpensCoffers && NeverWakes(o.Position, KeepClearRule.TurnAt).Count == 0
+               && CofferDetour.Cleared(GameActions.Role == "Tank", Snap.PassageActive, LateForCoffers, Vector3.Distance(o.Position, player.Position), coffersMet.Contains(o.GameObjectId));
+
         bool Far(IGameObject o)
             => o.BaseId == Dungeon.Current.GoldCoffer && Snap.PassageActive && now - onCairnAt > TimeSpan.FromSeconds(10) && !dropTried.Contains(o.GameObjectId)
                && CofferDetour.Far(floor >= Dungeon.Current.DeepFloor, setToSpare, Vector3.Distance(o.Position, player.Position), GameActions.HpRatio);
@@ -291,6 +326,30 @@ public sealed partial class Runner
                        exit is { } x ? GameActions.FlatDistance(player.Position, x) : null, noTime, Wanted(o))
                    && !Walls.WalkBlocked(player.Position, o.Position);
         }
+    }
+
+    /// <summary>
+    /// Something free to open before the next monster (<see cref="CofferDetour.Cleared"/>): gold, silver where it's gone out of the
+    /// way for, a votive candelabra. That last one for tanks too, before the next pack.
+    /// </summary>
+    private bool ClearedRoomFirst
+        => !Snap.PassageActive && GameActions.Player is { } me && Plugin.ObjectTable.Any(o => IsCoffer(o)
+            && (o.GameObjectId == dropGoing || (FirstHere(o, me) && !dropTried.Contains(o.GameObjectId) && !packedCoffersLeft.Contains(o.GameObjectId) && QuietToFetch(o, me.Position))));
+
+    private bool LateForCoffers => CofferDetour.TooLate(behindSchedule, DateTime.UtcNow - floorStart - FloorLimit, setToSpare);
+
+    /// <summary>Past the floor's limit VBM opens none any more, and they're ours.</summary>
+    private bool OpensCoffers => floorOverdue || (Plan?.OpenChests ?? false);
+
+    private bool FirstHere(IGameObject o, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter me)
+    {
+        var d = Vector3.Distance(o.Position, me.Position);
+        var met = coffersMet.Contains(o.GameObjectId);
+        if (IsVotive(o)) return d < CofferDetour.Reach(met) && !VotiveRule.Late(SetTime, 8 - (floor - 1) % 10);
+        var late = LateForCoffers;
+        if (!OpensCoffers || !CofferDetour.Cleared(GameActions.Role == "Tank", false, late, d, met)) return false;
+        return o.BaseId == Dungeon.Current.GoldCoffer
+               || (o.BaseId == Dungeon.Current.SilverCoffer && !SilverUseless(o) && SilverRule.WorthTheWalk(HuntingSilver, d, 1f, late, met));
     }
 
     private bool SteelWanted => Run?.Kind == RunKind.Title && CofferDetour.SteelWanted(Dungeon.Current.SteelHunt, floor, Snap.Count(Pomander.Steel), setToSpare);
