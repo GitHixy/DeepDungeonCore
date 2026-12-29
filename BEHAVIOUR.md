@@ -83,19 +83,19 @@ this file changes.
 - A blast then a ring around it, or the reverse, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between, and so does every other dodge.
 - On the floors where any area kills (Pilgrim's Traverse and Heaven-on-High from 51, Eureka Orthos from 31), a tank or melee stuns a monster whose area comes on top of another one.
 - Several attacks at once: one spot safe from all. With no such spot, clear of the first until it lands, if there is time to leave the second after. After a knockback: a new way out. A wide blast counts until we are really out of it.
-- VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
+- VBM standing in an area about to land: we walk out ourselves. Tanks only where areas kill (Orthos 31+, Heaven and Pilgrim's Traverse 51+). Sooner when it's two areas at once.
 - Between fights an area cast on us from afar is left at once, tanks included. The rest waits until it lands.
-- A cross-shaped attack (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms.
-- An enrage that comes at low HP and covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers): we stay on the monster and kill it.
+- A cross (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms.
+- An enrage at low HP that covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers): we stay on the monster and kill it.
 - Already clear of a cone: we stay there until it lands. No time to get behind the monster: the nearest way out, never through it. Its back inside another attack: out of both.
-- A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
+- A circle on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
 - Dodges go no farther than the attack, and check walls, traps and sleeping monsters. With time, the way that wakes nobody (not on a tank).
 - Nowhere to hide in time: we fight on, and a tank's invulnerability covers a deadly hit. A wall doesn't stop the Traverse Gnoll's Maul (81-83): with no interrupt or stun we run 26 yalms away.
 - Gazes: we fight on, then turn away for the last 1.5 s. A cone-shaped one is left by its side (the Heavenly Naga's: we turn away too). With another attack's area on us, we stop looking away 0.25 s after it.
-- Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or 11 yalms off, and wait for the blast.
+- Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or 11 yalms off.
 - Pilgrim's Traverse 99: Spinelash goes down a gold line, so no window breaks. Bounds of Sin: out over the last pillar's place. Each Drain Aether gets its own touch.
 - Before a boss's push: still, where it lands us clear of puddles. Twister (Orthos 40): off it till gone, 12 s.
-- Fights near sleeping monsters move to a quiet spot and stay there.
+- Fights near sleepers move to a quiet spot and stay there.
 - Turned into an owlet or toad with two or more on us: we run until it ends.
 
 ## 7. Interrupts and stuns

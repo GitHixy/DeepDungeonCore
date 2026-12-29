@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Conditions;
 using Dalamud.Game.ClientState.Objects.SubKinds;
@@ -52,7 +53,8 @@ public sealed unsafe partial class Runner
         {
             steppingOut = false;
             if (on == null || now < nextStepOut || Snap.IsBossFloor || DungeonMovementHold() != null || GameActions.Incapacitated
-                || (fighting && (GameActions.Role == "Tank" || Halted || passageHold || dragHeld))) return false;
+                || !StepOutRule.Ours(GameActions.Role == "Tank", fighting, floor, Dungeon.Current.AreasKillFrom)
+                || (fighting && (Halted || passageHold || dragHeld))) return false;
         }
 
         nextStepOut = now + TimeSpan.FromSeconds(0.1);

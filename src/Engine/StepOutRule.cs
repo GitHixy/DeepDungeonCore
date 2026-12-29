@@ -12,6 +12,13 @@ public static class StepOutRule
     /// <summary>Seconds to spare on top of the walk: the path takes a moment, and so does turning round.</summary>
     public const float Spare = 1f;
 
+    /// <summary>
+    /// In a fight a tank is left where VBM puts it: most areas are a scratch. Not where they kill: VBM stopped a quarter of a
+    /// yalm inside Orogenic Storm (Pilgrim's Traverse 78), which took all of a paladin's HP, and all 31 areas that
+    /// landed on a tank on 71-80 there took over half.
+    /// </summary>
+    public static bool Ours(bool tank, bool fighting, int floor, int areasKillFrom) => !tank || !fighting || floor >= areasKillFrom;
+
     /// <summary>VBM keeps hitting while there's time and leaves late on purpose: ours only once the walk is due.</summary>
     /// <remarks>In two areas at once VBM can shuffle about between them: moving isn't leaving there.</remarks>
     /// <param name="stood">How long we've stood still in it.</param>
