@@ -119,6 +119,21 @@ public static class DodgeSpot
         => walkingTo is { } goal && area.Safe(goal) && !area.Crosses(at, goal) ? goal : area.Safe(at) ? at : null;
 
     /// <summary>
+    /// The straight walk goes through one of the zones, past its first yalm and a half: right next to a monster we stand on the
+    /// edge of its cone, whichever way we leave.
+    /// </summary>
+    public static bool Through(Vector3 from, Vector3 to, IReadOnlyCollection<Zone> zones)
+    {
+        var length = Flat(from, to);
+        for (var d = 1.5f; d < length; d += 0.5f)
+        {
+            var step = Vector3.Lerp(from, to, d / length);
+            if (zones.Any(z => !z.Safe(step))) return true;
+        }
+        return false;
+    }
+
+    /// <summary>
     /// The nearest spot that is safe from every one of several casts at once, reachable in a straight walk past no trap:
     /// where we stand if that's safe already. Null when no spot is.
     /// </summary>

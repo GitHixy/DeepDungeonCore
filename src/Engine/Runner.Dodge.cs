@@ -111,6 +111,7 @@ public sealed unsafe partial class Runner
         }
         var coming = ComingSecondParts(now);
         zones.AddRange(coming.Select(c => c.Part.Zone(1f)));
+        List<DodgeSpot.Zone> soon = [.. coming.Select(c => c.Part.Zone(0f))];
         if (caster == null || move == null)
         {
             if (RunInTrapForm(now, player) || RunFromTimedBlast(now, player)) { steppingOut = false; return; }
@@ -317,12 +318,18 @@ public sealed unsafe partial class Runner
         // With a second part to come, a narrow one is better than none: each of the two kills on the deep floors.
         Vector3? SafeFromAll()
         {
-            if (dodgeHeld && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal))) return dodgeGoal;
-            return Spot(zones) ?? (coming.Count > 0 ? Spot([.. CastAreas(0, 0.5f), .. zones[..^coming.Count].Where(z => z.StayIn), .. coming.Select(c => c.Part.Zone(0.5f))]) : null);
+            if (dodgeHeld && Navmesh.Busy && zones.All(z => z.Safe(dodgeGoal)) && !DodgeSpot.Through(player.Position, dodgeGoal, soon)) return dodgeGoal;
+            return Round(zones) ?? Spot(zones) ?? (coming.Count > 0 ? Spot([.. CastAreas(0, 0.5f), .. zones[..^coming.Count].Where(z => z.StayIn), .. coming.Select(c => c.Part.Zone(0.5f))]) : null);
 
             Vector3? Spot(List<DodgeSpot.Zone> areas) => DodgeSpot.AmongQuiet(player.Position, areas, TrapsMatter ? TrapSpots() : [], TrapClearance,
                 spot => Walls.Clear(player.Position, spot), Sleepers(player.Position), CastLeft(caster) * RunSpeed);
         }
+
+        // A second part can land while we walk: not through it, when a spot round it is reached in time.
+        Vector3? Round(List<DodgeSpot.Zone> areas) => soon.Count == 0 ? null
+            : DodgeSpot.Among(player.Position, areas, TrapsMatter ? TrapSpots() : [], TrapClearance,
+                spot => GameActions.FlatDistance(player.Position, spot) <= (CastLeft(caster) - 0.3f) * RunSpeed && !DodgeSpot.Through(player.Position, spot, soon)
+                        && Walls.Clear(player.Position, spot) && Navmesh.OnMesh(spot));
 
         // The nearest spot out of the circle in any direction, past the caster if a wall is behind us. The one we're
         // walking to stays the goal while it holds: a new one each tick slid us along the wall inside the circle.
@@ -332,7 +339,7 @@ public sealed unsafe partial class Runner
             DodgeSpot.Zone zone = new(caster.Position, radius, StayIn: false);
             var others = OtherAreas(caster).ConvertAll(a => a.Zone);
             var held = dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy;
-            if (others.Count > 0 && !(held && others.All(o => o.Safe(dodgeGoal))) && Out([zone, .. others]) is { } clear) return clear;
+            if (others.Count > 0 && !(held && others.All(o => o.Safe(dodgeGoal))) && (Round([zone, .. others]) ?? Out([zone, .. others])) is { } clear) return clear;
             if (dodgeHeld && dodgeCaster == caster.GameObjectId && Navmesh.Busy && !Blocked(dodgeGoal)
                 && GameActions.FlatDistance(dodgeGoal, caster.Position) >= radius - 0.5f
                 && !DodgeSpot.Crosses(player.Position, dodgeGoal, traps, TrapClearance)) return dodgeGoal;

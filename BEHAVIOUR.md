@@ -76,10 +76,10 @@ this file changes.
 - An attack on one half of the room: to the free side, never behind it. When the other half comes right after, we cross over as the first one lands.
 - Traverse Tolba (Pilgrim's Traverse, 43-46): slow, but its normal attacks are very heavy. We go in to hit only while it casts, and leave two seconds before the cast ends. It is never pulled in as an extra, and nothing is pulled in while it is on us. With two of them, the target is the one our ranged attack reaches. Witched, it is harmless: tanks and melee go right up to it.
 - A charge that comes back along its own line (Traverse Antlion): we stay behind its start until it's back.
-- Hail of Heels (Forgiven Arrogance, Pilgrim's Traverse 73-76) lands four times: we stay behind it until the last.
+- Hail of Heels (Forgiven Arrogance, Pilgrim's Traverse 73-76) lands four times: we stay behind it until the last. Out of another attack meanwhile, we go round its front.
 - Heavenly Mammoth (Heaven-on-High, 74-77): once Wooly Inspiration has landed we stay over 8 yalms away for three seconds, until Tusk Butt, which has no cast, is over.
-- A cone in front followed by one behind, the second with no marker (Creeping Combination and Poison Pollen Pair in Pilgrim's Traverse, Sewer Water in Eureka Orthos): once the first has landed we leave its back for a flank or the front, until the second one has come.
-- A blast then a ring around it, or the reverse, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between, and every other dodge keeps out of the second part too.
+- A cone in front followed by one behind, the second with no marker (Creeping Combination and Poison Pollen Pair in Pilgrim's Traverse, Sewer Water in Eureka Orthos): once the first has landed we leave its back until the second one has come.
+- A blast then a ring around it, or the reverse, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between, and so does every other dodge.
 - On the floors where any area kills (Pilgrim's Traverse and Heaven-on-High from 51, Eureka Orthos from 31), a tank or melee stuns a monster whose area comes on top of another one.
 - Several attacks at the same time: one spot safe from all of them, not each in turn. With no such spot, clear of the first until it lands, if there is time to leave the second after. After a knockback: a new way out. A wide blast counts until we are really out of it.
 - VBM standing in an area about to land: we walk out ourselves, except on a tank. Sooner when it's two areas at once.
@@ -102,7 +102,7 @@ this file changes.
 - Interrupts are kept for casts that kill, take our actions away or cover the whole room. Others get one when nothing worse can come.
 - They are asked for only with the monster in reach and in sight (3 yalms for tanks and melee, 25 for ranged).
 - Temporary Misdirection (Saichania) counts as one that takes our movement away. Once it's on us, VBM does all the walking until it ends: only it can wait for the arrow to point the right way.
-- Tanks walk up to 6 yalms to interrupt a room-wide blast.
+- Tanks walk up to 6 yalms to interrupt a room-wide blast. Not under Amnesia: straight to cover.
 - The stun is kept for an enrage that comes at low HP (Traverse Queen's Final Sting, 15%), from a quarter of its HP earlier. Only worse casts may use it meanwhile.
 - An enrage nobody can run from (Final Sting on Pilgrim's Traverse 65-68): from that same moment its monster is killed first, and a tank's invulnerability goes up if the cast is about to land.
 - Each monster's cast is judged by its own entry in the guide, not by another monster's move of the same name: Traverse Queen's Unfinal Sting is dodged, never stunned.

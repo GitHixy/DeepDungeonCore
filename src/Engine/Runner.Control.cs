@@ -45,7 +45,7 @@ public sealed unsafe partial class Runner
     private static bool InterruptUnderWay(IBattleNpc n)
     {
         uint interrupt = GameActions.Role switch { "Tank" => Interject, "Ranged" => HeadGraze, _ => 0 };
-        if (interrupt == 0 || !n.IsCastInterruptible || !GameActions.Unlocked(interrupt)) return false;
+        if (interrupt == 0 || !n.IsCastInterruptible || !GameActions.Unlocked(interrupt) || GameActions.HasStatus(Ids.Amnesia)) return false;
         var am = ActionManager.Instance();
         return am->IsRecastTimerActive(ActionType.Action, interrupt)
             ? am->GetRecastTimeElapsed(ActionType.Action, interrupt) < 1f
@@ -57,7 +57,7 @@ public sealed unsafe partial class Runner
     private static bool InterruptComing(IBattleNpc n)
     {
         uint interrupt = GameActions.Role switch { "Tank" => Interject, "Ranged" => HeadGraze, _ => 0 };
-        if (interrupt == 0 || !n.IsCastInterruptible || !GameActions.Unlocked(interrupt) || Bestiary.Ability(n.CastActionId) is not { KillsThroughWalls: true }) return false;
+        if (interrupt == 0 || !n.IsCastInterruptible || !GameActions.Unlocked(interrupt) || GameActions.HasStatus(Ids.Amnesia) || Bestiary.Ability(n.CastActionId) is not { KillsThroughWalls: true }) return false;
         // A tank's reaches 3 y: only from close by.
         if (GameActions.Role == "Tank" && InterjectGap(n) > 6f) return false;
         var am = ActionManager.Instance();
@@ -74,7 +74,7 @@ public sealed unsafe partial class Runner
 
     /// <summary>A blast to hide from, long enough for a tank to get to its caster and interrupt it.</summary>
     private static bool BlastToInterject(IBattleNpc n)
-        => GameActions.Role == "Tank" && n.IsCastInterruptible && n.TotalCastTime >= 3.5f && Bestiary.Ability(n.CastActionId) is { HideFrom: true };
+        => GameActions.Role == "Tank" && !GameActions.HasStatus(Ids.Amnesia) && n.IsCastInterruptible && n.TotalCastTime >= 3.5f && Bestiary.Ability(n.CastActionId) is { HideFrom: true };
 
     /// <summary>Yalms between us and Interject's reach of it.</summary>
     private static float InterjectGap(IBattleNpc n)
