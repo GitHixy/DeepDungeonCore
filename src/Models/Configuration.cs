@@ -60,6 +60,8 @@ public sealed class TitleRunState
     public uint JobId { get; set; }
 
     public DateTime StartedAt { get; set; }
+    /// <summary>How long this attempt has taken inside.</summary>
+    public Engine.RunClock Clock { get; set; } = new();
     public int Attempts { get; set; }
     public int BestFloor { get; set; }
     /// <summary>This attempt's Sustaining Potions: picked up and drunk inside the Palace.</summary>

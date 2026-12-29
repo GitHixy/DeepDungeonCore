@@ -82,6 +82,19 @@ public sealed partial class Runner
         return (floors.Count, floors.Average(r => r.Seconds), floors.Sum(r => r.StuckEvents), slow.Seconds, slow.Floor);
     }
 
+    /// <summary>How long this title attempt has taken inside.</summary>
+    public TimeSpan RunTime => Config.TitleRun.Clock.Total;
+
+    private void UpdateRunClock()
+    {
+        var t = Config.TitleRun;
+        if (Run?.Kind != RunKind.Title || !t.Active || floor == 0) return;
+        // A run begun before the clock was there: its floors so far.
+        if (t.Clock.Set == 0 && RunClock.SetOf(floor) > 1)
+            t.Clock.Banked = Telemetry.Recent.Where(r => r.Kind == "title" && r.Time >= t.StartedAt && RunClock.SetOf(r.Floor) < RunClock.SetOf(floor)).Sum(r => r.Seconds);
+        if (t.Clock.Update(floor, SetTime.TotalSeconds)) plugin.ConfigService.Save();
+    }
+
     public bool Transformed => GameActions.Transformed;
 
     /// <summary>The transformation we're in (Rage, Lust, Resolution), for the overlay; null when not transformed.</summary>

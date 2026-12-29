@@ -240,7 +240,13 @@ public sealed class StatusOverlay
         ImGui.SameLine();
         ImGui.TextColored(Theme.Gold, Dungeon.Current.PluginName);
         ImGui.SameLine();
-        ImGui.TextColored(Theme.TextFaint, runner.Run?.Kind == RunKind.Title ? "title run" : runner.Run != null ? "practice" : string.Empty);
+        if (runner.Run?.Kind == RunKind.Title)
+        {
+            // The title run by its time: as wide as at its longest, so nothing moves.
+            Theme.Badge(RunClock.Text(runner.RunTime), Theme.Crystal, minWidth: ImGui.CalcTextSize("00h 00m").X + 14);
+            if (ImGui.IsItemHovered()) Theme.Tooltip($"Title run: the time spent in {Dungeon.Current.Inside} since floor 1. Pauses between sessions don't count.");
+        }
+        else ImGui.TextColored(Theme.TextFaint, runner.Run != null ? "practice" : string.Empty);
 
         // Floor and phase as two badges on the right.
         var floor = runner.Snap.InPalace ? $"Floor {runner.Floor}" : null;

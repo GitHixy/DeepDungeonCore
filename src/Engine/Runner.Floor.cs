@@ -105,6 +105,7 @@ public sealed unsafe partial class Runner
         if (Snap.Floor != floor && Snap.Floor > 0)
             OnNewFloor(Snap.Floor, now);
 
+        UpdateRunClock();
         KeepVbmArmed(now);
         CountPotions();
         WatchHoardCoffer();
@@ -400,6 +401,7 @@ public sealed unsafe partial class Runner
                 ArmRaising(false);
                 t.JobId = GameActions.JobId;
                 t.StartedAt = DateTime.UtcNow;
+                t.Clock = new RunClock();
                 t.Attempts++;
                 t.PotionsFound = t.PotionsUsed = t.HoardFound = 0;
                 t.NextFloor = newFloor;
