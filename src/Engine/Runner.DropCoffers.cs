@@ -137,7 +137,8 @@ public sealed partial class Runner
         silverWaits = false;
         LookAround();
         var coffers = Plugin.ObjectTable
-            .Where(o => IsCoffer(o) && !SilverUseless(o) && (!shortOfTime || (IsVotive(o) && !lateForVotive) || NextToUs(o) || (o.BaseId == Dungeon.Current.GoldCoffer && OnTheWayOut(o)))
+            // The one we're on stays in whatever the clock says: chosen as one next to us, it isn't untried any more.
+            .Where(o => IsCoffer(o) && !SilverUseless(o) && (!shortOfTime || o.GameObjectId == dropGoing || (IsVotive(o) && !lateForVotive) || NextToUs(o) || (o.BaseId == Dungeon.Current.GoldCoffer && OnTheWayOut(o)))
                         && !coffersGivenUp.Any(p => GameActions.FlatDistance(p, o.Position) < GivenUpAround)
                         && Vector3.Distance(o.Position, player.Position) < (o.GameObjectId == dropGoing && dropFar ? CofferDetour.FarWalk
                             : Far(o) ? CofferDetour.FarReach : Cleared(o) || FetchSilver(o) || FetchVotive(o) ? CofferDetour.Reach(FromAfar(o)) : Wanted(o) ? SilverRule.Reach : reach)
@@ -347,9 +348,10 @@ public sealed partial class Runner
         var met = coffersMet.Contains(o.GameObjectId);
         if (IsVotive(o)) return d < CofferDetour.Reach(met) && !VotiveRule.Late(SetTime, 8 - (floor - 1) % 10);
         var late = LateForCoffers;
-        if (!OpensCoffers || !CofferDetour.Cleared(GameActions.Role == "Tank", false, late, d, met)) return false;
+        if (late) return o.BaseId == Dungeon.Current.GoldCoffer && CofferDetour.Worth(d, null, null, hurry: true) && !Walls.WalkBlocked(me.Position, o.Position);
+        if (!OpensCoffers || !CofferDetour.Cleared(GameActions.Role == "Tank", false, false, d, met)) return false;
         return o.BaseId == Dungeon.Current.GoldCoffer
-               || (o.BaseId == Dungeon.Current.SilverCoffer && !SilverUseless(o) && SilverRule.WorthTheWalk(HuntingSilver, d, 1f, late, met));
+               || (o.BaseId == Dungeon.Current.SilverCoffer && !SilverUseless(o) && SilverRule.WorthTheWalk(HuntingSilver, d, 1f, false, met));
     }
 
     private bool SteelWanted => Run?.Kind == RunKind.Title && CofferDetour.SteelWanted(Dungeon.Current.SteelHunt, floor, Snap.Count(Pomander.Steel), setToSpare);

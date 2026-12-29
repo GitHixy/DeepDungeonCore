@@ -82,6 +82,11 @@ public sealed class BeastAbility
                             && (GetOut || Note.Contains("pointblank", StringComparison.OrdinalIgnoreCase)
                                 || Note.Contains("enrage", StringComparison.OrdinalIgnoreCase)
                                 || Note.Contains("otherwise kill you", StringComparison.OrdinalIgnoreCase));
+    /// <summary>
+    /// One of those aimed at us alone, that kills from full HP (the Traverse Gnoll's Maul). The notes say a wall stops it: it hit
+    /// from behind one every time. Only an interrupt, a stun, an invulnerability or being out of its reach does.
+    /// </summary>
+    public bool KillsThroughWalls => HideFrom && Note.Contains("single-target", StringComparison.OrdinalIgnoreCase);
     /// <summary>Cast while nobody fights it, and over as soon as somebody does.</summary>
     public bool EndsWhenPulled => Note.Contains("ends when pulled", StringComparison.OrdinalIgnoreCase);
     /// <summary>Leaves a debuff that kills whoever moves or acts (Passions' Heat).</summary>

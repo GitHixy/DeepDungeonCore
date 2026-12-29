@@ -180,7 +180,7 @@ public sealed partial class Runner
                     // Keep VBM away from the coffer while we pull: it would walk straight in.
                     BlockChests(true);
                     var guard = guards.FirstOrDefault(n => n.GameObjectId == lureTarget)
-                                ?? guards.OrderBy(n => Vector3.Distance(n.Position, player.Position)).First();
+                                ?? guards.OrderByDescending(n => n.IsTargetable).ThenBy(n => Vector3.Distance(n.Position, player.Position)).First();
                     if (Lure(now, player, guard, $"{guards.Count} monsters asleep around a coffer") == LureState.Busy) return true;
                     packedCoffersLeft.Add(coffer.GameObjectId);
                     Note($"Floor {floor}: leaving that coffer.");
@@ -236,7 +236,7 @@ public sealed partial class Runner
         if (prize == null) return false;
         EndSeek();
         var what = IsVotive(prize) ? "votive candelabra" : "gold coffer";
-        var guard = guards.FirstOrDefault(n => n.GameObjectId == lureTarget) ?? guards.OrderBy(n => Vector3.Distance(n.Position, player.Position)).First();
+        var guard = guards.FirstOrDefault(n => n.GameObjectId == lureTarget) ?? guards.OrderByDescending(n => n.IsTargetable).ThenBy(n => Vector3.Distance(n.Position, player.Position)).First();
         if (Lure(now, player, guard, $"next to a {what}, {guards.Count} in all and the {Dungeon.Current.PassageName} open") == LureState.Busy) return true;
         // With one guard the coffer itself is forgotten and looked at again: the monster is what says it was tried.
         lureFailed.Add(guard.GameObjectId);
@@ -280,13 +280,13 @@ public sealed partial class Runner
             // The one that hits hardest first, while our HP and defensives are at their best.
             var threat = ThreatOf(picked);
             return SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f)
-                .Where(n => n.GameObjectId != picked.GameObjectId && ThreatRule.PullInstead(threat, ThreatOf(n)) && MayLure(n, at) && !NeverWake(n)
+                .Where(n => n.GameObjectId != picked.GameObjectId && ThreatRule.PullInstead(threat, ThreatOf(n)) && n.IsTargetable && MayLure(n, at) && !NeverWake(n)
                             && !KeptAtRange(n) && !IsMimic(n) && Vector3.Distance(n.Position, at) < Vector3.Distance(picked.Position, at) + 10f)
                 .MaxBy(ThreatOf) ?? picked;
         }
         var group = SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f).Where(n => n.GameObjectId != picked.GameObjectId).ToList();
         if (!LureRule.TryAnother(group.Count, group.Count(n => lureFailed.Contains(n.GameObjectId)))) return null;
-        return group.Where(n => MayLure(n, at) && !NeverWake(n)).OrderBy(n => n.GameObjectId == lureTarget ? 0f : Vector3.Distance(n.Position, at)).FirstOrDefault();
+        return group.Where(n => n.IsTargetable && MayLure(n, at) && !NeverWake(n)).OrderBy(n => n.GameObjectId == lureTarget ? 0f : Vector3.Distance(n.Position, at)).FirstOrDefault();
     }
 
     /// <summary>The first shot at it has gone, or can at any moment: we stand where we pull it from.</summary>
@@ -305,7 +305,7 @@ public sealed partial class Runner
         if (chosen == 0 && walking.Contains(picked.GameObjectId)) return null;
         var patrol = SleepersAround(picked.Position, 25f)
             .Where(n => (chosen != 0 ? n.GameObjectId == chosen : n.GameObjectId != picked.GameObjectId && walking.Contains(n.GameObjectId))
-                        && MayLure(n, at) && !NeverWake(n) && !KeptAtRange(n) && !IsMimic(n)
+                        && n.IsTargetable && MayLure(n, at) && !NeverWake(n) && !KeptAtRange(n) && !IsMimic(n)
                         && LureRule.PatrolFirst(GameActions.Role == "Tank", GameActions.FlatDistance(at, picked.Position), GameActions.FlatDistance(at, n.Position),
                             GameActions.FlatDistance(picked.Position, n.Position))
                         && (n.GameObjectId == picked.GameObjectId || !Walls.SightBlocked(picked.Position, n.Position)))
@@ -319,7 +319,9 @@ public sealed partial class Runner
     /// up): only with three or more together, or a pair where two at once are too much (<see cref="LureRule"/>).
     /// </summary>
     private bool WorthLuring(List<IBattleNpc> company)
-        => company.Count >= LureRule.Company(GameActions.ItemsBlocked, GameActions.NoNaturalRegen, GameActions.Role == "Tank", behindSchedule, floor, Dungeon.Current.PairsApartFrom);
+        // One that can't be seen yet comes from any side: never fight next to it.
+        => (GameActions.Role != "Tank" && company.Any(GameActions.HidesUntilNear))
+           || company.Count >= LureRule.Company(GameActions.ItemsBlocked, GameActions.NoNaturalRegen, GameActions.Role == "Tank", behindSchedule, floor, Dungeon.Current.PairsApartFrom);
 
     /// <summary>
     /// Not given up on. One that a possible trap kept us from is tried again, twice at most, once VBM has walked on: it
@@ -370,7 +372,7 @@ public sealed partial class Runner
         var reachToGuard = Vector3.Distance(player.Position, guard.Position) - guard.HitboxRadius;
         var clearHere = !SleepersAround(player.Position, AggroReach + (lureSpotTight && lureSpotFor == guard.GameObjectId ? LureRule.TightSpot : LureRule.WideSpot) - 0.5f).Any(n => n.GameObjectId != guard.GameObjectId);
         // A caster's range often starts behind a corner: on until the monster is in sight.
-        var unseen = GameActions.HidesFromPull(guard) || ((lureNeedsSight || !shooter) && Walls.SightBlocked(guard.Position, player.Position));
+        var unseen = !guard.IsTargetable || GameActions.HidesFromPull(guard) || ((lureNeedsSight || !shooter) && Walls.SightBlocked(guard.Position, player.Position));
         // It walked behind something while we stood there: on until it shows again, instead of waiting for a shot that can't go.
         if (unseen && lureAtSpotSince != DateTime.MinValue && now - lureAtSpotSince > TimeSpan.FromSeconds(0.5) && !player.IsCasting)
         {
@@ -509,9 +511,10 @@ public sealed partial class Runner
     }
 
     private bool SilverUseless(IGameObject o)
-        => o.BaseId == Dungeon.Current.SilverCoffer
-           && SilverRule.Useless(Snap.WeaponLevel, Snap.ArmorLevel, Dungeon.Current.SilverHoldsStones, Snap.Stones.Count(s => s == 0))
-           && !CanSwapStone;
+        => o.BaseId == Dungeon.Current.SilverCoffer && SilverUseless();
+
+    private bool SilverUseless()
+        => SilverRule.Useless(Snap.WeaponLevel, Snap.ArmorLevel, Dungeon.Current.SilverHoldsStones, Snap.Stones.Count(s => s == 0)) && !CanSwapStone;
 
     /// <summary>A silver coffer near, and not enough HP left to walk away well from it blowing up.</summary>
     private bool SilverTooRisky(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
@@ -525,7 +528,7 @@ public sealed partial class Runner
 
     private List<IBattleNpc> SleepersAround(Vector3 at, float radius)
         => StoneRule.Safe(StoneLeft(DateTime.UtcNow)) || Unseen(DateTime.UtcNow) ? [] : Plugin.ObjectTable.OfType<IBattleNpc>()
-            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsTargetable && n.CurrentHp > 0 && !InFight(n) && !IsMandragora(n)
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && GameActions.IsAround(n) && n.CurrentHp > 0 && !InFight(n) && !IsMandragora(n)
                         && Vector3.Distance(n.Position, at) < radius + n.HitboxRadius)
             .ToList();
 

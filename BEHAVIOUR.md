@@ -18,7 +18,7 @@ this file changes.
 ## 2. The clock
 
 - Every set has 60 minutes. Each floor has a time budget, tighter on deep floors and when the boss ahead usually takes long.
-- Behind the budget, or slower than other players' pace allows: only what opens the exit, then out.
+- Behind the budget, or slower than other players' pace allows (where that pace fills the hour, only once a floor has taken longer than theirs): only what opens the exit, then out.
 - Three minutes on one floor: only what opens the exit, then straight there.
 - Nothing left to fight and every way on passes possible traps: up to six at 90% HP or more. More than that, another room is tried a few seconds later, and then any way will do.
 - Two minutes around the same spot with every careful way refused: straight on, possible traps or not.
@@ -38,6 +38,7 @@ this file changes.
 - Nothing left to fight in sight, the exit still closed and nobody moving for five seconds: on to another room at once.
 - Nothing in sight for 8 seconds: a walk to where monsters usually stand, from the maps players share. After that, to rooms not seen yet.
 - Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away. With the open exit past one, even rooms away, we stand back and watch it up to 45 seconds at a time for that moment. Others asleep on every way there are first pulled out from range, one by one, and fought away from it.
+- The Forgiven Doubts of Pilgrim's Traverse 61-64 are invisible until we're close, and notice us from every side. We count them among the monsters asleep all the same: walks go round them, and nobody but tanks fights next to one.
 - The mandragoras an Alteration makes never attack first and die in a hit: nobody goes round them or counts them as guards. They count for the exit like any kill, so up to 70 yalms away they come first, unless another monster sleeps next to them or on the way.
 - Monsters that hear: near them we walk instead of running. In a fight as well, from 50% HP, while no monster is casting and we have nothing to get away from. Tanks taking packs don't.
 
@@ -70,7 +71,7 @@ this file changes.
 
 ## 6. Dodging
 
-- Moves VBM doesn't know are dodged from the bestiary: get behind, get out, get in, or hide behind a wall.
+- Moves VBM doesn't know are dodged from the bestiary: behind it, out, in, or behind a wall.
 - An attack on one half of the room: to the free side, never behind it. When the other half comes right after, we cross over as the first one lands.
 - Traverse Tolba (Pilgrim's Traverse, 43-46): slow, but its normal attacks are very heavy. We go in to hit only while it casts, and leave two seconds before the cast ends. It is never pulled in as an extra, and nothing is pulled in while it is on us. With two of them, the target is the one our ranged attack reaches. Witched, it is harmless: tanks and melee go right up to it.
 - A charge that comes back along its own line (Traverse Antlion): we stay behind its start until it's back.
@@ -87,10 +88,9 @@ this file changes.
 - Already clear of a cone: we stay there until it lands. No time to get behind the monster: the nearest way out. If its back is inside another attack: the nearest spot out of both.
 - A circle that falls on a spot on the ground is left by its own middle, not by where the monster stands. After Moatmaker (Pilgrim's Traverse 36-39) a wider one comes on the same spot: we go 15 yalms away.
 - Dodges go no farther than the attack, and check walls, traps and sleeping monsters. With time to spare, the way that wakes nobody (not on a tank).
-- Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. One aimed at us alone (Maul) gets it behind a wall too.
+- Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. A wall doesn't stop the Traverse Gnoll's Maul (81-83): with no interrupt or stun we run 26 yalms away.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze.
-- A cast slowed by Lethargy is answered late.
-- Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or at least 11 yalms away.
+- Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or 11 yalms off, and wait for the blast.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
 - Before a boss's push: still, where it lands us clear of puddles. Twister (Orthos 40): stay off till gone.
 - Fights near sleeping monsters move to a quiet spot and stay there, also during attacks that miss us.
@@ -106,7 +106,7 @@ this file changes.
 - An enrage nobody can run from (Final Sting on Pilgrim's Traverse 65-68): from that same moment its monster is killed first, and a tank's invulnerability goes up if the cast is about to land.
 - Each monster's cast is judged by its own entry in the guide, not by another monster's move of the same name: Traverse Queen's Unfinal Sting is dodged, never stunned.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
-- Pilgrim's Traverse and Heaven-on-High: BossMod no longer spends the interrupt on just any cast, so it is ready for the ones above (Traverse Gnoll's Maul, 81-83).
+- Pilgrim's Traverse and Heaven-on-High: BossMod no longer spends the interrupt on just any cast. With a Traverse Gnoll in the fight (81-83), interrupt and stun wait for its Maul, whatever else is cast.
 - Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible. Otherwise nothing at all from 0.8 s before it lands until it's gone; another area on us: out of it first, or invulnerability.
 - Casters and healers have neither, and dodge.
 
@@ -175,11 +175,12 @@ this file changes.
 ## 12. Coffers
 
 - VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves. VBM opens all or none: while one is left to the monsters asleep around it, the core opens the free gold ones within reach.
-- While the exit is closed, everyone but tanks opens the gold coffers within 45 yalms before the next fight, when nobody sleeps next to them or on the way. The same for silver on the floors where it's fetched off the way. A free votive candelabra comes before the next fight too, for tanks as well. One we had in sight is gone back for from up to 80 yalms, if the way is under 100 and wakes nobody: a ranged fight can end rooms away. Never when the set is late. Past 3 minutes on a floor it goes on for a quarter of the minutes the set has to spare, 3 more at most.
+- While the exit is closed, the gold coffers within 45 yalms, 30 for tanks, are opened before the next fight, when nobody sleeps next to them or on the way. The same for silver on the floors where it's fetched off the way. A free votive candelabra comes before the next fight too, for tanks as well. One we had in sight is gone back for from up to 80 yalms, if the way is under 100 and wakes nobody: a ranged fight can end rooms away. With the set late only one within 5 yalms. Past 3 minutes on a floor it goes on for a quarter of the minutes the set has to spare, 3 more at most.
 - Dropped by monsters: up to 30 yalms away, 15 above floor 180.
 - With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry or on the deep floors. Gold ones get the 25 on the deep floors too, with 5 minutes or more to spare in the set. Late, a gold one within 5 yalms is opened also before the exit is open. Gold ones up to 50 with 10 minutes or more to spare in the set, up to those same floors as the line below. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
 - Gold in other rooms, with the exit open, on every floor. With 10 minutes or more to spare and 80% HP (90% on the deep floors): those up to 80 yalms away and 100 on foot, only if nobody is asleep around it and the way there passes no possible trap and wakes no one.
 - Gold with one or two asleep next to it, within 30 yalms and with the exit open: everyone but tanks pulls them away one by one first, with 10 minutes to spare and 70% HP. On every floor of Palace of the Dead, up to 70 in Heaven-on-High and Pilgrim's Traverse, never in Eureka Orthos.
+- A magicite or a Poisonfruit that killed the whole floor: with ten minutes to spare, the other rooms are searched for gold, and silver where it's fetched, before the way out.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a climb the same goes for every floor, from 7 in Heaven-on-High, while there's room for a magicite or an incense.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. Heaven-on-High title runs with three magicites, one of them not an Elder: it's opened while the exit's count is under 7, and if there's a magicite inside, a non-Elder one is used to make room. The free gold ones around it are still opened.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.
@@ -190,6 +191,8 @@ this file changes.
 ## 13. Accursed Hoard
 
 - After an Intuition the hoard is dug up before leaving the floor, if there are three free bag slots and a way without traps.
+- Seen up to 100 yalms away. Out of sight again, we go back to it once it shows.
+- Monsters asleep on the way there are pulled out from range first, one at a time. A tank taking packs walks in.
 - It gets 45 seconds, fights not counted. Not on boss floors nor behind schedule.
 - Its coffer is opened before anything else. The counter goes up when it's open.
 - The game gives the sacks when the set is cleared. Between sets the appraiser opens them.

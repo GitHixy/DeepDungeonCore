@@ -772,6 +772,7 @@ public sealed unsafe partial class Runner
         walkedAt = GameActions.Player?.Position ?? default;
         walkedMoved = now;
         NoteGuardsOnTheWay(path);
+        if (safeWhat == HoardWalk) hoardPath = path;
         Navmesh.Follow(path);
     }
 

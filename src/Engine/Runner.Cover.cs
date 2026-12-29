@@ -86,7 +86,7 @@ public sealed unsafe partial class Runner
             if (hiddenNoted != caster.GameObjectId)
             {
                 hiddenNoted = caster.GameObjectId;
-                Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {(coverCaster == caster.GameObjectId ? "in cover" : "a wall already between us")}: staying.");
+                Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {(ThroughWalls(caster.CastActionId) ? "out of its reach" : coverCaster == caster.GameObjectId ? "in cover" : "a wall already between us")}: staying.");
             }
             HoldFor(caster, at, now, cover: true);
             if (Navmesh.Busy) Navmesh.Stop();
@@ -111,11 +111,11 @@ public sealed unsafe partial class Runner
             hiddenNoted = 0;
             hideGoal = null;
             blockedHides.Clear();
-            Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, looking for cover.");
+            Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {(ThroughWalls(caster.CastActionId) ? "no interrupt for it, out of its reach" : "looking for cover")}.");
             Search();
         }
         // Behind the edge of a wall with the cast about to land, or with nothing better: that may do, moving won't.
-        if ((noCover || CastLeft(caster) < 1.5f) && Hidden(caster.Position, at))
+        if ((noCover || CastLeft(caster) < 1.5f) && !ThroughWalls(caster.CastActionId) && Hidden(caster.Position, at))
         {
             HoldFor(caster, at, now, cover: true);
             if (Navmesh.Busy) Navmesh.Stop();
@@ -232,7 +232,7 @@ public sealed unsafe partial class Runner
     {
         if (GameActions.FlatDistance(caster, spot) >= HideRadius(cast) + 1f) return true;
         var away = new Vector3(spot.X - caster.X, 0, spot.Z - caster.Z);
-        return away.LengthSquared() > 1f && Covered(caster, spot) && Hidden(caster, spot + Vector3.Normalize(away) * 2f);
+        return !ThroughWalls(cast) && away.LengthSquared() > 1f && Covered(caster, spot) && Hidden(caster, spot + Vector3.Normalize(away) * 2f);
     }
 
     /// <summary>The steps of a <see cref="StepSearch"/> here: past no wall and nothing that stopped us, dearer by a possible trap or a sleeping monster.</summary>

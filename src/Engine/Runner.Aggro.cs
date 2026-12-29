@@ -31,7 +31,7 @@ public sealed partial class Runner
         if (GameActions.HasStatus(Ids.Vanished)) return zones;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
-            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsTargetable || n.CurrentHp == 0 || IsMandragora(n)) continue;
+            if (!GameActions.IsEnemy(n) || n.IsDead || !GameActions.IsAround(n) || n.CurrentHp == 0 || IsMandragora(n)) continue;
             if ((n.StatusFlags & StatusFlags.InCombat) != 0) continue;
             if (Vector3.Distance(n.Position, from) > 70f) continue;
             if (NeverWake(n))
@@ -48,7 +48,7 @@ public sealed partial class Runner
             // needed any more, and the passage doesn't work in combat: everyone is gone round.
             if (TankPacks && !HeadingOut && !Brain.IsDangerous(n.BaseId) && !IsWraith(n)) continue;
             var aggro = Bestiary.Get(n.NameId, floor)?.Aggro ?? "Proximity";
-            var zone = new AggroZone(n, n.Position, n.HitboxRadius + AggroReach, aggro == "Sight");
+            var zone = new AggroZone(n, n.Position, n.HitboxRadius + AggroReach, aggro == "Sight" && !GameActions.HidesUntilNear(n));
             // Where we're going or where we stand is already in it: nothing to go round.
             if (InZone(zone, goal) || InZone(zone, from)) continue;
             zones.Add(zone);

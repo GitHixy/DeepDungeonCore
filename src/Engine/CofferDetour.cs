@@ -49,7 +49,10 @@ public static class CofferDetour
     /// </summary>
     /// <param name="met">See <see cref="Reach"/>.</param>
     public static bool Cleared(bool tank, bool passageOpen, bool hurry, float distance, bool met)
-        => !tank && !passageOpen && !hurry && distance < Reach(met);
+        => !passageOpen && !hurry && distance < (tank ? TankReach : Reach(met));
+
+    /// <summary>A tank fights where it stands: only what's close to there, before the next pack halts VBM and its walk to them.</summary>
+    public const float TankReach = 30f;
 
     /// <summary>
     /// Too long on this floor to go back for a coffer: it depends on how long, and on what the set has left. A quarter of the

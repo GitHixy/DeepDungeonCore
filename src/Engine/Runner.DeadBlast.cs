@@ -28,7 +28,7 @@ public sealed unsafe partial class Runner
             if (!GameActions.IsEnemy(n) || !n.IsDead || !n.IsCasting || n.CastActionId == 0) continue;
             if (CastRow(n) is not { CastType: 2 or 5, EffectRange: > 0 } a) continue;
             var reaches = DeadBlastRule.Radius(a.CastType, a.EffectRange, n.HitboxRadius);
-            if (GameActions.FlatDistance(at, n.Position) > reaches + 1f) continue;
+            if (GameActions.FlatDistance(at, n.Position) > reaches + DeadBlastRule.StandWithin) continue;
             if (dead != null && CastLeft(dead) <= CastLeft(n)) continue;
             (dead, radius) = (n, reaches);
         }
@@ -36,18 +36,25 @@ public sealed unsafe partial class Runner
 
         var gap = GameActions.FlatDistance(at, dead.Position);
         var going = dodgeHeld && dodgeCaster == dead.GameObjectId;
-        if (gap >= radius || (going && Navmesh.Busy && !DodgeStalled(at, now))) return going;
+        var living = AreasBeingCast().ConvertAll(a => a.Zone);
+        if (gap >= radius && living.All(z => z.Safe(at)))
+        {
+            // Out of it: VBM would walk to its next monster straight through, and "Disable movement" doesn't stop our preset.
+            if (!DeadBlastRule.Stands(going, GameActions.InCombat)) return false;
+            HoldFor(dead, at, now, cover: true);
+            return true;
+        }
+        if (going && Navmesh.Busy && !DodgeStalled(at, now)) return true;
 
         // All the way out of it, or as far as its worst: past ten yalms the Huldu's does next to nothing.
         var reach = CastLeft(dead) * RunSpeed;
-        var living = AreasBeingCast().ConvertAll(a => a.Zone);
         if ((Out(radius, reach) ?? Out(Math.Min(radius, DeadBlastRule.WorstWithin), float.MaxValue)) is not { } exit) return going;
 
         safeTask = null;
         safeWaitFor = null;
         roundWalls = null;
         bestPath = null;
-        HoldFor(dead, at, now);
+        HoldFor(dead, at, now, cover: true);
         dodgeMovedFrom = at;
         dodgeMovedAt = now;
         dodgeGoal = exit;

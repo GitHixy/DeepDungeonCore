@@ -63,6 +63,8 @@ public sealed unsafe class MapRecorder
     /// <summary>Where each monster last stood out of combat, and how far from us.</summary>
     private readonly Dictionary<ulong, float> freeDist = [];
     private DateTime? fightSince;
+    /// <summary>The kind that hides until we're near, and whether each can be targeted: for the log.</summary>
+    private readonly Dictionary<ulong, bool> shown = [];
     private readonly Queue<string> joinNotes = new();
 
     /// <summary>A line for the log for each monster that joined a fight on its own since the last call.</summary>
@@ -79,6 +81,7 @@ public sealed unsafe class MapRecorder
         mobs.Clear();
         objects.Clear();
         freeDist.Clear();
+        shown.Clear();
         fightSince = null;
         joinNotes.Clear();
         graphLogged = false;
@@ -90,6 +93,12 @@ public sealed unsafe class MapRecorder
 
     /// <summary>The 25 rooms' flags as seen so far.</summary>
     public IReadOnlyList<int> Rooms => flags;
+
+    /// <summary>The coffers the game lists: kind (3 gold, 2 silver, 1 bronze) and room.</summary>
+    public List<(int Kind, int Room)> Coffers => map?.C.Select(c => (c[0], c[1])).ToList() ?? [];
+
+    /// <summary>The rooms we've walked into on this floor.</summary>
+    public IEnumerable<int> Walked => map?.P.Select(p => (int)p[0]) ?? [];
 
     /// <summary>The opening between two rooms we crossed last.</summary>
     public Engine.DoorwayRule Doorway { get; } = new();
@@ -200,6 +209,12 @@ public sealed unsafe class MapRecorder
             if (o is IBattleNpc npc)
             {
                 if ((!GameActions.IsEnemy(npc) && !GameActions.IsAuspice(npc)) || npc.IsDead || npc.NameId == 0) continue;
+                if (GameActions.HidesUntilNear(npc) && (!shown.TryGetValue(npc.GameObjectId, out var could) || could != npc.IsTargetable))
+                {
+                    shown[npc.GameObjectId] = npc.IsTargetable;
+                    Plugin.Log.Debug("{Name}: {State} at {Dist:F0} y, statuses {Statuses}", npc.Name.TextValue, npc.IsTargetable ? "can be targeted" : "hidden",
+                        Vector3.Distance(npc.Position, player.Position), string.Join(", ", npc.StatusList.Where(s => s.StatusId != 0).Select(s => s.StatusId)));
+                }
                 var fought = npc.TargetObjectId == player.GameObjectId && (npc.StatusFlags & StatusFlags.InCombat) != 0;
                 var dx = npc.Position.X - player.Position.X;
                 var dz = npc.Position.Z - player.Position.Z;

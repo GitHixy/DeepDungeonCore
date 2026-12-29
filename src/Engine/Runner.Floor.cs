@@ -1300,7 +1300,7 @@ public sealed unsafe partial class Runner
     /// <summary>What only exploring pauses VBM for: none of it may outlive its floor, nor run on a boss floor.</summary>
     private static readonly string[] ExploringHalts = ["back-off", UnseenHalt, "coffer", "combat-walk", "dropped coffer", "landmine", "lure", "next monster", "ranged pull", "atlas", ClearHalt];
 
-    private static readonly string[] BetweenFights = ["back-off", "coffer", "dropped coffer", UnseenHalt, AuspiceHalt, "lure", "atlas", ClearHalt];
+    private static readonly string[] BetweenFights = ["back-off", "coffer", "dropped coffer", UnseenHalt, AuspiceHalt, "lure", "atlas", SweepHalt, ClearHalt];
 
     private void ReleaseExploringHalts(string why) => ReleaseHalts(ExploringHalts, why);
 
@@ -1472,10 +1472,7 @@ public sealed unsafe partial class Runner
             var budget = (index + 1) * SetClock.PerFloor(TimeSpan.FromMinutes(floor >= Dungeon.Current.DeepFloor ? 4.6 : 5.4), boss);
             // The other installations' pace for this set: if the floors left plus the boss, at their usual
             // speed, don't fit in what's left of the hour (2 minutes spare), we're behind whatever the budget says.
-            var projected = others is { } pace
-                ? TimeSpan.FromMinutes(58) - SetTime - TimeSpan.FromSeconds((9 - index) * pace.Floor + pace.Boss)
-                : TimeSpan.MaxValue;
-            var projectedLate = projected < TimeSpan.Zero;
+            var projectedLate = others is { } pace && SetClock.Late(SetTime, index, pace.Floor, pace.Boss);
             setToSpare = others is { } usual
                 ? SetClock.ToSpare(SetTime, 8 - index, usual.Floor, Math.Max(usual.Boss, boss))
                 : budget - SetTime;
@@ -1608,6 +1605,7 @@ public sealed unsafe partial class Runner
             EndLure();
             EndSeek();
             EndLookout();
+            EndSweep();
             // The coffer walk halts VBM: never into a fight, or VBM doesn't attack.
             EndDrop(retry: true);
             // Whatever is still pausing VBM for a walk between fights: paused, it doesn't fight back at all.
@@ -1665,6 +1663,7 @@ public sealed unsafe partial class Runner
             return;
         }
         if (OpenDroppedCoffers(now)) return;
+        if (SweepRooms(now)) return;
         if (GameActions.Player is { } looker && AtlasLookout(now, looker)) return;
 
         if (Snap.PassageActive)

@@ -76,7 +76,7 @@ public sealed unsafe partial class Runner
                 continue;
             }
             if (!(a.Directional || a.GetOut || a.GetIn || a.HideFrom || StayedForDrawIn(n, a, player.Position))) continue;
-            if (a.HideFrom ? CastLeft(n) > CoverLead : !CastDue(n)) continue;
+            if (a.HideFrom ? CastLeft(n) > CoverLead || InterruptComing(n) : !CastDue(n)) continue;
             if (KeptAtRange(n) && CastLeft(n) > KeptAtRangeLeave) continue;
             // One to hide from reaches across the room. A wide blast counts until we're out of it: let go of earlier, the
             // next cast turned us round inside it.
@@ -657,18 +657,23 @@ public sealed unsafe partial class Runner
         return Hidden(caster, spot) && Hidden(caster, spot + side) && Hidden(caster, spot - side);
     }
 
+    /// <summary>A wall does nothing against it: out of its reach is the only way (<see cref="BeastAbility.KillsThroughWalls"/>).</summary>
+    private static bool ThroughWalls(uint castId) => Bestiary.Ability(castId) is { KillsThroughWalls: true };
+
     /// <summary>How far a cast to hide from reaches: a charge as far as it sees us; the usual 40 y when its row doesn't say.</summary>
     private static float HideRadius(uint castId)
         => Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Action>().GetRowOrDefault(castId) switch
         {
             { CastType: 2, EffectRange: > 0 } a => a.EffectRange,
             { CastType: 8 } => 50f,
+            // Its row says 20 y, from hitbox to hitbox; it hit at 18.5 and not at 32.
+            { CastType: 1, Range: > 0 } a when ThroughWalls(castId) => a.Range + 6f,
             _ => 40f,
         };
 
     /// <summary>A spot a cast to hide from doesn't hit: well behind a wall, or farther than it reaches.</summary>
     private static bool OutOfItsWay(Vector3 caster, Vector3 spot, uint castId)
-        => GameActions.FlatDistance(caster, spot) >= HideRadius(castId) + 0.5f || Covered(caster, spot);
+        => GameActions.FlatDistance(caster, spot) >= HideRadius(castId) + 0.5f || (!ThroughWalls(castId) && Covered(caster, spot));
 
     /// <summary>One we don't pull in as an extra: it hurt us before, or the bestiary flags it (enrages, huge hits).</summary>
     private bool Feared(IBattleNpc n) => NeverWake(n) || KeptAtRange(n) || FoughtAlone(n) || Brain.IsDangerous(n.BaseId) || Bestiary.IsDangerous(n.NameId, floor);

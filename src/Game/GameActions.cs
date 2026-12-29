@@ -118,6 +118,12 @@ public static unsafe class GameActions
     /// <summary>A hostile battle NPC (sub-kind 5).</summary>
     public static bool IsEnemy(IBattleNpc npc) => (byte)npc.BattleNpcKind == 5 && !IsAuspice(npc) && !Dungeons.Dungeon.Current.Allies.Contains(npc.NameId);
 
+    /// <summary>One of the kind that is invisible until we're close (Dungeon.Current.HiddenUntilNear).</summary>
+    public static bool HidesUntilNear(IBattleNpc npc) => Dungeons.Dungeon.Current.HiddenUntilNear.Contains(npc.NameId);
+
+    /// <summary>Something that can notice us: what can be targeted, and what only can't because it's invisible.</summary>
+    public static bool IsAround(IBattleNpc npc) => npc.IsTargetable || HidesUntilNear(npc);
+
     /// <summary>One of the creatures that give a buff: the same kind as a monster to the game, but nothing to fight.</summary>
     public static bool IsAuspice(IBattleNpc npc) => Dungeons.Dungeon.Current.Auspices.ContainsKey(npc.NameId);
 

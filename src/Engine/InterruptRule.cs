@@ -13,7 +13,11 @@ public static class InterruptRule
     /// <param name="keptForThis">The interrupt is kept for casts like this one: with two such monsters, each one's cast
     /// would otherwise wait for the other's.</param>
     /// <param name="keptForAnother">Another monster in the fight has a cast it's kept for.</param>
-    public static bool MaySpend(bool worthIt, bool keptForThis, bool keptForAnother) => worthIt || keptForThis || !keptForAnother;
+    /// <param name="orWeDie">A monster in the fight has one that nothing else stops: whatever this cast does, it waits.</param>
+    public static bool MaySpend(bool worthIt, bool keptForThis, bool keptForAnother, bool orWeDie = false) => keptForThis || (!orWeDie && (worthIt || !keptForAnother));
+
+    /// <summary>The interrupt is back in time for this cast: we stay in reach for it instead of running.</summary>
+    public static bool BackInTime(float readyIn, float castLeft) => readyIn < castLeft - LeftForTheRest;
 
     /// <summary>
     /// A stun waits for an enrage that comes at low HP (the Traverse Queen's Final Sting follows us and can't be dodged):

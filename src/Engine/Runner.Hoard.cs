@@ -1,5 +1,6 @@
 using AutoPalace.Dungeons;
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Numerics;
 using AutoPalace.Game;
@@ -16,6 +17,13 @@ namespace AutoPalace.Engine;
 public sealed unsafe partial class Runner
 {
     private const float HoardReach = 2f;
+    private const string HoardWalk = "the Accursed Hoard";
+
+    /// <summary>The planned walk to it.</summary>
+    private List<Vector3> hoardPath = [];
+    private bool pullingForHoard;
+    /// <summary>How far it was when last seen.</summary>
+    private float hoardLeft = float.MaxValue;
 
     private DateTime hoardSince = DateTime.MinValue;
     private DateTime hoardLook = DateTime.MinValue;
@@ -42,6 +50,8 @@ public sealed unsafe partial class Runner
         hoardDigs = 0;
         hoardNoWayFrom = null;
         hoardNoWays = 0;
+        hoardPath = [];
+        hoardLeft = float.MaxValue;
         sackSince = DateTime.MinValue;
         sackLeft = false;
         sackNoWayFrom = null;
@@ -76,7 +86,8 @@ public sealed unsafe partial class Runner
     private bool UpdateHoard(DateTime now)
     {
         // Not called during a fight: the time it took is given back.
-        if (hoardSince != DateTime.MinValue && now - hoardLook > TimeSpan.FromSeconds(1)) hoardSince += now - hoardLook;
+        var sinceLook = now - hoardLook;
+        if (hoardSince != DateTime.MinValue && sinceLook > TimeSpan.FromSeconds(1)) hoardSince += sinceLook;
         hoardLook = now;
         if (OpenHoardCoffer(now)) return true;
         // Dug up in passing, during a fight or transformed: its spot can stay in the object table.
@@ -98,14 +109,20 @@ public sealed unsafe partial class Runner
         var hoard = FindHoard();
         if (hoard == null)
         {
-            // Gone after we went for it: dug up.
-            if (hoardActive)
+            // The game says so when it's dug up. Gone from where we stood it's the same; from afar we only got out of its range,
+            // around a wall or pulling a monster back: on to it when it shows again, and its time doesn't run.
+            if (hoardActive && PathAhead.GoneMeansTaken(hoardLeft))
             {
                 Note($"Floor {floor}: Accursed Hoard dug up.");
                 hoardDone = true;
             }
+            else if (hoardSince != DateTime.MinValue && sinceLook <= TimeSpan.FromSeconds(1)) hoardSince += sinceLook;
             return EndHoard();
         }
+
+        hoardLeft = GameActions.FlatDistance(hoard.Position, GameActions.Player!.Position);
+        // A monster being pulled out comes first: the walk would go on to the hoard past it.
+        if (lureTarget != 0 && !pullingForHoard) return EndHoard();
 
         // The floor's kills take us round it: the way may be clear from another side.
         if (hoardNoWayFrom is { } from)
@@ -149,13 +166,19 @@ public sealed unsafe partial class Runner
         SetStep(Phase.Exploring, $"Floor {floor}: to the Accursed Hoard ({GameActions.DistanceTo(hoard.Position):F0} y)");
         watchSince = DateTime.MinValue;
 
+        if (HoardGuards(now, GameActions.Player!))
+        {
+            if (sinceLook <= TimeSpan.FromSeconds(1)) hoardSince += sinceLook;
+            return true;
+        }
+
         var dist = GameActions.FlatDistance(hoard.Position, GameActions.Player!.Position);
         if (dist > HoardReach)
         {
             if (!Navmesh.Busy && !SafeNavBusy && ActionReady(3))
             {
                 ClearTarget();
-                SafeMoveTo(hoard.Position, "the Accursed Hoard", now, optional: true);
+                SafeMoveTo(hoard.Position, HoardWalk, now, optional: true);
             }
             return true;
         }
@@ -241,9 +264,45 @@ public sealed unsafe partial class Runner
         return true;
     }
 
+    /// <summary>
+    /// Whoever the walk there goes past is pulled out from range first, one at a time: walking on wakes them all, and the fight
+    /// starts in their middle. A tank taking packs walks in. True while pulling one.
+    /// </summary>
+    private bool HoardGuards(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        var next = TankPacks || !Vbm.HasFocusPreset || !(CanPullFromRange(player) || GameActions.HasRangedPull) ? null
+            : SleepersAround(player.Position, GuardsFrom)
+                .Where(n => !NeverWake(n) && MayLure(n, player.Position)
+                            && PathAhead.Passes(hoardPath, player.Position, n.Position, n.HitboxRadius + AggroReach))
+                .OrderBy(n => n.GameObjectId == lureTarget ? 0f : GameActions.FlatDistance(n.Position, player.Position))
+                .FirstOrDefault();
+        if (next != null)
+        {
+            if (lureTarget != next.GameObjectId)
+            {
+                safeTask = null;
+                roundWalls = null;
+                Navmesh.Stop();
+            }
+            pullingForHoard = true;
+            if (Lure(now, player, next, "on the way to the Accursed Hoard") == LureState.Busy) return true;
+            lureFailed.Add(next.GameObjectId);
+        }
+        StopHoardPull();
+        return false;
+    }
+
+    private void StopHoardPull()
+    {
+        if (!pullingForHoard) return;
+        pullingForHoard = false;
+        EndLure();
+    }
+
     private bool EndHoard()
     {
         hoardActive = false;
+        StopHoardPull();
         return false;
     }
 }

@@ -29,6 +29,14 @@ public static class SetClock
     public static TimeSpan ToSpare(TimeSpan setTime, int floorsAfter, double floorSeconds, double bossSeconds)
         => TimeSpan.FromMinutes(58) - setTime - TimeSpan.FromSeconds(floorsAfter * floorSeconds + bossSeconds);
 
+    /// <summary>
+    /// The rest won't fit in the hour at the others' pace. Where that pace alone fills it (81-90 of Pilgrim's Traverse), not from the
+    /// first second: only once this floor has taken longer than theirs do.
+    /// </summary>
+    /// <param name="floorsBefore">Floors of this set done.</param>
+    public static bool Late(TimeSpan setTime, int floorsBefore, double floorSeconds, double bossSeconds)
+        => ToSpare(setTime, 9 - floorsBefore, floorSeconds, bossSeconds) < TimeSpan.Zero && setTime.TotalSeconds > (floorsBefore + 1) * floorSeconds;
+
     /// <summary>Time for each floor: the usual, or less when the boss needs more of the hour than that leaves.</summary>
     public static TimeSpan PerFloor(TimeSpan usual, double bossSeconds)
         => TimeSpan.FromSeconds(Math.Min(usual.TotalSeconds, Math.Max(LeastPerFloor, (UsableSeconds - bossSeconds) / 9)));

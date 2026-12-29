@@ -53,6 +53,25 @@ public sealed unsafe partial class Runner
             : n.CurrentCastTime < 0.6f;
     }
 
+    /// <summary>One that nothing but the interrupt stops, and it will be ready before the cast ends.</summary>
+    private static bool InterruptComing(IBattleNpc n)
+    {
+        uint interrupt = GameActions.Role switch { "Tank" => Interject, "Ranged" => HeadGraze, _ => 0 };
+        if (interrupt == 0 || !n.IsCastInterruptible || !GameActions.Unlocked(interrupt) || Bestiary.Ability(n.CastActionId) is not { KillsThroughWalls: true }) return false;
+        // A tank's reaches 3 y: only from close by.
+        if (GameActions.Role == "Tank" && InterjectGap(n) > 6f) return false;
+        var am = ActionManager.Instance();
+        var left = am->IsRecastTimerActive(ActionType.Action, interrupt)
+            ? am->GetRecastTime(ActionType.Action, interrupt) - am->GetRecastTimeElapsed(ActionType.Action, interrupt) : 0f;
+        return InterruptRule.BackInTime(left, CastLeft(n));
+    }
+
+    /// <summary>The interrupt and the stun wait for a cast that nothing else stops, of this monster or another in the fight, unless this is it.</summary>
+    private bool InterruptOrDie(IBattleNpc caster, BeastAbility? cast)
+        => cast is not { KillsThroughWalls: true } && GameActions.Player is { } me && Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Any(n => GameActions.IsEnemy(n) && !n.IsDead && (n.GameObjectId == caster.GameObjectId || InFight(n)) && Vector3.Distance(n.Position, me.Position) < 40f
+                      && (Bestiary.Get(n.NameId, floor)?.Abilities.Any(a => a.KillsThroughWalls) ?? false));
+
     /// <summary>A blast to hide from, long enough for a tank to get to its caster and interrupt it.</summary>
     private static bool BlastToInterject(IBattleNpc n)
         => GameActions.Role == "Tank" && n.IsCastInterruptible && n.TotalCastTime >= 3.5f && Bestiary.Ability(n.CastActionId) is { HideFrom: true };
@@ -184,7 +203,7 @@ public sealed unsafe partial class Runner
             var lockdown = IsLockdown(name, book);
             var kept = !lockdown && hurts < 0.5 && LockdownInFight(n);
             if (interrupt != 0 && (n.IsCastInterruptible || (book?.Interruptible ?? false)) && !kept
-                && InterruptRule.MaySpend(dangerous || lockdown, book?.KeepsInterrupt ?? false, InterruptReserved(n)) && TryControl(interrupt, n, name, "interrupt", now))
+                && InterruptRule.MaySpend(dangerous || lockdown, book?.KeepsInterrupt ?? false, InterruptReserved(n), InterruptOrDie(n, book)) && TryControl(interrupt, n, name, "interrupt", now))
                 return;
 
             // A dangerous cast of a monster that can be stunned: a stun ends it. Scream also gets the stun when
@@ -193,7 +212,7 @@ public sealed unsafe partial class Runner
             var oneTooMany = floor >= Dungeon.Current.AreasKillFrom && book is { GetOut: true } or { GetIn: true } or { Directional: true }
                              && AreasBeingCast(n.GameObjectId).Count > 0;
             if (stun != 0 && (dangerous || lockdown || oneTooMany) && ((beast?.Stun ?? false) || lockdown) && !stunProof.Contains(n.NameId)
-                && !InterruptUnderWay(n)
+                && !InterruptUnderWay(n) && !InterruptOrDie(n, book)
                 && (book is { EnrageAt: > 0 } || lockdown || hurts >= 0.5 || !EnrageSoon())
                 && TryControl(stun, n, name, "stun", now))
             {
