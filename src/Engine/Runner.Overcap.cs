@@ -38,7 +38,8 @@ public sealed partial class Runner
     /// <summary>The coffer in question, and since when one of ours is gone for what it holds.</summary>
     private ulong overcapCoffer;
     private ulong owedCoffer;
-    private Pomander owedPomander;
+    /// <summary>Null when it's a stone that made room.</summary>
+    private Pomander? owedPomander;
     private DateTime owedSince = DateTime.MinValue;
     private int owedFloor;
 
@@ -48,7 +49,7 @@ public sealed partial class Runner
     /// </summary>
     private bool Owed(IGameObject o)
         => o.GameObjectId == owedCoffer && owedFloor == floor && GameActions.Player is { } me
-           && CofferDetour.Owed(Snap.Count(owedPomander), (DateTime.UtcNow - owedSince).TotalSeconds, GameActions.FlatDistance(o.Position, me.Position));
+           && CofferDetour.Owed(owedPomander is { } p ? Snap.Count(p) : Snap.Stones.Count(s => s != 0), (DateTime.UtcNow - owedSince).TotalSeconds, GameActions.FlatDistance(o.Position, me.Position));
 
     /// <summary>Right in front of us, or nobody asleep around it nor on the way.</summary>
     private bool FreeToFetch(IGameObject o, System.Numerics.Vector3 from)
@@ -75,11 +76,16 @@ public sealed partial class Runner
     private void GoBackForIt(Pomander p, DateTime now)
     {
         if (overcapCoffer == 0) return;
-        owedCoffer = overcapCoffer;
+        Owe(overcapCoffer, p, now);
+        overcapCoffer = 0;
+    }
+
+    private void Owe(ulong coffer, Pomander? p, DateTime now)
+    {
+        owedCoffer = coffer;
         owedPomander = p;
         owedSince = now;
         owedFloor = floor;
-        overcapCoffer = 0;
         dropTried.Remove(owedCoffer);
     }
 

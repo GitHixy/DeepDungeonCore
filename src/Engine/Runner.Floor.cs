@@ -1636,6 +1636,13 @@ public sealed unsafe partial class Runner
             return;
         }
         UpdateTrapAvoidance(now);
+        if (StandingForStone(now))
+        {
+            EndSeek();
+            EndLookout();
+            EndDrop(retry: true);
+            return;
+        }
         KeepPassageSafe(now);
         TrySprint(now);
         if (UpdateHoard(now))

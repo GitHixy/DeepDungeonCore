@@ -89,7 +89,7 @@ public sealed unsafe partial class Runner
                 if (StoneRoomWanted)
                 {
                     stoneRoomAt = now;
-                    dropTried.Remove(stoneFullCoffer);
+                    Owe(stoneFullCoffer, null, now);
                     dropInteracts = 0;
                     stoneFullAt = DateTime.MinValue;
                 }
@@ -143,6 +143,13 @@ public sealed unsafe partial class Runner
         }
         return true;
     }
+
+    /// <summary>
+    /// Standing still for one between fights, or waiting for it to go through: the next monster waits. Walked off to it, a full
+    /// bag's incense was never used and the coffer that held another stayed behind.
+    /// </summary>
+    private bool StandingForStone(DateTime now)
+        => stoneAsked != null || (stoneStillSince != DateTime.MinValue && now - stoneStillSince < StoneCastTakes);
 
     private void ReleaseForStone()
     {
