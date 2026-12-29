@@ -20,6 +20,7 @@ public readonly record struct ShieldRule(uint Action, string Name, float Lasts, 
         27 => new(25799, "Radiant Aegis", 30f, 30f, Always), // Summoner, 60 s, only with Carbuncle out: up to 28%
         34 => new(7498, "Third Eye", 4f, 6f, Always),        // Samurai, 15 s: 2%, and Kenki for each hit
         42 => new(34685, "Tempera Coat", 10f, 6f, 0.9f),     // Pictomancer, 120 s: 8%
+        7 or 25 => new(157, "Manaward", 20f, 6f, 0.8f),       // Black Mage, 120 s: up to 30% of max HP; never used in the recordings
         _ => null,
     };
 

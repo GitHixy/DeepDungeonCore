@@ -48,6 +48,7 @@ public sealed unsafe partial class Runner
         var sleepers = Sleepers(at);
         var areas = AreasBeingCast().ConvertAll(a => a.Zone);
         var fight = target.Position;
+        var patrols = FreeWalkers();
         var step = StepsFrom(at, 26f);
         // With the way out open, not back to where we came from.
         var exit = HeadingOut ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position : null;
@@ -70,6 +71,8 @@ public sealed unsafe partial class Runner
             => GameActions.FlatDistance(at, spot) >= least && GameActions.FlatDistance(fight, spot) <= 20f
                && sleepers.All(s => GameActions.FlatDistance(s.At, spot) >= s.Reach + TurnBackTo)
                && beasts.All(b => KeepClearRule.FightOn(at, spot, b))
+               // Among the sleepers a patrol counts where it is now, not where it's going.
+               && !patrols.Any(w => w.Passes(spot, AggroReach + 2f, GameActions.FlatDistance(at, spot) / RunSpeed))
                && (exit is not { } e || GameActions.FlatDistance(e, spot) <= GameActions.FlatDistance(e, at) + 3f)
                && !Walls.SightBlocked(fight, spot);
     }

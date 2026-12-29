@@ -15,8 +15,8 @@ namespace AutoPalace.Engine;
 /// - a timed killer close to its mark (the blow-ups are KillBlowUpsInTime's; enrages, draw-ins, Charybdis);
 /// - a healer of other monsters (Wamoura, 181-190: "kill the Wamoura first");
 /// - one that keeps Frostbite on us with no cast to stop (Okami, Heaven-on-High 72-75);
-/// - what hurt us before, or what NecroLens and the community flag;
-/// - the closest to dying (one fewer attacker soonest).
+/// - what hurt us before;
+/// - the one that hits hardest for the HP it has left (<see cref="ThreatRule"/>, measured on the players' recordings).
 /// Witched monsters (frogs hit for next to nothing) and an Imp under Ice Spikes come last. A new pick needs a clear
 /// lead over the current one, so the target doesn't flip.
 /// </summary>
@@ -96,7 +96,8 @@ public sealed partial class Runner
         else focusFewSince = DateTime.MinValue;
 
         if (fight.Count == 0) return;
-        var scored = fight.Select(n => (Npc: n, Score: TargetScore(n, player!, now))).OrderByDescending(x => x.Score).ToList();
+        var most = fight.Max(ThreatOf);
+        var scored = fight.Select(n => (Npc: n, Score: TargetScore(n, player!, now, most))).OrderByDescending(x => x.Score).ToList();
         var best = scored[0];
         // Our pick, not whatever the target is now: something in VBM kept moving the target between two monsters
         // (floors 22 and 33, MCH: every other shot on the other one). The pick holds and is put back.
@@ -136,12 +137,14 @@ public sealed partial class Runner
         if (n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))) return false;
         if (IsRepeatingStinger(n) || Brain.IsDangerous(n.BaseId)) return true;
         var beast = Bestiary.Get(n.NameId, floor);
-        return beast != null && (beast.Dangerous || beast.Abilities.Any(a => a.AfterPullSeconds > 0 || a.InstantFrostbite
+        return beast != null && (beast.Abilities.Any(a => a.AfterPullSeconds > 0 || a.InstantFrostbite
             || a.Note.Contains("heals another", StringComparison.OrdinalIgnoreCase)));
     }
 
-    /// <summary>How urgently this monster should die.</summary>
-    private float TargetScore(IBattleNpc n, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, DateTime now)
+    private static float ThreatOf(IBattleNpc n) => ThreatRule.Worth(MonsterThreat.Of(n.NameId), n.CurrentHp);
+
+    /// <summary>How urgently this monster should die. <paramref name="mostThreat"/>: the highest <see cref="ThreatOf"/> in the fight.</summary>
+    private float TargetScore(IBattleNpc n, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, DateTime now, float mostThreat)
     {
         var s = 0f;
         if (n.StatusList.Any(st => Ids.Disabling.Contains(st.StatusId))) s -= 100;   // witched: next to no damage
@@ -161,8 +164,7 @@ public sealed partial class Runner
             if (beast.Abilities.Any(a => a.KeepsInterrupt)) s += 15;
             // Its enrage has begun, again and again until it's dead (the Grudge's Crystalline Stingers, half of a tank's HP).
             if (n.MaxHp > 0 && beast.Abilities.Any(a => !a.HideFrom && InterruptRule.KillFirst((float)n.CurrentHp / n.MaxHp, a.EnrageAt, a.Inescapable))) s += 60;
-            s += beast.Danger * 12;
-            if (beast.Dangerous) s += 10;
+            s += beast.Danger * 5;
         }
         if (Brain.IsDangerous(n.BaseId)) s += 25;
         if (KeptAtRange(n))
@@ -173,8 +175,7 @@ public sealed partial class Runner
         }
         if (MustDie(n)) s += 40;   // blow-ups, healers, KO hitters first
 
-        var hp = n.MaxHp > 0 ? (float)n.CurrentHp / n.MaxHp : 1f;
-        s += 30 * (1 - hp);
+        s += ThreatRule.Score(ThreatOf(n), mostThreat);
         // A little for the one already in reach.
         s -= 0.4f * Math.Max(0, Vector3.Distance(n.Position, player.Position) - n.HitboxRadius - 5f);
         return s;

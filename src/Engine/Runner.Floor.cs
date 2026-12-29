@@ -159,6 +159,7 @@ public sealed unsafe partial class Runner
         LastStand(now);
         UseBloodbath(now);
         UseOwnShield(now);
+        UseSpareSkills(now);
         UseClemency(now);
         UseRangedKit(now);
         SoftenHits(now);
@@ -1336,7 +1337,7 @@ public sealed unsafe partial class Runner
 
     private DateTime lastSprint = DateTime.MinValue;
 
-    /// <summary>Sprint between fights: shorter floors, fewer patrols catching up.</summary>
+    /// <summary>Sprint or Peloton between fights: shorter floors, fewer patrols catching up.</summary>
     private void TrySprint(DateTime now)
     {
         if (now - lastSprint < TimeSpan.FromSeconds(2) || !GameActions.Ready || GameActions.Occupied) return;
@@ -1346,8 +1347,8 @@ public sealed unsafe partial class Runner
         var moving = Navmesh.Busy || (watchSince != DateTime.MinValue && Vector3.Distance(player.Position, watchPos) > 0.5f);
         if (!moving) return;
         lastSprint = now;
-        if (GameActions.Sprint())
-            Plugin.Log.Debug("Floor {Floor}: sprint", floor);
+        if (GameActions.Hurry() is { } used)
+            Plugin.Log.Debug("Floor {Floor}: {Used}", floor, used);
     }
 
     private DateTime lastLeftoverCheck = DateTime.MinValue;

@@ -396,6 +396,23 @@ public static unsafe class GameActions
         return ActionManager.Instance()->UseAction(ActionType.Action, 3);
     }
 
+    private const uint PelotonAction = 7557;
+
+    /// <summary>
+    /// Faster between fights: Sprint, or Peloton while Sprint can't be used (Archer, Bard, Machinist, Dancer from
+    /// level 20). Peloton is slower than Sprint and an action like any other: never on top of it, nor under a Concealment.
+    /// </summary>
+    /// <returns>What was used, or null.</returns>
+    public static string? Hurry()
+    {
+        if (Sprint()) return "sprint";
+        if (InCombat || Transformed || Player?.ClassJob.RowId is not (5 or 23 or 31 or 38)
+            || HasStatus(Ids.Sprinting) || HasStatus(Ids.Peloton) || HasStatus(Ids.PelotonNoFightCheck) || HasStatus(Ids.Vanished)) return null;
+        var am = ActionManager.Instance();
+        if (am == null || am->GetActionStatus(ActionType.Action, PelotonAction) != 0) return null;
+        return am->UseAction(ActionType.Action, PelotonAction) ? "Peloton" : null;
+    }
+
     public static bool SprintReady => ActionManager.Instance() is var am && am != null && am->GetActionStatus(ActionType.Action, 3) == 0;
 
     /// <summary>

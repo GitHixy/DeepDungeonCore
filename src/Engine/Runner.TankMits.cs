@@ -218,7 +218,7 @@ public sealed unsafe partial class Runner
         else if (!(rampart && bigOne) && hp < (stocked ? 0.7f : 0.85f) && GameActions.InCombat) { pull = 0; why = $"HP {hp:P0} with a defensive on cooldown"; }
         else if (!rampart && !bigOne && GameActions.Unlocked(Rampart)) { pull = 0; why = "defensives on cooldown"; }
         // Both ready and HP high: four, on any floor, unless this set already went badly (the brain's size under three).
-        else if (rampart && bigOne && hp >= 0.85f && pull >= 3) { pull = 4; why = "HP high, defensives ready"; }
+        else if (rampart && bigOne && hp >= 0.85f && pull >= 3 && floor < Dungeon.Current.TankThreeFrom) { pull = 4; why = "HP high, defensives ready"; }
         // Two would be single-target for VBM's rotations (AoE starts at three): a set that went badly (the brain's 2) takes three only with both big defensives ready, else one at a time.
         if (pull == 2)
         {

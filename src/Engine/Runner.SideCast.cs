@@ -35,6 +35,13 @@ public sealed unsafe partial class Runner
     private const uint HailOfHeels = 44759;
     private const float RepeatsFor = 6.7f;
 
+    /// <summary>
+    /// Tusk Butt (Heavenly Mammoth, 74-77) has no cast: it hits 2.8 s after Wooly Inspiration ends, most of a tank's HP, and
+    /// never farther than 8 y from its middle. The monster stands still meanwhile.
+    /// </summary>
+    private const uint WoolyInspiration = 12218;
+    private const float TuskFor = 3.2f, TuskReach = 6f;
+
     /// <param name="Left">The first part's time left when last seen: an interrupted one brings no second.</param>
     private sealed record SecondPart(ulong Caster, uint Action, Func<float, DodgeSpot.Zone> Zone, float Left, DateTime Lands, float For);
 
@@ -102,6 +109,13 @@ public sealed unsafe partial class Runner
         // A donut's row has no size for its middle, only the marker's name does: the pair's own second row says 10.
         var radius = donut && BlastRadius(n, 0f) is > 0f and var known ? known : PairRadius;
         NoteSecondPart(n, spare => new(from, donut ? radius - spare : radius + spare, StayIn: donut), TurnedOutFor, now);
+    }
+
+    /// <summary>The blow all around it that comes after its cone.</summary>
+    private void NoteTusk(IBattleNpc n, DateTime now)
+    {
+        var (from, radius) = (n.Position, n.HitboxRadius + TuskReach);
+        NoteSecondPart(n, spare => new(from, radius + spare, StayIn: false), TuskFor, now);
     }
 
     /// <summary>The wider circle that follows one on the ground, around the same spot.</summary>

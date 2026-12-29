@@ -62,6 +62,8 @@ public sealed partial class Runner
     private ulong pulledOut;
     private DateTime pulledOutAt = DateTime.MinValue;
     private int lureFloor;
+    /// <summary>The patrol being pulled before the sleepers it walks among.</summary>
+    private ulong patrolFirst;
 
     private enum LureState { Busy, Failed }
 
@@ -197,9 +199,10 @@ public sealed partial class Runner
             var companyList = SleepersAround(next.Position, next.HitboxRadius + AggroReach + 4f)
                 .Where(n => n.GameObjectId != next.GameObjectId).ToList();
             var company = companyList.Count;
-            if (company > 0 && WorthLuring(companyList))
+            var patrol = next.GameObjectId == patrolFirst;
+            if (patrol || (company > 0 && WorthLuring(companyList)))
             {
-                if (Lure(now, player, next, $"{company} more asleep next to it") == LureState.Busy) return true;
+                if (Lure(now, player, next, patrol ? "it walks about near the others" : $"{company} more asleep next to it") == LureState.Busy) return true;
                 lureFailed.Add(next.GameObjectId);
                 return false;
             }
@@ -232,15 +235,43 @@ public sealed partial class Runner
     }
 
     /// <summary>
-    /// The monster itself, or when that one couldn't be pulled out of a crowd, the nearest of the others that may be: given
+    /// The monster itself, or the one next to it that hits much harder. When that one couldn't be pulled out of a crowd, the nearest of the others that may be: given
     /// up on, VBM walks in among them all.
     /// </summary>
     private IBattleNpc? OneOfItsGroup(IBattleNpc picked, Vector3 at)
     {
-        if (MayLure(picked, at)) return picked;
+        if (PatrolNear(picked, at) is { } patrol) return patrol;
+        if (MayLure(picked, at))
+        {
+            // The one that hits hardest first, while our HP and defensives are at their best.
+            var threat = ThreatOf(picked);
+            return SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f)
+                .Where(n => n.GameObjectId != picked.GameObjectId && ThreatRule.PullInstead(threat, ThreatOf(n)) && MayLure(n, at) && !NeverWake(n)
+                            && !KeptAtRange(n) && !IsMimic(n) && Vector3.Distance(n.Position, at) < Vector3.Distance(picked.Position, at) + 10f)
+                .MaxBy(ThreatOf) ?? picked;
+        }
         var group = SleepersAround(picked.Position, picked.HitboxRadius + AggroReach + 4f).Where(n => n.GameObjectId != picked.GameObjectId).ToList();
         if (!LureRule.TryAnother(group.Count, group.Count(n => lureFailed.Contains(n.GameObjectId)))) return null;
         return group.Where(n => MayLure(n, at) && !NeverWake(n)).OrderBy(n => n.GameObjectId == lureTarget ? 0f : Vector3.Distance(n.Position, at)).FirstOrDefault();
+    }
+
+    /// <summary>One that walks about in the same room as the monster we're about to pull. The one chosen stays chosen while it stops.</summary>
+    private IBattleNpc? PatrolNear(IBattleNpc picked, Vector3 at)
+    {
+        var chosen = lureTarget != 0 && lureTarget == patrolFirst ? patrolFirst : 0;
+        patrolFirst = 0;
+        if (behindSchedule) return null;
+        var walking = Echo.Patrols.Walkers.Select(w => w.Id).ToHashSet();
+        if (chosen == 0 && walking.Contains(picked.GameObjectId)) return null;
+        var patrol = SleepersAround(picked.Position, 25f)
+            .Where(n => (chosen != 0 ? n.GameObjectId == chosen : n.GameObjectId != picked.GameObjectId && walking.Contains(n.GameObjectId))
+                        && MayLure(n, at) && !NeverWake(n) && !KeptAtRange(n) && !IsMimic(n)
+                        && LureRule.PatrolFirst(GameActions.Role == "Tank", GameActions.FlatDistance(at, picked.Position), GameActions.FlatDistance(at, n.Position),
+                            GameActions.FlatDistance(picked.Position, n.Position))
+                        && (n.GameObjectId == picked.GameObjectId || !Walls.SightBlocked(picked.Position, n.Position)))
+            .MinBy(n => GameActions.FlatDistance(at, n.Position));
+        patrolFirst = patrol?.GameObjectId ?? 0;
+        return patrol;
     }
 
     /// <summary>

@@ -8,7 +8,7 @@ namespace AutoPalace.Engine;
 
 /// <summary>
 /// Physical ranged (Bard, Machinist, Dancer) have no invulnerability and no stun: what keeps them alive
-/// solo is Second Wind, the Dancer's Curing Waltz and the party mitigation (Shield Samba, Tactician).
+/// solo is Second Wind, the Dancer's Curing Waltz and the party mitigation (Troubadour, Shield Samba, Tactician).
 /// VBM's solo rotation is built for damage, so these go up from here when a fight goes badly.
 /// </summary>
 public sealed unsafe partial class Runner
@@ -17,6 +17,7 @@ public sealed unsafe partial class Runner
     private const uint CuringWaltz = 16015;   // Dancer, level 52
     private const uint ShieldSamba = 16012;   // Dancer, level 56
     private const uint Tactician = 16889;     // Machinist, level 56
+    private const uint Troubadour = 7405;     // Bard, level 62
     private DateTime lastRangedKitTry = DateTime.MinValue;
 
     private void UseRangedKit(DateTime now)
@@ -45,6 +46,7 @@ public sealed unsafe partial class Runner
         {
             if (job == 38 && Try(ShieldSamba, "Shield Samba")) return;
             if (job == 31 && Try(Tactician, "Tactician")) return;
+            if (job == 23 && Try(Troubadour, "Troubadour")) return;
         }
 
         bool Try(uint action, string name)

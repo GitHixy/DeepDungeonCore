@@ -22,13 +22,15 @@ this file changes.
 - Three minutes on one floor: only what opens the exit, then straight there.
 - Nothing left to fight and every way on passes possible traps: up to six at 90% HP or more. More than that, another room is tried a few seconds later, and then any way will do.
 - Two minutes around the same spot with every careful way refused: straight on, possible traps or not.
-- Sprint is used between fights.
+- Sprint is used between fights. Bard, Machinist and Dancer use Peloton while Sprint is on cooldown.
 
 ## 3. Finding monsters and pulling
 
 - Damage dealers kill what they meet until the exit opens. Once it's open, nothing new is attacked.
 - Monsters that blow up as they die (Orthos Gelato) count as killed about 2 seconds later. With the exit closed, its count at 5 of 11 or more and nothing else on us, no new fight starts until then.
 - A monster with three or more in its group, or a coffer with two or more asleep around it: they're pulled out one by one from range, then backed away from.
+- Of two or more asleep together, the one that hits much harder is pulled out first, while HP and defensives are at their best.
+- Not for tanks: a monster walking about in the same room as those asleep is pulled first, or it joins the fight halfway.
 - Mimics are pulled one at a time from range when others sleep next to them, by tanks too.
 - Where two at once are too much, pairs are split as well: deep floors for damage dealers, all of Eureka Orthos, and any floor without items or without natural HP regen.
 - Too close to pull only one: a few steps back first, well clear of the others or, with no such spot, just out of their reach. In a crowd of four or more, when one can't be pulled out, two others of it are tried. When VBM doesn't open on it within 2.5 seconds, a ranged job sends its first shot itself. If the pull fails, we don't walk into the group instead (tanks taking packs do).
@@ -41,7 +43,7 @@ this file changes.
 
 ## 4. Tanks and packs
 
-- Tanks take packs of three. Four with HP over 85% and both big defensives ready.
+- Tanks take packs of three. Four with HP over 85% and both big defensives ready, but never from floor 141 in Palace of the Dead and 31 in Eureka Orthos.
 - One at a time when: HP is under 60%, both big defensives are on cooldown, items are blocked, a monster has Berserk or Damage Up, a dangerous monster or a mimic is in the fight, or two monsters need the same interrupt.
 - With one big defensive on cooldown, nothing is added to a fight under 85% HP (70% with ten instant potions or more).
 - Anointed (a votive candelabra of Pilgrim's Traverse, a regen that fills our HP every few seconds): packs of six up to floor 60 and of four after, whatever the defensives and with items blocked too. The other reasons for one at a time still count, and under 35% HP nothing is added. No regen potion is opened with.
@@ -61,7 +63,7 @@ this file changes.
 - With two or more on us, the target is chosen by danger, and it only changes for a clear reason.
 - A monster whose low-HP enrage has begun goes near the top of the list.
 - First: monsters about to blow up, healers of other monsters, and those that keep Frostbite on us.
-- Then: monsters that hurt us before or are flagged, then the one closest to dying.
+- Then: monsters that hurt us before, and the one that hits hardest for the HP it has left. How hard each one hits is measured on the fight recordings players share.
 - Last: witched monsters and an Imp under Ice Spikes.
 - Monsters that blow up on a timer are killed in time, or witched, petrified or stepped away from.
 - No progress on a target for 45 seconds: we leave it for another.
@@ -69,11 +71,11 @@ this file changes.
 ## 6. Dodging
 
 - Moves VBM doesn't know are dodged from the bestiary: get behind, get out, get in, or hide behind a wall.
-- An attack on one half of the room, at the monster's left or right: to the free side, never behind it. When the other half comes right after, we cross over as the first one lands.
-- Called a blast by the guides but a cone in the game's data: we go behind the monster.
+- An attack on one half of the room: to the free side, never behind it. When the other half comes right after, we cross over as the first one lands.
 - Traverse Tolba (Pilgrim's Traverse, 43-46): slow, but its normal attacks are very heavy. We go in to hit only while it casts, and leave two seconds before the cast ends. It is never pulled in as an extra, and nothing is pulled in while it is on us. With two of them, the target is the one our ranged attack reaches. Witched, it is harmless: tanks and melee go right up to it.
-- A charge that comes back along its own line (Traverse Antlion's One-two March): we stay behind its start until it's back.
-- Hail of Heels (Forgiven Arrogance, Pilgrim's Traverse 73-76) lands four times: we stay behind it until the last, during other dodges too.
+- A charge that comes back along its own line (Traverse Antlion): we stay behind its start until it's back.
+- Hail of Heels (Forgiven Arrogance, Pilgrim's Traverse 73-76) lands four times: we stay behind it until the last.
+- Heavenly Mammoth (Heaven-on-High, 74-77): once Wooly Inspiration has landed we stay over 8 yalms away for three seconds, until Tusk Butt, which has no cast, is over.
 - A cone in front followed by one behind, the second with no marker (Creeping Combination and Poison Pollen Pair in Pilgrim's Traverse, Sewer Water in Eureka Orthos): once the first has landed we leave its back for a flank or the front, until the second one has come.
 - A blast then a ring around it, or the reverse, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between, and every other dodge keeps out of the second part too.
 - On the floors where any area kills (Pilgrim's Traverse and Heaven-on-High from 51, Eureka Orthos from 31), a tank or melee stuns a monster whose area comes on top of another one.
@@ -87,7 +89,7 @@ this file changes.
 - Dodges go no farther than the attack, and check walls, traps and sleeping monsters. With time to spare, the way that wakes nobody (not on a tank).
 - Nowhere to hide in time: we keep fighting, and a tank's invulnerability covers a deadly hit. One aimed at us alone (Maul) gets it behind a wall too.
 - Gazes: we fight on, then turn away for the last second and a half. A gaze shaped like a cone is left by its side. With another attack's area on us, we stop looking away a quarter of a second after the gaze.
-- A cast slowed by Lethargy is answered late, so hits aren't lost.
+- A cast slowed by Lethargy is answered late.
 - Some monsters blow up once dead (Huldu on 71-74 and Dreamer on 91-98 of Pilgrim's Traverse, two in Eureka Orthos). We leave the body at once, out of its reach or at least 11 yalms away.
 - Pilgrim's Traverse, floor 99: Spinelash is aimed down a gold line, so it breaks no window and no gargoyle comes.
 - Before a boss's push: still, where it lands us clear of puddles. Twister (Orthos 40): stay off till gone.
@@ -121,11 +123,12 @@ this file changes.
 - Dark Knight: Abyssal Drain is kept as a heal.
 - Paladin: Clemency in a fight, under 50% HP when no instant potion is about to be ready, under 35% in any case.
 - Melee: Bloodbath with enough fight left to heal from it, under 75% HP, or 85% with two or more on us.
-- Reaper, Samurai and Summoner: Arcane Crest, Third Eye (Tengentsu) and Radiant Aegis whenever they are ready with a monster on us, unless the fight is about over. Pictomancer: Tempera Coat the same way, under 90% HP.
+- Reaper, Samurai and Summoner: Arcane Crest, Third Eye (Tengentsu) and Radiant Aegis whenever they are ready with a monster on us, unless the fight is about over. Pictomancer: Tempera Coat the same way, under 90% HP. Black Mage: Manaward, under 80%.
 - Raw Intuition, Sheltron and the big defensives are also used under the names they take from level 82 and 92 (Bloodwhetting, Holy Sheltron, Damnation, Guardian, Shadowed Vigil, Great Nebula).
 - Ornamental Leafman (Pilgrim's Traverse, floor 10): a tank keeps Rampart, the big defensive and Reprisal for the moment its shrublets enrage, just after Leafmash. None ready with two or more alive: the invulnerability. Every job but White Mage and Scholar also keeps its burst for the shrublets, from when they fall until the next ones can be hit (a Warrior Inner Release and its gauge, a Machinist its tools, Queen and Hypercharge, a Viper Reawaken), and any Barkbalm held is burnt here, the last one too.
-- Bard, Machinist, Dancer: Second Wind under 50%. Dancer: Curing Waltz under 65%. Tactician and Shield Samba on packs, big casts and hard boss fights.
-- Arm's Length, Feint and Dismantle take the edge off plain attacks, one at a time.
+- Bard, Machinist, Dancer: Second Wind under 50%. Dancer: Curing Waltz under 65%. Troubadour, Tactician and Shield Samba on packs, big casts and hard boss fights.
+- Free skills nobody else presses: Warrior's Equilibrium under 55% HP, and Shake It Off under 65% with none of the defensives it would end up. Paladin's Bulwark with two or more on us or under 80%, not under Sheltron, and Divine Veil under 70%. Dark Missionary and Heart of Light with two or more on us or under 80%. Melee: Second Wind under 50%.
+- Arm's Length, Feint, Dismantle and Addle take the edge off plain attacks, one at a time.
 - With a Traverse Rider around (Pilgrim's Traverse, 81-85), Arm's Length is kept for Valfodr, which throws us up to three times: it goes up as the cast ends, unless Inner Release already covers it.
 
 ## 9. Potions and food
@@ -173,8 +176,8 @@ this file changes.
 
 - VBM opens the floor's coffers in our room and the next ones. The core takes those it leaves. VBM opens all or none: while one is left to the monsters asleep around it, the core opens the free gold ones within reach.
 - Dropped by monsters: up to 30 yalms away, 15 above floor 180.
-- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry or on the deep floors. Gold ones get the 25 on the deep floors too, with 5 minutes or more to spare in the set. Late, a gold one within 5 yalms is opened also before the exit is open. Gold ones up to 50 before the deep floors, with 10 minutes or more to spare in the set. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
-- Gold in other rooms, with the exit open: up to floor 100 in Palace of the Dead, 60 in Heaven-on-High and Pilgrim's Traverse, 30 in Eureka Orthos. With 10 minutes or more to spare and 80% HP: those up to 80 yalms away and 100 on foot, only if nobody is asleep around it and the way there passes no possible trap and wakes no one.
+- With the exit open: any coffer that adds 25 yalms or less to the walk, 10 in a hurry or on the deep floors. Gold ones get the 25 on the deep floors too, with 5 minutes or more to spare in the set. Late, a gold one within 5 yalms is opened also before the exit is open. Gold ones up to 50 with 10 minutes or more to spare in the set, up to those same floors as the line below. Also those within 15 yalms of the exit, gone back for if a fight interrupts.
+- Gold in other rooms, with the exit open, on every floor. With 10 minutes or more to spare and 80% HP (90% on the deep floors): those up to 80 yalms away and 100 on foot, only if nobody is asleep around it and the way there passes no possible trap and wakes no one.
 - Silver: from 85% HP, because some blow up. On Heaven-on-High and Pilgrim's Traverse 31-60 they're fetched from 45 yalms at 95% HP, resting first if one is near. On a Heaven-on-High climb the same goes for 7-30 while there's room for a magicite.
 - Silver is left with the aetherpool at 99/99, unless the dungeon's silver holds stones and there's room for one. Heaven-on-High title runs with three magicites, one of them not an Elder: it's opened while the exit's count is under 7, and if there's a magicite inside, a non-Elder one is used to make room. The free gold ones around it are still opened.
 - Gold on Palace of the Dead 101-179 with no Steel for the boss: up to 50 extra yalms.

@@ -65,6 +65,7 @@ public sealed unsafe partial class Runner
         {
             if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n) || IsSecondPart(n, now)) continue;
             if (Snap.IsBossFloor && !n.IsTargetable && (bossCovered ??= BossHasModule())) continue;
+            if (n.CastActionId == WoolyInspiration) NoteTusk(n, now);
             if (Bestiary.Ability(n.CastActionId) is not { } a) continue;
             if (a.ThenDonut || a.ThenBlast) NoteTurnedOut(n, a.ThenDonut, now);
             // Falls on a spot, not around the caster: running from the caster can end up inside it. VBM leaves that circle.

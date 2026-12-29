@@ -90,7 +90,7 @@ public sealed partial class Runner
                     pastPath = path;
                     pastMovedAt = now;
                     Navmesh.Follow(way);
-                    GameActions.Sprint();
+                    GameActions.Hurry();
                     Note($"Floor {floor}: {(open ? $"the {Dungeon.Current.PassageName}" : "what's left")} is past the {beast.En()}, and it isn't looking: round it.");
                     return true;
                 }

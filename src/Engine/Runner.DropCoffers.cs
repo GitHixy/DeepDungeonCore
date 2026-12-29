@@ -274,11 +274,11 @@ public sealed partial class Runner
                && CofferDetour.Worth(GameActions.FlatDistance(player.Position, o.Position), null, null, hurry: true)
                && !Walls.WalkBlocked(player.Position, o.Position);
 
-        bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && (SteelWanted || CofferDetour.Plenty(DeepTitleFloor, setToSpare));
+        bool Wanted(IGameObject o) => o.BaseId == Dungeon.Current.GoldCoffer && (SteelWanted || CofferDetour.Plenty(setToSpare));
 
         bool Far(IGameObject o)
             => o.BaseId == Dungeon.Current.GoldCoffer && Snap.PassageActive && now - onCairnAt > TimeSpan.FromSeconds(10) && !dropTried.Contains(o.GameObjectId)
-               && CofferDetour.Far(floor > Dungeon.Current.FarCoffersUpTo, setToSpare, Vector3.Distance(o.Position, player.Position), GameActions.HpRatio);
+               && CofferDetour.Far(floor >= Dungeon.Current.DeepFloor, setToSpare, Vector3.Distance(o.Position, player.Position), GameActions.HpRatio);
 
         // The way out open, and we're not standing on it already.
         bool OnTheWayOut(IGameObject o)

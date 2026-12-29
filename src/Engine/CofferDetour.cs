@@ -34,10 +34,10 @@ public static class CofferDetour
     public static bool HurryForGold(bool deepOrLate, System.TimeSpan setToSpare) => Hurry(false, deepOrLate, setToSpare);
 
     /// <summary>
-    /// Minutes to spare after the floors left and the boss: before the deep floors most sets end with half the hour unused,
-    /// and less than half of the gold coffers seen get opened.
+    /// Minutes to spare after the floors left and the boss: most sets end with half the hour unused, and less than half of
+    /// the gold coffers seen get opened. Those who reach the hard sets with more pomanders come through them more often.
     /// </summary>
-    public static bool Plenty(bool deep, System.TimeSpan setToSpare) => !deep && setToSpare >= System.TimeSpan.FromMinutes(10);
+    public static bool Plenty(System.TimeSpan setToSpare) => setToSpare >= System.TimeSpan.FromMinutes(10);
 
     /// <summary>How far off a free gold coffer in another room is still looked at, in a straight line, and the longest walk to it.</summary>
     public const float FarReach = 80f;
@@ -45,10 +45,12 @@ public static class CofferDetour
 
     /// <summary>
     /// A gold coffer in a room we never went into, once the way out is open: a quarter of them are left there. Only with
-    /// minutes to spare and our HP up.
+    /// minutes to spare and our HP up. On every floor: the deepest leave 1 to 1.7 of them shut, and walking about with the way
+    /// out open costs a death in 36 minutes at most.
     /// </summary>
+    /// <param name="deep">On the deep floors our HP must be nearly full.</param>
     public static bool Far(bool deep, System.TimeSpan setToSpare, float distance, float hp)
-        => Plenty(deep, setToSpare) && distance < FarReach && hp >= 0.8f;
+        => Plenty(setToSpare) && distance < FarReach && hp >= (deep ? 0.9f : 0.8f);
 
     /// <summary>The way there once planned: through the doors it can be far longer, and a coffer isn't worth waking anyone.</summary>
     public static bool FarWayWorth(float walk, int woken) => walk <= FarWalk && woken == 0;

@@ -50,6 +50,8 @@ public static class Ids
     public const uint ItemPenalty = 1094;
     public const uint SprintPenalty = 1095;
     public const uint Sprinting = 50;
+    public const uint Peloton = 1199;
+    public const uint PelotonNoFightCheck = 1985;
     public const uint KnockbackPenalty = 1096;
     public const uint AutoHealPenalty = 1097;
     public const uint Steel = 1100;

@@ -193,7 +193,7 @@ public sealed partial class Runner
             slipping = false;
             return false;
         }
-        GameActions.Sprint();
+        GameActions.Hurry();
         Note($"Floor {floor}: the {beasts[0].En()} isn't looking, past it to the {Dungeon.Current.PassageName} ({left:F0} y).");
         return true;
 
