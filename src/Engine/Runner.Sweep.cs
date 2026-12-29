@@ -18,6 +18,13 @@ public sealed unsafe partial class Runner
     /// <summary>Close enough to a room's middle to have seen what's in it.</summary>
     private const float SweepSeen = 12f;
 
+    /// <summary>
+    /// A stone emptied this floor: its coffers are worth a way past a possible trap or two, as the monsters and the way out
+    /// are on any floor. Never one that a Sight has shown.
+    /// </summary>
+    private bool FewTrapsForCoffers => stoneUsed != 0 && Dungeon.Current.StoneClears(stoneUsed) && Snap.PassageActive && !GameActions.InCombat
+                                       && GameActions.HpRatio >= 0.8f && !pomanderTookEffect.Contains(Pomander.Sight);
+
     private int sweepFloor;
     private int? sweepRoom;
     private readonly HashSet<int> sweepDone = [];
@@ -90,7 +97,7 @@ public sealed unsafe partial class Runner
         SetStep(Phase.Exploring, $"Floor {floor}: looking for coffers in the rooms left");
         Halt(SweepHalt, true);
         watchSince = DateTime.MinValue;
-        if (!Navmesh.Busy && !SafeNavBusy && ActionReady(1)) SafeMoveTo(OffTraps(goal), $"room {room}", now, optional: true);
+        if (!Navmesh.Busy && !SafeNavBusy && ActionReady(1)) SafeMoveTo(OffTraps(goal), $"room {room}", now, optional: true, fewTrapsOk: FewTrapsForCoffers);
         return true;
 
         bool AtMiddle(int r) => mapRecorder.Middle(r) is not { } m || Vector2.Distance(m, new(player.Position.X, player.Position.Z)) < SweepSeen;

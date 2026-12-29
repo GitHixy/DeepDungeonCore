@@ -207,7 +207,7 @@ public sealed partial class Runner
                 EndDrop();
                 return false;
             }
-            // Only a trap-free way: a coffer isn't worth a trap.
+            // Only a trap-free way: a coffer isn't worth a trap (FewTrapsForCoffers aside).
             if (safeOptionalFailed)
             {
                 var ways = dropNoWays[dropGoing] = dropNoWays.GetValueOrDefault(dropGoing) + 1;
@@ -218,7 +218,7 @@ public sealed partial class Runner
                 EndDrop();
                 return false;
             }
-            if (!Navmesh.Busy && !SafeNavBusy) SafeMoveTo(target.Position, "a coffer", now, optional: true, onlyIfFree: dropFar);
+            if (!Navmesh.Busy && !SafeNavBusy) SafeMoveTo(target.Position, "a coffer", now, optional: true, fewTrapsOk: FewTrapsForCoffers, onlyIfFree: dropFar);
             return true;
         }
 
