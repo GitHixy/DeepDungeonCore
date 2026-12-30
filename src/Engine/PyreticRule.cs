@@ -18,6 +18,21 @@ public static class PyreticRule
     /// <summary>Seconds left on the cast when an area we're still in calls for the invulnerability: with the debuff on, it can't be used.</summary>
     public const float LastChance = 0.3f;
 
+    /// <summary>
+    /// Seconds left on the cast from which a way out other than standing still is used, and those left when the invulnerability is:
+    /// after a stone had its chance, and before <see cref="StopAt"/>.
+    /// </summary>
+    private const float WayOutFrom = 4f, InvulnFrom = 2.6f;
+
+    /// <summary>
+    /// It will hold us in the open, not behind a wall and with no stun to end it: one time in ten that was the end, from full HP,
+    /// mostly by another monster's attack.
+    /// </summary>
+    public static bool InTheOpen(float? castLeft, bool hiding, bool stunReady) => castLeft is > StopAt and <= WayOutFrom && !hiding && !stunReady;
+
+    /// <summary>The tanks' invulnerability before it lands, with more than its caster on us.</summary>
+    public static bool WorthInvuln(bool inTheOpen, float castLeft, int onUs) => inTheOpen && castLeft <= InvulnFrom && onUs >= 2;
+
     /// <summary>How long the debuff holds us after the cast, from its end to the first step.</summary>
     private const float Holds = 4f;
 

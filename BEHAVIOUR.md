@@ -110,7 +110,7 @@ this file changes.
 - Each monster's cast is judged by its own entry in the guide, not by another monster's move of the same name: Traverse Queen's Unfinal Sting is dodged, never stunned.
 - Dangerous casts are stunned where the monster can be. One that resists isn't tried again.
 - Pilgrim's Traverse and Heaven-on-High: BossMod no longer spends the interrupt on just any cast. With a Traverse Gnoll in the fight (81-83), interrupt and stun wait for its Maul, whatever else is cast.
-- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible, or we go behind a wall in reach, where it does nothing, and fight on from there until 2 s before it lands (stuns, interrupts and the invulnerability to the end). Otherwise nothing at all from 2 s before it lands until it's gone: a skill used in the last second kills too. Another area on us: out of it first, or invulnerability.
+- Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible, or we go behind a wall in reach, where it does nothing, and fight on from there until 2 s before it lands (stuns, interrupts and the invulnerability to the end). Otherwise nothing at all from 2 s before it lands until it's gone: a skill used in the last second kills too. With two or more on us, a tank puts up its invulnerability first. Another area on us: out of it first, or invulnerability.
 - Triple and Quadruple Blow (Invoked Humbaba, Pilgrim's Traverse 86-89) always end with Bellows, a cone in front of it that kills. Ranged jobs walk up to it during the blows: from there, behind it is one step away.
 - Sickly Sneeze (Orthos Goobbue, Eureka Orthos 45-47) kills a tank too and shows no marker. Near its tip we step back out of reach instead of running behind it.
 - Casters and healers have neither, and dodge.
@@ -224,15 +224,15 @@ this file changes.
 
 ## 15. Pomanders and stones
 
-- Using one roots us for about a second and a half: in a fight, never while standing in an attack that's about to land. Witching and Petrification may, because they stop the attack. A dodge that starts in that pause waits for its end before taking the stop for a wall.
+- Using one roots us for about a second and a half: in a fight, never while standing in an attack that's about to land. Witching and Petrification may, because they stop the attack.
 - Eureka Orthos title runs from floor 31, Auto-heal Penalty: monsters don't heal back up, so with two Storms held one goes at the start of the floor, and no Serenity after it.
-- With HP low, no Steel when the only monster on us will be dead within 4 seconds. Under 25% HP it is.
-- One that failed is tried again. Ones used by hand or VBM count.
+- No Steel at low HP when the only monster on us dies within 4 seconds, unless HP is under 25%.
+- A failed one is tried again. Ones used by hand or VBM count.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
 - Palace title runs past 100, no Witching for the pack: a Rage on three monsters, or two under 75% HP; the last one on five, under 80%. Witched ones don't count.
 - Three Witchings held: one goes on two monsters already, not three. Three Rages (Palace of the Dead title runs, 21-180): one for the kills, with three monsters near (not Alteration's), 60% HP and the Cairn far from open. Neither for tanks taking packs.
 - Seven minutes left, boss not reached: the last Strength goes at once.
-- Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
+- Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and when they run out in the fight.
 - After a Concealment (exit open, monsters asleep across the way) we walk straight onto the exit, using nothing: it'd show us.
 - Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, except at low HP.
 - Raising goes on early in title runs. Switched off, it waits for low HP.
@@ -241,8 +241,8 @@ this file changes.
 - Alteration (a room of mimics or mandragoras on the next floor): only with three held, on title runs, for Palace floors 21-98 and up to 58 in Heaven and Pilgrim. Never before a boss or with a Flight. A Fortune goes on the next floor.
 - Nybeth Obdilord (Palace of the Dead, 100): a Resolution for each wave of Corses. With only one, it waits for the last wave, or for our HP to fall under 50%, and a Lust goes on the first.
 - A transformation made for kills goes straight at monsters. Any transformation is left under 40% HP, the one for kills under 25% in a fight, and with three on us not in its first 5 seconds. In a form, attacks of 30% HP or more are still dodged. The one for kills is also left before a boss, and at once on a floor with knockbacks disabled.
-- Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner. Pilgrim title runs, from floor 61: the last Barkbalm is only for 99.
-- Whoever a stone calls is never counted among the monsters.
+- Magicite and incense save a fight under 40% HP with two or more on us, under 20% with one, when no Raising is up. From floor 71, with two or more, they go sooner. A Poisonfruit on Pilgrim 81-98: at once with three on us, or two and a Passions' Heat about to hold us in the open. Pilgrim title runs, from floor 61: the last Barkbalm is only for 99.
+- Whoever a stone calls never counts as a monster.
 - Votive candelabras (Pilgrim's Traverse) are lit on every floor, up to 45 yalms away, 80 once the way out is open (60 if guarded), unless the set runs out of time. Monsters asleep next to one die first; once the way out is open only one or two, by tanks too: at 70% HP up to floor 70, from 71 a single one at 90%. A form one gave us lights nothing. With the way out open and time to spare it's dropped for a gold coffer, a useful silver one or another candelabra within 30 yalms with nothing asleep next to it.
 - On a floor with a hidden map a Sight is used at once, or a Mazeroot from floor 61. Without either: to the closest monsters, then room to room until the way out is in sight.
 - Outside a fight, stones wait for the character to stand still. With the exit about to open (7 of 11), no demiclone is called for the floor.

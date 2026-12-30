@@ -14,6 +14,8 @@ public sealed partial class Runner
     private static readonly uint[] PyreticStatuses = [639, 960, 1049, 1133, 1599, 3522];
 
     private bool pyreticHeld;
+    /// <summary>One is about to hold us in the open: the moment for a stone or the invulnerability.</summary>
+    private bool heatInTheOpen;
     private DateTime pyreticCastSeen = DateTime.MinValue;
 
     /// <summary>
@@ -22,6 +24,7 @@ public sealed partial class Runner
     /// </summary>
     private bool StandStillForPyretic(DateTime now)
     {
+        heatInTheOpen = false;
         if (Snap.IsBossFloor || GameActions.IsDead || GameActions.Player is not { } player)
         {
             EndBehindWall();
@@ -51,6 +54,9 @@ public sealed partial class Runner
             if (left <= PyreticRule.StopAt && Plugin.TargetManager.Target != null) Plugin.TargetManager.Target = null;
             return true;
         }
+        heatInTheOpen = !pyreticHeld && !debuffed && caster != null && PyreticRule.InTheOpen(left, heatHeld || heatSearch != null, StunReady(caster));
+        if (heatInTheOpen && PyreticRule.WorthInvuln(heatInTheOpen, left!.Value, OnUs(player)) && RaiseInvuln(now))
+            Note($"Floor {floor}: {ActionName(caster!.CastActionId)} will hold us still in the open with {OnUs(player)} on us, invulnerability up.");
         var leaving = other != null || !pyreticHeld && dodgeHeld && Navmesh.Busy && dodgeCaster != caster?.GameObjectId;
         if (!PyreticRule.StandStill(left, since, debuffed, leaving))
         {
@@ -73,6 +79,9 @@ public sealed partial class Runner
         if (Plugin.TargetManager.Target != null) Plugin.TargetManager.Target = null;
         return true;
     }
+
+    private static int OnUs(IGameObject player)
+        => Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.TargetObjectId == player.GameObjectId);
 
     private void EndPyretic()
     {
