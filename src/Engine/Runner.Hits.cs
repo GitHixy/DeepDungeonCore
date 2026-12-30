@@ -39,15 +39,19 @@ public sealed unsafe partial class Runner
             && Math.Max(Brain.WorstHit(ActionName(n.CastActionId)), Learning.Bestiary.ExpectedShare(n.CastActionId)) >= BigHit);
 
     private const double BigHit = 0.3;
-    private (string Action, double Share, DateTime At) bigStruck = (string.Empty, 0, DateTime.MinValue);
+    private (string Action, double Share, DateTime At, string? Attacker) bigStruck = (string.Empty, 0, DateTime.MinValue, null);
 
     /// <summary>The game says what hit us: kept for a big one, until it's three seconds old or a bigger one comes.</summary>
-    private void NoteStruck(uint action, uint damage)
+    private void NoteStruck(uint attacker, uint action, uint damage)
     {
         var now = DateTime.UtcNow;
         if (GameActions.Player is not { MaxHp: > 0 } player || damage / (double)player.MaxHp is var share && share < BigHit) return;
-        if (share >= bigStruck.Share || now - bigStruck.At > TimeSpan.FromSeconds(3)) bigStruck = (ActionName(action), share, now);
+        if (share >= bigStruck.Share || now - bigStruck.At > TimeSpan.FromSeconds(3))
+            bigStruck = (ActionName(action), share, now, Plugin.ObjectTable.OfType<IBattleNpc>().FirstOrDefault(n => n.EntityId == attacker && GameActions.IsEnemy(n))?.En());
     }
+
+    /// <summary>Whose big hit it was around then, a plain or instant attack too. Null when there was none.</summary>
+    private string? StruckByWhom(DateTime at) => StruckBy(at) == null ? null : bigStruck.Attacker;
 
     /// <summary>What the big hit around then was, null when there was none.</summary>
     private string? StruckBy(DateTime at) => (at - bigStruck.At).Duration() < TimeSpan.FromSeconds(2) ? bigStruck.Action : null;

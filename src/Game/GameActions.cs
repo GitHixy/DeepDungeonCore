@@ -204,7 +204,16 @@ public static unsafe class GameActions
     /// <summary>A walker following a path stands still: only VBM waits for the arrow to point its way, and then goes.</summary>
     public static bool Misdirected => HasAnyStatus(Ids.Misdirection);
 
-    private static readonly uint[] IncapacitatingStatuses = [1u /* Petrification */, 2u /* Stun */, 3u /* Sleep */];
+    /// <summary>
+    /// Every status of these names the game's sheet locks both walking and actions for: each attack brings its own.
+    /// Abyssal Cry's stun is 149, a Petrification of Pilgrim's Traverse 610.
+    /// </summary>
+    private static readonly uint[] IncapacitatingStatuses =
+    [
+        1, 610, 1511, 3007, 4445, 4891, // Petrification
+        2, 142, 149, 201, 1343, 1522, 2656, 2953, 3408, 3465, 4163, 4374, 4378, 4433, 5043, 5411, 5803, // Stun
+        3, 926, 1348, 1363, 1510, 1596, 2983, 3466, 4894, // Sleep
+    ];
 
     public static bool FreeToUseItem()
     {
