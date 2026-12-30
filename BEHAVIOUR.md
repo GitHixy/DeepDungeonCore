@@ -81,9 +81,9 @@ this file changes.
 - Heavenly Mammoth (Heaven-on-High, 74-77): once Wooly Inspiration has landed we stay over 8 yalms away for three seconds, until Tusk Butt, which has no cast, is over.
 - A cone in front followed by one behind, the second with no marker (Creeping Combination and Poison Pollen Pair in Pilgrim's Traverse, Sewer Water in Eureka Orthos): once the first has landed we leave its back until the second one has come.
 - A blast then a ring around it, or the reverse, the second with no cast (Forgiven Spite's Circles of Ablution, Pilgrim's Traverse 72-75): we cross over in the three seconds between, and so does every other dodge.
-- On the floors where any area kills (Pilgrim's Traverse and Heaven-on-High from 51, Eureka Orthos from 31), a tank or melee stuns a monster whose area comes on top of another one.
+- Where any area kills, a tank or melee stuns a monster whose area comes on top of another one.
 - Several attacks at once: one spot safe from all. With no such spot, clear of the first until it lands, if there is time to leave the second after. After a knockback: a new way out. A wide blast counts until we are really out of it.
-- VBM still or shuffling (1.5 y) in an area about to land: we walk out. Tanks only where areas kill (Orthos 31+, Heaven and Pilgrim's Traverse 51+). Sooner when it's two areas at once.
+- VBM still or shuffling (1.5 y) in an area about to land: we walk out, just in time. Where areas kill (Orthos 31+, Heaven and Pilgrim's Traverse 51+): tanks too, and after 0.45 s.
 - Between fights an area cast on us from afar is left at once, tanks included. The rest waits until it lands.
 - A cross (Forgiven Imparity's Rockslide) is left to VBM, which steps between two arms.
 - An enrage at low HP that covers the room, with no wall to hide behind (Forgiven Grudge's Crystalline Stingers): we stay on the monster and kill it.

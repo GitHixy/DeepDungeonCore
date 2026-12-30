@@ -15,6 +15,9 @@ public static class StepOutRule
     /// </summary>
     public const float Shuffle = 1.5f;
 
+    /// <summary>The same where areas kill: there we don't wait for the last moment, and this is all VBM gets to set off.</summary>
+    public const float StillWhereTheyKill = 0.45f;
+
     /// <summary>Whether we have got somewhere since the spot we started counting from.</summary>
     public static bool GotAway(float moved) => moved > Shuffle;
 
@@ -28,15 +31,19 @@ public static class StepOutRule
     /// </summary>
     public static bool Ours(bool tank, bool fighting, int floor, int areasKillFrom) => !tank || !fighting || floor >= areasKillFrom;
 
-    /// <summary>VBM keeps hitting while there's time and leaves late on purpose: ours only once the walk is due.</summary>
+    /// <summary>
+    /// VBM keeps hitting while there's time and leaves late on purpose: ours only once the walk is due. Not where areas kill:
+    /// of 91 hits for 40% of our HP or more that caught us still in Pilgrim's Traverse, 61 had left more than a second to spare.
+    /// </summary>
     /// <remarks>In two areas at once VBM can shuffle about between them: moving isn't leaving there.</remarks>
     /// <param name="stood">How long we've been getting nowhere in it.</param>
     /// <param name="left">Until it lands.</param>
     /// <param name="walk">What the walk out takes.</param>
     /// <param name="areas">How many we're standing in.</param>
+    /// <param name="kills">On these floors an area takes most of our HP.</param>
     /// <param name="unmarked">One with no marker on the ground, over in a second and a half: no time to see what VBM does.</param>
-    public static bool Due(float stood, float left, float walk, int areas, bool unmarked = false)
-        => (stood >= Still || areas >= 2 || unmarked) && left <= walk + Spare;
+    public static bool Due(float stood, float left, float walk, int areas, bool unmarked = false, bool kills = false)
+        => (kills && stood >= StillWhereTheyKill) || (stood >= Still || areas >= 2 || unmarked) && left <= walk + Spare;
 
     /// <summary>
     /// Another area lies across the way to cover, and we stand clear of it: we let it land first when the walk still fits after it.
