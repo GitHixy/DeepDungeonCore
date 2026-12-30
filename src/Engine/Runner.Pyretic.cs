@@ -65,7 +65,9 @@ public sealed partial class Runner
             EndLookAway();
             EndDodge();
             Halt("pyretic", true);
-            Note($"Floor {floor}: {(caster == null ? "Pyretic on us" : $"{ActionName(caster.CastActionId)} from the {caster.En()}")}, no move and no action until it's over.");
+            if (caster != null || debuffed)
+                Note($"Floor {floor}: {(caster == null ? "Pyretic on us" : $"{ActionName(caster.CastActionId)} from the {caster.En()}")}, no move and no action until it's over.");
+            else Plugin.Log.Debug("Floor {Floor}: that cast is over, a second to see whether it left Pyretic on us", floor);
         }
         if (Navmesh.Busy) Navmesh.Stop();
         if (Plugin.TargetManager.Target != null) Plugin.TargetManager.Target = null;

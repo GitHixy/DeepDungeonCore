@@ -112,6 +112,19 @@ public sealed unsafe partial class Runner
         // Any action or step while it lasts is the end: nothing below may run.
         if (StandStillForPyretic(now))
         {
+            // Behind a wall it does nothing to us, so the actions that matter most go on to the end.
+            if (heatHeld)
+            {
+                ControlCasts(now);
+                LastStand(now);
+            }
+            if (heatFights)
+            {
+                TankMitigation(now);
+                InstantPotion(now);
+            }
+            // What landed meanwhile is measured too: a death was put down to the cast before it.
+            MeasureHits(now);
             WatchDecisions(now);
             fightRecorder.Tick(now);
             return;
@@ -1323,6 +1336,7 @@ public sealed unsafe partial class Runner
         halts.Clear();
         pyreticHeld = false;
         heatHeld = false;
+        heatFights = false;
         coverHeld = false;
         Vbm.LetWalk();
         Vbm.WalkOverCasts(false);

@@ -66,7 +66,8 @@ public sealed unsafe partial class Runner
         bool Walkable(Vector3 s) => GameActions.FlatDistance(at, s) <= reach && !IntoBump(at, s) && Walls.Clear(at, s) && Navmesh.OnMesh(s);
         if (DodgeSpot.AmongQuiet(at, zones, traps, TrapClearance, Walkable, sleepers, reach) is not { } exit) return false;
         var walk = GameActions.FlatDistance(at, exit) / RunSpeed;
-        if (!steppingOut && fighting && !StepOutRule.Due((float)(now - stoodSince).TotalSeconds, left, walk, areas.Count(a => !a.Zone.Safe(at)))
+        if (!steppingOut && fighting && !StepOutRule.Due((float)(now - stoodSince).TotalSeconds, left, walk, areas.Count(a => !a.Zone.Safe(at)),
+                BlowsRule.Fan(on.CastActionId) != null)
             && !(sleepers.Length > 0 && StepOutRule.Quieter(at, exit, DodgeSpot.Among(at, zones, traps, TrapClearance, Walkable), sleepers, left, walk))) return false;
 
         if (!steppingOut)

@@ -8,6 +8,14 @@ public static class BlowsRule
 {
     private static readonly uint[] Blows = [43325, 43326];
 
+    private const uint Bellows = 44293;
+
+    /// <summary>
+    /// How wide Bellows is, in degrees: the game's data draws no marker for it, so nothing here saw it coming. It hit up to 36
+    /// degrees off its middle and nobody standing at 60 or more. Null for any other cast.
+    /// </summary>
+    public static int? Fan(uint action) => action == Bellows ? 120 : null;
+
     /// <summary>From one blow's cast to the next, or to Bellows.</summary>
     private const float Between = 3f;
 

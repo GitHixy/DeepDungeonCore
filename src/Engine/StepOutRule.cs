@@ -25,7 +25,9 @@ public static class StepOutRule
     /// <param name="left">Until it lands.</param>
     /// <param name="walk">What the walk out takes.</param>
     /// <param name="areas">How many we're standing in.</param>
-    public static bool Due(float stood, float left, float walk, int areas) => (stood >= Still || areas >= 2) && left <= walk + Spare;
+    /// <param name="unmarked">One with no marker on the ground, over in a second and a half: no time to see what VBM does.</param>
+    public static bool Due(float stood, float left, float walk, int areas, bool unmarked = false)
+        => (stood >= Still || areas >= 2 || unmarked) && left <= walk + Spare;
 
     /// <summary>
     /// Another area lies across the way to cover, and we stand clear of it: we let it land first when the walk still fits after it.

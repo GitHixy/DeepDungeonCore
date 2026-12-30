@@ -20,6 +20,8 @@ public sealed unsafe partial class Runner
     private const string BehindAWall = "out of sight";
 
     private bool heatHeld;
+    /// <summary>Behind the wall and still fighting from there.</summary>
+    private bool heatFights;
     /// <summary>The cast looked at last: its caster and when it began, to tell one from the next.</summary>
     private (ulong Id, DateTime Began) heatCast;
     private StepSearch? heatSearch;
@@ -47,7 +49,8 @@ public sealed unsafe partial class Runner
 
         if (Behind(at) && (heatGoal is not { } end || !Navmesh.Following || GameActions.FlatDistance(at, end) < 0.5f || left < 0.6f))
         {
-            HoldBehindWall();
+            if (left > PyreticRule.StopAt) FightBehindWall();
+            else HoldBehindWall();
             if (Navmesh.Busy) Navmesh.Stop();
             return true;
         }
@@ -92,22 +95,46 @@ public sealed unsafe partial class Runner
 
     private void HoldBehindWall()
     {
+        BeginBehindWall();
+        if (!halts.Contains(BehindAWall)) Halt(BehindAWall, true);
+        heatFights = false;
+    }
+
+    /// <summary>
+    /// In place with time left: only the steps are ours, the attacks and defensives go on until <see cref="PyreticRule.StopAt"/>. With
+    /// everything held for the whole cast, a Humbaba next to us had five seconds of us doing nothing.
+    /// </summary>
+    private void FightBehindWall()
+    {
+        BeginBehindWall();
+        if (heatFights) return;
+        heatFights = true;
+        Halt(BehindAWall, false);
+        Vbm.HoldStill(Config.VbmPreset);
+        Vbm.Set("AIConfig", "ForbidMovement", "true");
+    }
+
+    private void BeginBehindWall()
+    {
         if (heatHeld) return;
         heatHeld = true;
+        heatFights = false;
         EndLookAway();
         EndDodge();
         Navmesh.Stop();
-        Halt(BehindAWall, true);
     }
 
     private void EndBehindWall()
     {
         if (!heatHeld) return;
         heatHeld = false;
+        heatFights = false;
         heatGoal = null;
         heatSearch = null;
         Navmesh.Stop();
+        Vbm.LetWalk();
         Halt(BehindAWall, false);
+        if (!Halted && !dodgeHeld && !dragHeld && DungeonMovementHold() == null) Vbm.Set("AIConfig", "ForbidMovement", "false");
     }
 
     /// <summary>Our stun can still end this cast: better than any wall.</summary>

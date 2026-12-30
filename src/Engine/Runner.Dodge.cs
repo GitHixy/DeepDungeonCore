@@ -639,7 +639,7 @@ public sealed unsafe partial class Runner
         // The width of a cone is only in the name of its marker on the ground ("gl_fan120_1bxf"). One at a flank with no
         // marker is half the room.
         if (a.CastType is 3 or 13)
-            return (DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText()) ?? (CastSideways(n) ? 180 : null)) is { } degrees
+            return (DodgeSpot.FanDegrees(a.Omen.ValueNullable?.Path.ExtractText()) ?? BlowsRule.Fan(n.CastActionId) ?? (CastSideways(n) ? 180 : null)) is { } degrees
                 ? DodgeSpot.Zone.Cone(n.Position, facing, length, degrees, spare) : null;
         // A boss's is VBM's. One cast at somebody else is out of the fight.
         if (DonutHole(n) is { } hole)
