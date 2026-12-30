@@ -19,6 +19,7 @@ public sealed partial class Runner
     {
         Plugin.ChatGui.LogMessage += OnPomanderLogMessage;
         Plugin.ChatGui.LogMessage += OnOvercapLogMessage;
+        Plugin.ChatGui.LogMessage += OnHiddenLogMessage;
         Plugin.ChatGui.LogMessage += OnStoneFullLogMessage;
         Plugin.ChatGui.LogMessage += OnHoardLogMessage;
         Plugin.ChatGui.LogMessage += OnMissingItemLogMessage;
@@ -29,6 +30,7 @@ public sealed partial class Runner
     {
         Plugin.ChatGui.LogMessage -= OnPomanderLogMessage;
         Plugin.ChatGui.LogMessage -= OnOvercapLogMessage;
+        Plugin.ChatGui.LogMessage -= OnHiddenLogMessage;
         Plugin.ChatGui.LogMessage -= OnStoneFullLogMessage;
         Plugin.ChatGui.LogMessage -= OnHoardLogMessage;
         Plugin.ChatGui.LogMessage -= OnMissingItemLogMessage;
@@ -37,6 +39,13 @@ public sealed partial class Runner
 
     /// <summary>Only what arrives while a pomander request is pending counts as its answer.</summary>
     private bool AwaitingPomanderReply => pomanderPending.Count > 0;
+
+    private void OnHiddenLogMessage(ILogMessage message)
+    {
+        const uint outOfSight = 562;
+        if (message.LogMessageId != outOfSight || !Snap.InPalace || Game.GameActions.Player is not { } me || Plugin.TargetManager.Target is not { } target) return;
+        hidden.Told(target.GameObjectId, new(me.Position.X, me.Position.Z), DateTime.UtcNow);
+    }
 
     private void OnPomanderLogMessage(ILogMessage message)
     {

@@ -49,6 +49,9 @@ public static class Ids
     public const uint HpDown = 1089;
     public const uint DamageDown = 1090;
     public const uint Amnesia = 1092;
+
+    /// <summary>After a revival, for 100 s: a quarter off our strength, dexterity, intelligence and mind.</summary>
+    public const uint Weakness = 43;
     public const uint ItemPenalty = 1094;
     public const uint SprintPenalty = 1095;
     public const uint Sprinting = 50;

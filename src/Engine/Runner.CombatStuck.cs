@@ -336,8 +336,14 @@ public sealed unsafe partial class Runner
     private static float ReachOf(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IBattleNpc target)
         => target.HitboxRadius + player.HitboxRadius + (MeleeReach ? 3f : 24f);
 
-    private static bool InSight(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IBattleNpc target)
-        => !GameActions.HidesFromPull(target) && Vector3.Distance(player.Position, target.Position) <= ReachOf(player, target);
+    private bool InSight(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, IBattleNpc target)
+        => !OutOfSight(target) && Vector3.Distance(player.Position, target.Position) <= ReachOf(player, target);
+
+    private readonly HiddenRule hidden = new();
+
+    /// <summary>The game says so when asked, or said so a moment ago when an attack was tried from here.</summary>
+    private bool OutOfSight(IBattleNpc target)
+        => GameActions.HidesFromPull(target) || (GameActions.Player is { } me && hidden.From(target.GameObjectId, new(me.Position.X, me.Position.Z), DateTime.UtcNow));
 
     /// <summary>
     /// In reach of the target and out of its sight, a corner between us: it hits and we can't. Round to it, until the game
@@ -347,12 +353,18 @@ public sealed unsafe partial class Runner
     {
         if (GameActions.Incapacitated || player.IsCasting || SafeNavBusy || Plugin.TargetManager.Target is not IBattleNpc target || target.IsDead
             || !GameActions.IsEnemy(target) || !InFight(target) || KeptAtRange(target)
-            || Vector3.Distance(player.Position, target.Position) > ReachOf(player, target) + 0.5f || !GameActions.HidesFromPull(target))
+            || Vector3.Distance(player.Position, target.Position) > ReachOf(player, target) + 0.5f || !OutOfSight(target))
         {
             unseen.Seen();
             return false;
         }
         if (!unseen.Due(target.GameObjectId, new(player.Position.X, player.Position.Z), MeleeReach, now)) return false;
+        return WalkToSee(target, player, now);
+    }
+
+    /// <summary>Round what hides it from us, until the game says we see it.</summary>
+    private bool WalkToSee(IBattleNpc target, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player, DateTime now)
+    {
         if (!MeleeReach && SleepersAround(target.Position, SleepersNext).Any(n => n.GameObjectId != target.GameObjectId)) return false;
         if (TrapsMatter)
         {

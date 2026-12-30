@@ -103,7 +103,7 @@ this file changes.
 - Interrupts are kept for casts that kill, take our actions away or cover the whole room. Others get one when nothing worse can come.
 - They are asked for only with the monster in reach and in sight (3 yalms for tanks and melee, 25 for ranged).
 - Temporary Misdirection (Saichania) counts as one that takes our movement away. Once it's on us, VBM does all the walking until it ends: only it can wait for the arrow to point the right way.
-- Tanks walk up to 6 yalms to interrupt a room-wide blast. Not under Amnesia: straight to cover.
+- Tanks walk up to 6 yalms to interrupt a room-wide blast and stay in reach until it's out. Their defensives wait for it until 2.4 seconds before the blast, or they'd take its turn. Not under Amnesia: straight to cover.
 - With another attack about to land across the way to cover, we wait for it to land first, when there's still time for the walk after it.
 - The stun is kept for an enrage that comes at low HP (Traverse Queen's Final Sting, 15%), from a quarter of its HP earlier. Only worse casts may use it meanwhile.
 - An enrage nobody can run from (Final Sting on Pilgrim's Traverse 65-68): from that same moment its monster is killed first, and a tank's invulnerability goes up if the cast is about to land.
@@ -159,7 +159,7 @@ this file changes.
 - Where HP doesn't come back by itself, a regen potion that's only bought is drunk under 60% HP when no instant one is about to be ready.
 - With items blocked, fights start from 85% HP or more. Tanks and healers only from floor 51.
 - From floor 61 in Heaven-on-High and Pilgrim's Traverse, tanks wait for a big defensive that is 15 seconds away or less.
-- After a Raising: up to 90% first. Never more than 75 seconds in a row, and not again on a floor where HP doesn't come back.
+- After a Raising: up to 90% first, and nothing new is woken until the Weakness is over (100 seconds), unless we're late or the way to the open exit is free. Not at a boss. Never more than 75 seconds in a row, and not again on a floor where HP doesn't come back.
 
 ## 11. Traps and walls
 
@@ -175,7 +175,7 @@ this file changes.
 - Corridors the floor doesn't have are known, and walks go through the middle of the open doors.
 - No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.
 - Running into a wall is noticed in a second and a half, and the character steps to where the room is. The same wall again: we walk somewhere else ourselves the third time, or already the second time with the exit open or in a form that kills, whose time is short.
-- In a fight, 6 seconds without getting to the monster: we walk to it ourselves, around the possible traps. If that wakes others, only from the third try. In reach of it but out of its sight, a corner between us: 2 seconds (4 for ranged jobs), then round to it. Neither while an attack is being cast between us and the monster, or where we'd stand to hit it: we wait outside until it has landed.
+- In a fight, 6 seconds without getting to the monster: we walk to it ourselves, around the possible traps. If that wakes others, only from the third try. In reach of it but out of its sight, a corner between us: 2 seconds (4 for ranged jobs), then round to it. The same before a fight, when the game refuses our shot for it. Neither while an attack is being cast between us and the monster, or where we'd stand to hit it: we wait outside until it has landed.
 - Three Orthos Hoarhounds on us (45-49), tanks included: a Witching, a Lethargy, a Storms or a Dread at once, whatever our HP. Their Abyssal Cry stuns even through an invulnerability, and the bite after it kills.
 - Stunned, asleep or petrified on the way to cover: not taken for a wall. We go on as soon as it's over.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.

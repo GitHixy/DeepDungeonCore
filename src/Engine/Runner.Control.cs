@@ -76,6 +76,16 @@ public sealed unsafe partial class Runner
     private static bool BlastToInterject(IBattleNpc n)
         => GameActions.Role == "Tank" && !GameActions.HasStatus(Ids.Amnesia) && n.IsCastInterruptible && n.TotalCastTime >= 3.5f && Bestiary.Ability(n.CastActionId) is { HideFrom: true };
 
+    /// <summary>
+    /// A blast the interrupt can still stop, ready and in time. Nothing else is pressed until it has gone out: each defensive's animation holds
+    /// it back, and one after the other they took all of the cast (Quake, 41-44).
+    /// </summary>
+    private static bool InterjectComesFirst(IBattleNpc n)
+        => GameActions.Role == "Tank" && n.IsCastInterruptible && GameActions.Unlocked(Interject) && !GameActions.HasStatus(Ids.Amnesia)
+           && Bestiary.Ability(n.CastActionId) is { HideFrom: true } or { KillsThroughWalls: true }
+           && !ActionManager.Instance()->IsRecastTimerActive(ActionType.Action, Interject)
+           && InterruptRule.WorthAStep(InterjectGap(n), CastLeft(n), RunSpeed);
+
     /// <summary>Yalms between us and Interject's reach of it.</summary>
     private static float InterjectGap(IBattleNpc n)
         => GameActions.Player is { } me ? GameActions.FlatDistance(me.Position, n.Position) - me.HitboxRadius - n.HitboxRadius - 3f : float.MaxValue;

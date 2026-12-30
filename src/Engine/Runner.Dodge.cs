@@ -65,7 +65,9 @@ public sealed unsafe partial class Runner
         IBattleNpc? roomWide = null;
         foreach (var n in Plugin.ObjectTable.OfType<IBattleNpc>())
         {
-            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || InterruptUnderWay(n) || IsSecondPart(n, now)) continue;
+            if (!GameActions.IsEnemy(n) || n.IsDead || !n.IsCasting || n.CastActionId == 0 || IsSecondPart(n, now)) continue;
+            // Stepped up to it: we stay until the interrupt is out, or VBM walks us back out of its reach.
+            if (InterruptUnderWay(n) && !(dodgeHeld && dodgeCaster == n.GameObjectId && BlastToInterject(n) && InterjectComesFirst(n))) continue;
             if (Snap.IsBossFloor && !n.IsTargetable && (bossCovered ??= BossHasModule())) continue;
             if (n.CastActionId == WoolyInspiration) NoteTusk(n, now);
             if (Bestiary.Ability(n.CastActionId) is not { } a) continue;

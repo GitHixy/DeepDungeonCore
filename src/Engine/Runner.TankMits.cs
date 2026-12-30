@@ -74,6 +74,7 @@ public sealed unsafe partial class Runner
         if (player == null || player.ClassJob.Value.Role != 1 || GameActions.Transformed) return;
         var (shortMit, bigMit, bigStatus) = TankKit(player.ClassJob.RowId, player.Level);
         if (shortMit == 0) return;
+        if (GameActions.HpRatio >= 0.4f && Plugin.ObjectTable.OfType<IBattleNpc>().Any(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && InterjectComesFirst(n))) return;
         lastTankMitTry = now;
 
         var hp = GameActions.HpRatio;

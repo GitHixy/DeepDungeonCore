@@ -655,6 +655,10 @@ public sealed unsafe partial class Runner
         if (why == null && GameActions.Role == "Tank" && floor >= Dungeon.Current.HardAloneFrom && !Snap.IsBossFloor && (!Snap.PassageActive || UnsureExit) && !behindSchedule
                  && !GameActions.HasStatus(Ids.Anointed) && RecoveryRule.WaitForDefensive(TankMitReadyIn()))
             why = "Rampart and the big defensive on cooldown";
+        var weak = GameActions.HasStatus(Ids.Weakness);
+        if (why == null && weak && GameActions.Player is { } raised
+            && RecoveryRule.WaitOutWeakness(weak, Snap.IsBossFloor, Snap.PassageActive, GuardsOfTheWayOut(raised).Guards.Count > 0, behindSchedule || floorOverdue))
+            why = "Weakness from being knocked out";
 
         // HP not coming back after 15s (a hidden penalty), or going down after 6s (a drain): waiting is pointless
         // on this floor.
@@ -678,8 +682,8 @@ public sealed unsafe partial class Runner
                 .Select(st => $"{sheet.GetRowOrDefault(st.StatusId)?.Name.ExtractText()}#{st.StatusId}") ?? []));
             Plugin.Log.Info("Floor {Floor}: statuses while HP wasn't coming back: {Statuses}", floor, statuses);
         }
-        // Never more than 75s in a row: the floor timer matters too.
-        if (why == null || notRising || (holdingForRecovery && now - recoveryStart > TimeSpan.FromSeconds(75)))
+        // Never more than 75s in a row: the floor timer matters too. Weakness takes 100 s from the revival.
+        if (why == null || notRising || (holdingForRecovery && now - recoveryStart > TimeSpan.FromSeconds(weak ? 105 : 75)))
         {
             if (holdingForRecovery && why != null && why.StartsWith("HP ") && !notRising) recoveryUseless = true;
             if (holdingForRecovery && why != null)
@@ -1135,6 +1139,12 @@ public sealed unsafe partial class Runner
         if (!GameActions.InCombat && Plugin.TargetManager.Target is IBattleNpc picked && GameActions.IsEnemy(picked)
             && !picked.IsDead && picked.IsTargetable && picked.CurrentHp > 0)
         {
+            // Behind something: no shot goes, however often it's tried.
+            if (OutOfSight(picked) && WalkToSee(picked, player, now))
+            {
+                backOffAt = now;
+                return true;
+            }
             if (GameActions.FirstStrike(picked, out var strikeStatus))
             {
                 backOffAt = now;
