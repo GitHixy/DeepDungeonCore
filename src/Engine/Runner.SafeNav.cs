@@ -473,8 +473,16 @@ public sealed unsafe partial class Runner
         if (player == null) return;
         if (path == null || path.Count == 0)
         {
-            if (safeOptional) safeOptionalFailed = true;
-            return;
+            // No way round a monster or a trap spot isn't no way at all: the one found before it, as it is.
+            if ((cleanPath ?? bestPath) is not { } known)
+            {
+                Plugin.Log.Debug("Floor {Floor}: no path to {What}", floor, safeWhat);
+                if (safeOptional) safeOptionalFailed = true;
+                return;
+            }
+            if (cleanPath != null) aggroTries = 3;
+            else safeTries = 4;
+            path = known;
         }
 
         // Through a corridor this floor doesn't have: room by room through the open doors. No such way, or a wall there
