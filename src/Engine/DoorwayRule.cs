@@ -16,6 +16,10 @@ public sealed class DoorwayRule
     /// <summary>How far into the room to walk, in yalms.</summary>
     public const float Inside = 14f;
 
+    /// <summary>Whether that room lies toward the open way out. With the way out closed, or nobody knowing where it is, any room does.</summary>
+    public static bool TowardExit(Vector2 here, Vector2 middle, Vector2? exit)
+        => exit is not { } spot || Vector2.Distance(middle, spot) < Vector2.Distance(here, spot);
+
     private Vector2 at;
     private DateTime last = DateTime.MinValue;
     private int into = -1;

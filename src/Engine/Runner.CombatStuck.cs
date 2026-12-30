@@ -180,19 +180,22 @@ public sealed unsafe partial class Runner
         var way = new Vector3(middle.X - pos.X, 0, middle.Y - pos.Z);
         if (way.Length() < 3f) return false;
         var inside = pos + Vector3.Normalize(way) * Math.Min(DoorwayRule.Inside, way.Length());
-        if (Navmesh.Near(inside, 6f) is not { } goal) return false;
+        var exit = Snap.PassageActive ? GameActions.Nearest(Dungeon.Current.PassageObject, targetableOnly: false)?.Position ?? PredictedCairn(pos) : null;
+        var toExit = !DoorwayRule.TowardExit(new Vector2(pos.X, pos.Z), middle, exit is { } e ? new Vector2(e.X, e.Z) : null);
+        if (Navmesh.Near(toExit ? exit!.Value : inside, 6f) is not { } goal) return false;
         Halt("combat-walk", true);
         combatWalkUntil = now + TimeSpan.FromSeconds(8);
         combatWalkStarted = now;
         escapeWalk = true;
-        if (!SafeMoveTo(OffTraps(goal), "through the doorway", now, optional: true))
+        if (!SafeMoveTo(toExit ? goal : OffTraps(goal), toExit ? PassageWalk : "through the doorway", now, optional: true, fewTrapsOk: toExit))
         {
             combatWalkUntil = DateTime.MinValue;
             escapeWalk = false;
             Halt("combat-walk", false);
             return false;
         }
-        Note($"Floor {floor}: standing still in the doorway to room {room}, walking on into it.");
+        Note(toExit ? $"Floor {floor}: standing still in the doorway to room {room} with the {Dungeon.Current.PassageName} open the other way, walking there."
+            : $"Floor {floor}: standing still in the doorway to room {room}, walking on into it.");
         return true;
     }
 
