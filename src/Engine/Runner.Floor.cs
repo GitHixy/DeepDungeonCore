@@ -2152,7 +2152,7 @@ public sealed unsafe partial class Runner
                           && !usedThisFloor.Contains(Pomander.Intuition) && hoardDugAt < floorStart,
             HoardAhead = HoardAhead,
             GuardsAhead = GuardsAhead(player),
-            MonstersNear = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable
+            MonstersNear = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable && !IsMandragora(n)
                                                                               && GameActions.FlatDistance(n.Position, player.Position) < 40f),
             Transfigured = GameActions.Transformed,
             ItemPenalty = GameActions.HasStatus(Ids.ItemPenalty) || GameActions.ItemsBlocked,

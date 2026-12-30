@@ -225,11 +225,11 @@ this file changes.
 - Using one roots us for about a second and a half: in a fight, never while standing in an attack that's about to land. Witching and Petrification may, because they stop the attack. A dodge that starts in that pause waits for its end before taking the stop for a wall.
 - Eureka Orthos title runs from floor 31, Auto-heal Penalty: monsters don't heal back up, so with two Storms held one goes at the start of the floor, and no Serenity after it.
 - With HP low, no Steel when the only monster on us will be dead within 4 seconds. Under 25% HP it is.
-- One that didn't go through is tried again. Ones used by hand or by VBM count.
+- One that failed is tried again. Ones used by hand or VBM count.
 - After a Petrification the monsters are stone for 20 seconds: no resting, from one to the next and a hit each, until the exit opens.
 - Palace title runs past 100, no Witching for the pack: a Rage on three monsters, or two under 75% HP; the last one on five, under 80%. Witched ones don't count.
-- Three Witchings held: one goes on two monsters already, not three. Three Rages (Palace of the Dead title runs, 21-180): one for the kills, with three monsters near, 60% HP and the Cairn far from open. Neither for tanks taking packs.
-- Seven minutes left and the boss not reached: the last Strength is used at once.
+- Three Witchings held: one goes on two monsters already, not three. Three Rages (Palace of the Dead title runs, 21-180): one for the kills, with three monsters near (not Alteration's), 60% HP and the Cairn far from open. Neither for tanks taking packs.
+- Seven minutes left, boss not reached: the last Strength goes at once.
 - Pilgrim's Traverse, bosses: Steel and Strength are renewed before the pull unless they last seven minutes more (four with only one held), and again when they run out with the boss still up.
 - After a Concealment (exit open, monsters asleep across the way) we walk straight onto the exit, using nothing: it'd show us.
 - Heaven-on-High, up to floor 50: the last Serenity is kept, and two Raisings wait for the deep floors, except at low HP.
