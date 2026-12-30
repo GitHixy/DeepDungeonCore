@@ -16,6 +16,8 @@ public sealed class PomanderContext
     public float HpRatio;
     public int Aggro;
     public bool DangerNear;
+    /// <summary>Three on us of a kind that kills from full HP in threes (Dungeon.Current.DeadlyInThrees).</summary>
+    public bool DeadlyThree;
     public bool FloorStartDone;
     public bool BossBuffsDone;
     public bool DangerBuffsDone;

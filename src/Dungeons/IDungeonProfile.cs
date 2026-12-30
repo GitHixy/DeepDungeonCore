@@ -72,6 +72,9 @@ public interface IDungeonProfile
     /// <summary>Monsters (BNpcName) a tank fights with nothing else around: never pulled as an extra, nothing pulled in while one is on us.</summary>
     uint[] FoughtAlone => [];
 
+    /// <summary>Monsters (BNpcName) three of which on us kill from full HP: worth a pomander at once, for a tank too.</summary>
+    uint[] DeadlyInThrees => [];
+
     /// <summary>Monsters (BNpcName) that are invisible, and can't be targeted, until we're close. They notice us from every side.</summary>
     uint[] HiddenUntilNear => [];
 

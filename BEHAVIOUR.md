@@ -175,6 +175,7 @@ this file changes.
 - No way on the map from where we stand, yet nothing between us and the goal: a few steps straight on, then the way is planned again.
 - Running into a wall is noticed in a second and a half, and the character steps to where the room is. The same wall again: we walk somewhere else ourselves the third time, or already the second time with the exit open or in a form that kills, whose time is short.
 - In a fight, 6 seconds without getting to the monster: we walk to it ourselves, around the possible traps. If that wakes others, only from the third try. In reach of it but out of its sight, a corner between us: 2 seconds (4 for ranged jobs), then round to it. Neither while an attack is being cast between us and the monster, or where we'd stand to hit it: we wait outside until it has landed.
+- Three Orthos Hoarhounds on us (45-49), tanks included: a Witching, a Lethargy, a Storms or a Dread at once, whatever our HP. Their Abyssal Cry stuns even through an invulnerability, and the bite after it kills.
 - Stunned, asleep or petrified on the way to cover: not taken for a wall. We go on as soon as it's over.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
 - Trap spots seen by players are added where Palantir knows few.

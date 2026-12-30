@@ -2145,6 +2145,7 @@ public sealed unsafe partial class Runner
             HpRatio = GameActions.HpRatio,
             Aggro = aggro,
             DangerNear = dangerNear,
+            DeadlyThree = Plugin.ObjectTable.OfType<IBattleNpc>().Count(n => Dungeon.Current.DeadlyInThrees.Contains(n.NameId) && !n.IsDead && n.TargetObjectId == player.GameObjectId) >= 3,
             FloorStartDone = floorStartDone,
             BossBuffsDone = bossBuffsDone || bossDefeated || (Snap.IsBossFloor && !bossEngaged && (ExitMeansDown() || NearestEnemy() == null)), // no boss in sight (reload after the kill): nothing to buff for
             DangerBuffsDone = dangerBuffsDone,
