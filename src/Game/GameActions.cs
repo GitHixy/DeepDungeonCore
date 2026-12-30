@@ -271,7 +271,8 @@ public static unsafe class GameActions
         if (ts == null) return false;
         var go = (CsGameObject*)obj.Address;
         ts->Target = go;
-        ts->InteractWithObject(go, true);
+        // The sight check fails for what the camera isn't turned to. We only talk to an NPC standing next to it, so it isn't needed there.
+        ts->InteractWithObject(go, obj.ObjectKind != Dalamud.Game.ClientState.Objects.Enums.ObjectKind.EventNpc);
         Plugin.Log.Debug("Interacting with {Name} ({Id})", obj.Name.TextValue, obj.BaseId);
         return true;
     }
