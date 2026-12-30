@@ -189,9 +189,12 @@ public sealed unsafe class FightRecorder : IDisposable
         seen.Dead = c.IsDead;
     }
 
-    /// <summary>Stunned, asleep, bound, slowed: why a monster stands still or hits less.</summary>
+    /// <summary>Evasion Up, as the Orthos Diplocaulus's Peculiar Light may give the monsters around it: our attacks miss them.</summary>
+    private static readonly HashSet<uint> Evading = [31, 1706, 2402];
+
+    /// <summary>Stunned, asleep, bound, slowed, or hard to hit: why a monster stands still, hits less or lasts longer.</summary>
     private static bool HoldsBack(uint status)
-        => Slowing.Contains(status)
+        => Slowing.Contains(status) || Evading.Contains(status)
            || Plugin.DataManager.GetExcelSheet<Lumina.Excel.Sheets.Status>().GetRowOrDefault(status) is { } s && (s.LockMovement || s.LockActions);
 
     private void Statuses(double sec, int who, IBattleChara chara, Dictionary<uint, float> statuses, Func<uint, bool> counts)
