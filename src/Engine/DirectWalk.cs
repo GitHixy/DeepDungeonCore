@@ -12,6 +12,12 @@ public static class DirectWalk
     /// <summary>Farther than this the route is planned.</summary>
     public const float Reach = 15f;
 
+    /// <summary>The same out of an attack: planning a route may take seconds we don't have.</summary>
+    public const float HurryReach = 30f;
+
+    /// <summary>Seconds a route out of an attack may take to plan, before we set off straight for the spot.</summary>
+    public const float PlanFor = 0.35f;
+
     /// <summary>The most the ground may rise or fall over one yalm.</summary>
     private const float Slope = 0.7f;
 
@@ -20,11 +26,12 @@ public static class DirectWalk
     /// </summary>
     /// <param name="clear">No wall between the two spots.</param>
     /// <param name="ground">The spot at the height of the ground there; null where there is none.</param>
-    public static bool Works(Vector3 from, Vector3 to, Func<Vector3, Vector3, bool> clear, Func<Vector3, Vector3?> ground)
+    /// <param name="hurry">Getting out of an attack.</param>
+    public static bool Works(Vector3 from, Vector3 to, Func<Vector3, Vector3, bool> clear, Func<Vector3, Vector3?> ground, bool hurry = false)
     {
         var flat = new Vector2(to.X - from.X, to.Z - from.Z);
         var length = flat.Length();
-        if (length is < 0.1f or > Reach || !clear(from, to)) return false;
+        if (length < 0.1f || length > (hurry ? HurryReach : Reach) || !clear(from, to)) return false;
         var steps = (int)MathF.Ceiling(length);
         var height = from.Y;
         for (var i = 1; i <= steps; i++)

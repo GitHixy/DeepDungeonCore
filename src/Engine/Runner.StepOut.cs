@@ -23,7 +23,12 @@ public sealed unsafe partial class Runner
     /// <summary>Inside a dungeon, nothing is between us and the spot: no wall, ledge, closed corridor or place that stopped us before.</summary>
     private bool StraightTo(Vector3 spot)
         => Plugin.Condition[ConditionFlag.InDeepDungeon] && GameActions.Player is { } player
-           && DirectWalk.Works(player.Position, spot, (from, to) => !IntoBump(from, to) && !Walls.WalkBlocked(from, to) && Walls.Clear(from, to), Navmesh.Ground);
+           && DirectWalk.Works(player.Position, spot, (from, to) => !IntoBump(from, to) && !Walls.WalkBlocked(from, to) && Walls.Clear(from, to), Navmesh.Ground, hurry: dodgeHeld);
+
+    /// <summary>Out of an attack with the route still being planned: straight there meanwhile, as long as no wall is seen on the way.</summary>
+    private bool DontWaitForRoute(Vector3 spot)
+        => dodgeHeld && Plugin.Condition[ConditionFlag.InDeepDungeon] && GameActions.Player is { } player
+           && GameActions.FlatDistance(player.Position, spot) <= DirectWalk.HurryReach && !IntoBump(player.Position, spot) && Walls.Clear(player.Position, spot);
 
     /// <summary>True while the movement is ours for it.</summary>
     private bool StepOut(DateTime now, IPlayerCharacter player)

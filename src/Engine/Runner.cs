@@ -97,6 +97,7 @@ public sealed partial class Runner : IDisposable
         presence = new RunPresence(Config.InstallId, () => Running && Config.ShareAnonymousStats);
         Deps = new Dependencies(Vbm, Navmesh, Knightshopper);
         Navmesh.Direct = StraightTo;
+        Navmesh.DontWait = DontWaitForRoute;
         HookPomanderFeedback();
     }
 

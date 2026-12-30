@@ -181,6 +181,8 @@ this file changes.
 - A walk that stops tries a jump, then a way round. The spot is remembered for the floor.
 - Trap spots seen by players are added where Palantir knows few.
 - A Warrior keeps Primal Rend while a possible trap lies between us and the target: its leap sets off whatever it passes. Otherwise it goes as soon as it's ready next to the target, unless an attack is about to land on us, and Primal Ruination right after it.
+- Getting out of an attack we walk in a straight line up to 30 yalms when the way is open. If the walker takes over a third of a second to find a route, we set off straight meanwhile, if no wall is in between.
+- Still next to a body about to blow up (Pilgrim's Traverse: Huldu on 71-74, Dreamer on 91-98) a second before it does: a tank's invulnerability goes up.
 
 ## 12. Coffers
 

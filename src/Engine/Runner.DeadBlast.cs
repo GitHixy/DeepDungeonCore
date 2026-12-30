@@ -1,6 +1,7 @@
 using System;
 using System.Linq;
 using System.Numerics;
+using AutoPalace.Dungeons;
 using AutoPalace.Game;
 using Dalamud.Game.ClientState.Objects.SubKinds;
 using Dalamud.Game.ClientState.Objects.Types;
@@ -44,6 +45,13 @@ public sealed unsafe partial class Runner
             HoldFor(dead, at, now, cover: true);
             return true;
         }
+        // Not out of it in time, whatever held us up: the emergency invulnerability only looks at the living.
+        var kills = DeadBlastRule.KillsWithin(dead.CastActionId, radius);
+        var walking = going && Navmesh.Following;
+        var then = walking ? DodgeSpot.Along(at, dodgeGoal, CastLeft(dead) * RunSpeed) : at;
+        if (LastStandRule.CaughtKills(floor >= Dungeon.Current.DeepFloor, floor >= Dungeon.Current.HardAloneFrom, GameActions.HpRatio)
+            && LastStandRule.Caught(CastLeft(dead), gap < kills, GameActions.FlatDistance(then, dead.Position) < kills, walking) && RaiseInvuln(now))
+            Note($"Floor {floor}: still next to the {dead.En()} as it blows up, invulnerability up.");
         if (going && Navmesh.Busy && !DodgeStalled(at, now)) return true;
 
         // All the way out of it, or as far as its worst: past ten yalms the Huldu's does next to nothing.

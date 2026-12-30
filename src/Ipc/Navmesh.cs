@@ -125,6 +125,7 @@ public sealed class Navmesh
             return true;
         }
         planning = destination;
+        plannedFrom = DateTime.UtcNow;
         Plugin.Log.Debug("{Walker}: {How} to {X:F1}, {Y:F1}, {Z:F1}", Name, fly ? "fly" : "move", destination.X, destination.Y, destination.Z);
         return Try(() => pathfindAndMoveTo.InvokeFunc(destination, fly), false);
     }
@@ -132,15 +133,33 @@ public sealed class Navmesh
     /// <summary>The spot can be walked to in a straight line from where we are.</summary>
     public Func<Vector3, bool>? Direct { get; set; }
 
+    /// <summary>The spot can't wait for its route: set off straight for it.</summary>
+    public Func<Vector3, bool>? DontWait { get; set; }
+
     private Vector3 planning;
+    private DateTime plannedFrom = DateTime.MaxValue;
     private (Vector3 Goal, bool Fly, DateTime Asked)? waiting;
 
     /// <summary>Every frame: sends off the goal that came in while vnavmesh was planning, unless it's stale by now.</summary>
     public void Tick()
     {
+        if (plannedFrom != DateTime.MaxValue && DateTime.UtcNow - plannedFrom > TimeSpan.FromSeconds(Engine.DirectWalk.PlanFor)) SetOffIfLate();
         if (waiting is not { } next || Try(() => pathfindInProgress.InvokeFunc(), false)) return;
         waiting = null;
         if (DateTime.UtcNow - next.Asked < TimeSpan.FromSeconds(3)) MoveTo(next.Goal, next.Fly);
+    }
+
+    /// <summary>The route is taking long and the spot can't wait. Asked once a route.</summary>
+    private void SetOffIfLate()
+    {
+        plannedFrom = DateTime.MaxValue;
+        if (!Try(() => pathfindInProgress.InvokeFunc(), false)) return;
+        var goal = waiting?.Goal ?? planning;
+        if (DontWait?.Invoke(goal) != true) return;
+        // vnavmesh goes on planning, and its route takes over once it's there.
+        if (Name != "vnavmesh") Stop();
+        Plugin.Log.Debug("{Walker}: the route is taking long, straight to {X:F1}, {Y:F1}, {Z:F1}", Name, goal.X, goal.Y, goal.Z);
+        Follow([goal]);
     }
 
     /// <summary>Computes a path without walking it (optionally around one circle). Null if vnavmesh refused.</summary>
@@ -153,6 +172,7 @@ public sealed class Navmesh
     public bool Follow(List<Vector3> waypoints)
     {
         waiting = null;
+        plannedFrom = DateTime.MaxValue;
         Plugin.Log.Debug("{Walker}: following {Count} waypoints", Name, waypoints.Count);
         return Try(() => { pathMoveTo.InvokeAction(waypoints, false); return true; }, false);
     }
@@ -186,6 +206,7 @@ public sealed class Navmesh
     public void Stop()
     {
         waiting = null;
+        plannedFrom = DateTime.MaxValue;
         Try(() => { pathStop.InvokeAction(); return true; }, false);
     }
 
