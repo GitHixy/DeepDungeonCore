@@ -102,6 +102,7 @@ public sealed unsafe partial class Runner
             turnedBack = true;
             turnBackSince = now;
             dragGoal = path[^1];
+            Explain("Moving the fight: another monster sleeps just behind us.");
             Note($"Floor {floor}: backing up to a sleeping monster, turning round to a quiet spot {GameActions.FlatDistance(player.Position, dragGoal):F0} y away.");
             Navmesh.Follow(path);
             return true;

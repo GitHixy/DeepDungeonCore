@@ -235,6 +235,7 @@ public sealed partial class Runner
 
     private bool Hold(List<IBattleNpc> ahead)
     {
+        Explain($"Keeping clear of {(ahead.Count > 0 ? ahead[0].En() : "a monster")}: it must not notice us.");
         SetStep(Phase.Exploring, $"Floor {floor}: keeping clear of {(ahead.Count > 0 ? ahead[0].En() : "a monster")}");
         watchSince = DateTime.MinValue;
         areaSince = DateTime.MinValue;

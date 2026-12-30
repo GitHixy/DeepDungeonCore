@@ -638,6 +638,7 @@ public sealed partial class MainWindow : Window
         Toggle("Close the game's character info window on each floor", () => Config.HideNativeStatus, v => Config.HideNativeStatus = v);
         Toggle("Messages in chat", () => Config.EchoToChat, v => Config.EchoToChat = v);
         Toggle("Status overlay while running", () => Config.ShowOverlay, v => Config.ShowOverlay = v);
+        Toggle("Explain decisions in the overlay", () => Config.ExplainInOverlay, v => Config.ExplainInOverlay = v);
         Toggle("Close this window when a run starts", () => Config.HideWindowWhileRunning, v => Config.HideWindowWhileRunning = v);
         Toggle("Lock the overlay", () => Config.OverlayLocked, v => Config.OverlayLocked = v);
         CinemaKeyRow();

@@ -228,6 +228,12 @@ public sealed class Configuration
     public bool EchoToChat { get; set; } = true;
     public bool ShowOverlay { get; set; } = true;
     public bool OverlayLocked { get; set; }
+
+    /// <summary>The overlay's sections folded away by a click on their title.</summary>
+    public System.Collections.Generic.HashSet<string> FoldedSections { get; set; } = [];
+
+    /// <summary>The overlay's line on why we do what we do.</summary>
+    public bool ExplainInOverlay { get; set; } = true;
     /// <summary>The virtual key that starts and ends the cinematic camera; 0 for none.</summary>
     public int CinemaKey { get; set; }
     public bool HideWindowWhileRunning { get; set; } = true;

@@ -682,6 +682,7 @@ public sealed unsafe partial class Runner
             safeFallbackLevel = 3;
             selfWalkBlockedUntil = now + TimeSpan.FromSeconds(3);
             Note($"Floor {floor}: the way to {safeWhat} passes {bestHits} possible traps, trying another room.");
+            Explain("Turning back: the way on passes too many possible traps, trying another room.");
             return;
         }
 

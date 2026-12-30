@@ -453,6 +453,7 @@ public sealed unsafe partial class Runner
 
         if (inCombat && StandingOff(player))
         {
+            Explain("Waiting outside an attack's area: back to the monster once it has gone off.");
             unseen.Seen();
             combatWatchSince = now - AfterStandingOff;
             combatWatchPos = player.Position;

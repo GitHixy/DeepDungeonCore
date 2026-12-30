@@ -480,6 +480,14 @@ public sealed partial class Runner : IDisposable
         Plugin.Log.Info("{Text}", text);
     }
 
+    /// <summary>What the overlay explains about our latest decisions.</summary>
+    public Explanations Explanations { get; } = new();
+
+    /// <summary>Says in the overlay why we do something, in words for the player. By default each place in the code is one kind of decision.</summary>
+    private void Explain(string text, string? key = null, [System.Runtime.CompilerServices.CallerFilePath] string file = "",
+        [System.Runtime.CompilerServices.CallerLineNumber] int line = 0)
+        => Explanations.Say(key ?? $"{file}:{line}", text, DateTime.UtcNow);
+
     private void Say(string text, bool error = false)
     {
         Note(text);

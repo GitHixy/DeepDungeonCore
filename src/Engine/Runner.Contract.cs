@@ -49,4 +49,7 @@ public sealed unsafe partial class Runner
 
     /// <summary>Which stone (magicite, demiclone, incense) to use now, and why; null for none, or in a dungeon without them.</summary>
     private partial (int Slot, string Why)? DecideStone(StoneMoment m);
+
+    /// <summary>Why a stone that would help at this boss stays in the bag, for the player; null when none is held back.</summary>
+    private partial string? StoneKept(StoneMoment m);
 }

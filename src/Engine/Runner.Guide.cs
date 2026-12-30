@@ -373,6 +373,7 @@ public sealed unsafe partial class Runner
             iceSpikesHeld = true;
             Halt("ice spikes", true);
             Note($"Floor {floor}: {spiked[0].En()} put up Ice Spikes, holding off until they're gone.");
+            Explain($"No attacks for now: {spiked[0].En()} has Ice Spikes up, and hitting it hurts us.");
         }
         if (Plugin.TargetManager.Target != null) ClearTarget();
     }

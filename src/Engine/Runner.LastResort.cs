@@ -43,6 +43,7 @@ public sealed partial class Runner
         combatWalkUntil = now + TimeSpan.FromSeconds(25);
         combatWalkStarted = now;
         escapeWalk = true;
+        Explain("Two minutes without a safe way on: walking straight there, possible traps or not.");
         Note($"Floor {floor}: two minutes around the same spot with every way refused, walking straight on ({GameActions.FlatDistance(goal, at):F0} y), possible traps or not.");
         return Navmesh.MoveTo(goal);
     }

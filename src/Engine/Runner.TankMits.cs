@@ -230,6 +230,7 @@ public sealed unsafe partial class Runner
             lastTankPull = pull;
             Plugin.Log.Info("Floor {Floor}: tank pull {Pull}{Why}", floor, pull == 0 ? "one at a time" : pull.ToString(),
                 why.Length > 0 ? $" ({why})" : "");
+            if (pull == 0 && why.Length > 0) Explain($"One monster at a time for now: {why}.");
         }
         return pull;
     }

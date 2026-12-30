@@ -50,7 +50,11 @@ public sealed unsafe partial class Runner
         var readyIn = skill == 0 ? 0f : RecastLeft(skill);
         var inTime = BossRule.BurstInTime((now - addsFellAt).TotalSeconds, readyIn);
         burstThisWave = inTime;
-        if (!inTime) Note($"Floor {floor}: the burst is {readyIn:F0} s away, too late for these adds: kept for the next ones.");
+        if (!inTime)
+        {
+            Note($"Floor {floor}: the burst is {readyIn:F0} s away, too late for these adds: kept for the next ones.");
+            Explain("The burst comes back too late for these adds: kept for the next ones.");
+        }
         return inTime;
     }
 

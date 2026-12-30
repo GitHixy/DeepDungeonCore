@@ -141,6 +141,7 @@ public sealed partial class Runner
             || (p == Pomander.Raising && (raisingArmed || GameActions.HasStatusNamed("Raising"))))
         {
             Plugin.Log.Debug("Floor {Floor}: {Pomander} at 3, nothing gained by using one: coffer left", floor, p);
+            Explain($"The coffer holds a {Palace.Name(p)}. We have 3 and using one now would waste it, so it stays closed.");
             overcapLeftAt = now;
             overcap = Pomander.None;
             return;
@@ -149,6 +150,7 @@ public sealed partial class Runner
         if ((p != Pomander.Serenity && GameActions.ItemsBlocked) || pomanderFailures.GetValueOrDefault(p) >= 2)
         {
             Note($"Floor {floor}: {Palace.Name(p)} can't be used here and we have 3: leaving the coffer.");
+            Explain($"The coffer holds a {Palace.Name(p)}. We have 3 and can't use one here, so it stays closed.");
             overcapLeftAt = now;
             overcap = Pomander.None;
             if (GameActions.Player is { } me)

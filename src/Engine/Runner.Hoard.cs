@@ -140,6 +140,7 @@ public sealed unsafe partial class Runner
             if (free < 3)
             {
                 Note($"Floor {floor}: Accursed Hoard here, but only {free} free inventory slots: leaving it (the reward would be lost).");
+                Explain("Leaving the Accursed Hoard: under 3 free bag slots, its reward would be lost.");
                 hoardDone = true;
                 return EndHoard();
             }
@@ -151,7 +152,11 @@ public sealed unsafe partial class Runner
             safeOptionalFailed = false;
             hoardDone = ++hoardNoWays >= 5;
             hoardNoWayFrom = GameActions.Player!.Position;
-            if (hoardDone) Note($"Floor {floor}: no trap-free way to the Accursed Hoard from anywhere we've been, leaving it.");
+            if (hoardDone)
+            {
+                Note($"Floor {floor}: no trap-free way to the Accursed Hoard from anywhere we've been, leaving it.");
+                Explain("Leaving the Accursed Hoard: every way there passes a possible trap.");
+            }
             else if (hoardNoWays == 1) Note($"Floor {floor}: no trap-free way to the Accursed Hoard from here, looking again on the way.");
             return EndHoard();
         }

@@ -203,6 +203,7 @@ public sealed partial class Runner
             if (dropFar && SleepersAround(target.Position, GuardRadius).Count > 0)
             {
                 Note($"Floor {floor}: a monster by that coffer now, leaving it.");
+                Explain("Leaving a coffer: a monster is next to it now.");
                 Navmesh.Stop();
                 EndDrop();
                 return false;
@@ -213,7 +214,11 @@ public sealed partial class Runner
                 var ways = dropNoWays[dropGoing] = dropNoWays.GetValueOrDefault(dropGoing) + 1;
                 if (ways < DropWays) dropNoWayFrom[dropGoing] = player.Position;
                 if (ways == 1) Note($"Floor {floor}: no {(dropFar ? "short and quiet" : "trap-free")} way to that coffer from here, looking again on the way.");
-                else if (ways == DropWays) Note($"Floor {floor}: no {(dropFar ? "short and quiet" : "trap-free")} way to that coffer from anywhere we've been, leaving it.");
+                else if (ways == DropWays)
+                {
+                    Note($"Floor {floor}: no {(dropFar ? "short and quiet" : "trap-free")} way to that coffer from anywhere we've been, leaving it.");
+                    Explain(dropFar ? "Leaving a coffer: no short and safe way there." : "Leaving a coffer: every way there passes a possible trap.");
+                }
                 if (!TrapsKnown) dropTrapped.Add(dropGoing);
                 EndDrop();
                 return false;

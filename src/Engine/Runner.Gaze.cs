@@ -228,6 +228,7 @@ public sealed unsafe partial class Runner
             if (goal != null) break;
         }
 
+        Explain($"Looking away: {caster.En()} is casting a gaze.");
         if (goal is { } g)
         {
             Navmesh.MoveTo(g);

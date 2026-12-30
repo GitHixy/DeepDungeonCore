@@ -694,6 +694,7 @@ public sealed unsafe partial class Runner
             recoveryStart = now;
             recoveryStartHp = GameActions.HpRatio;
             Note($"Floor {floor}: waiting out {why} before the next pull.");
+            Explain(why.StartsWith("HP ") ? "Resting: the next fight starts once HP is back up." : $"Waiting before the next fight: {why}.");
             if (Navmesh.Busy) Navmesh.Stop();
             Halt("recovery", true);
         }
@@ -1497,6 +1498,7 @@ public sealed unsafe partial class Runner
                 Plan = MakePlan(Plan!.Arm, caution, Plan.Why);
                 ApplyPlan();
                 Note($"Floor {floor}: behind schedule ({SetTime:mm\\:ss} into the set), heading for the exit.");
+                Explain("The set is behind its hour: most coffers are left and we head for the exit.");
             }
         }
 
@@ -1508,6 +1510,8 @@ public sealed unsafe partial class Runner
             Note(Snap.PassageActive
                 ? $"Floor {floor}: {FloorLimit:m\\:ss} on this floor and the {Dungeon.Current.PassageName} is open: straight there."
                 : $"Floor {floor}: {FloorLimit:m\\:ss} on this floor, the {Dungeon.Current.PassageName} still closed: only what opens it, then straight there.");
+            Explain(Snap.PassageActive ? "Long enough on this floor and the exit is open: straight there."
+                : "Long enough on this floor: only what opens the exit gets killed, then straight there.");
         }
 
         if (!GameActions.InCombat)
@@ -1806,6 +1810,7 @@ public sealed unsafe partial class Runner
         {
             case 1:
                 Note($"Floor {floor}: standing still for {Config.StuckSeconds}s, nudging {Vbm.BackendName}.");
+                Explain("Stood still for too long: trying to get going again.");
                 Vbm.InvalidateCache();
                 Vbm.EnableAi(true);
                 ApplyPlan();
@@ -2211,6 +2216,7 @@ public sealed unsafe partial class Runner
         var (pom, why) = choice.Value;
         if (UsePomanderTracked(pom, now))
             Note($"Floor {floor}: {Palace.Name(pom)} ({why}).");
+            Explain($"{Palace.Name(pom)}: {why}.", pom.ToString());
     }
 
     // ------------------------------------------------------------------ death and leaving

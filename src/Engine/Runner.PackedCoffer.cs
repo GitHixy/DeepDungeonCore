@@ -151,6 +151,7 @@ public sealed partial class Runner
             {
                 silverSkipNoted = true;
                 Note($"Floor {floor}: aetherpool at 99, leaving the silver coffers.");
+                Explain("Aetherpool is at +99: silver coffers have nothing left for us, so they stay closed.");
             }
             BlockChests(true);
             chestsOffForOne = true;
@@ -173,7 +174,10 @@ public sealed partial class Runner
                 if (!canLure || bare || packedCoffersLeft.Contains(coffer.GameObjectId) || Snap.PassageActive)
                 {
                     if (packedCoffersLeft.Add(coffer.GameObjectId))
+                    {
+                        Explain($"Leaving a coffer: {guards.Count} monsters sleep around it.");
                         Note($"Floor {floor}: a coffer with {guards.Count} monsters asleep around it{(Snap.PassageActive ? " and the Cairn open" : bare ? " and no defensives (Amnesia)" : "")}, leaving it.");
+                    }
                     BlockChests(true);
                 }
                 else
@@ -374,6 +378,7 @@ public sealed partial class Runner
             lureShotAt = DateTime.MinValue;
             lureFrom = float.MaxValue;
             Note($"Floor {floor}: {guard.En()} ({why}): pulling it out on its own from range.");
+            Explain($"Pulling {guard.En()} from range, so the others around it stay asleep.");
         }
 
         SetStep(Phase.Exploring, $"Floor {floor}: pulling {guard.En()} out of the group");

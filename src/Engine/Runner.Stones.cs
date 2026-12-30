@@ -59,6 +59,7 @@ public sealed unsafe partial class Runner
     private int stoneTries;
     private DateTime stoneStillSince = DateTime.MinValue;
     private string stonesHeld = "";
+    private int stoneKeptFloor;
 
     /// <summary>Until when what's on us is as good as dead: a magicite's kills land 4 to 5 s after it's used.</summary>
     private DateTime stoneClearsUntil = DateTime.MinValue;
@@ -114,6 +115,14 @@ public sealed unsafe partial class Runner
             else return true;
         }
 
+        if (Snap.IsBossFloor && !bossDefeated && !GameActions.InCombat && Config.AutoPomanders && stoneUsed == 0 && stoneKeptFloor != floor
+            && StoneKept(MomentForStones(now)) is { } kept)
+        {
+            stoneKeptFloor = floor;
+            Note($"Floor {floor}: {kept}");
+            Explain(kept);
+        }
+
         if (stoneUsed != 0 || stoneTries >= StoneTriesAllowed || GameActions.HasAnyStatus(Ids.StonePenalties) || Plan == null || Run == null || !Config.AutoPomanders || GameActions.IsDead
             || GameActions.Transformed || !GameActions.Ready || GameActions.Occupied
             || DecideStone(MomentForStones(now)) is not { } use)
@@ -142,6 +151,7 @@ public sealed unsafe partial class Runner
             rootedUntil = now + ItemRoot;
             NoteChoice(Learning.ChoiceTopic.Stone, stone);
             Note($"Floor {floor}: {StoneName(stone)} ({use.Why}).");
+            Explain($"{StoneName(stone)}: {use.Why}.", StoneName(stone));
         }
         return true;
     }

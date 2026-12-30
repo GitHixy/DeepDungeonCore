@@ -130,6 +130,11 @@ public sealed class StatusOverlay
             Body(runner, cfg);
             var body = ImGui.GetCursorPosY();
             var now = DateTime.UtcNow;
+            if (foldChanged)
+            {
+                (bodyHeight, foldChanged) = (0f, false);
+                plugin.ConfigService.Save();
+            }
             if (body >= bodyHeight - 0.5f) { bodyHeight = body; shorterSince = DateTime.MinValue; }
             else if (shorterSince == DateTime.MinValue) shorterSince = now;
             else if ((now - shorterSince).TotalSeconds >= ShrinkAfterSeconds) { bodyHeight = body; shorterSince = DateTime.MinValue; }
@@ -152,12 +157,12 @@ public sealed class StatusOverlay
             Stats(runner, cfg);
             PomanderPanel(runner);
             Stones(runner);
-            Now(runner);
+            Now(runner, cfg);
             Buffs(runner);
-            Dangers(runner);
+            Dangers(runner, cfg);
         }
         else Line(runner.Step, Theme.Text);
-        Learning(runner);
+        Learning(runner, cfg);
     }
 
     private float besideHeight = 600f;
@@ -222,6 +227,42 @@ public sealed class StatusOverlay
         var y = p.Y + ts.Y * 0.55f;
         dl.AddLine(new Vector2(p.X + ts.X + 6, y), new Vector2(p.X + W, y), Theme.U32(Theme.LineSoft), 1f);
         ImGui.Dummy(new Vector2(W, ts.Y));
+    }
+
+    /// <summary>A section just opened or closed: the overlay takes its new height at once.</summary>
+    private static bool foldChanged;
+
+    /// <summary>A section's title that opens and closes it with a click. True while it's open; closed, <paramref name="gist"/> stands for it on the same line.</summary>
+    private static bool Fold(string key, string title, Models.Configuration cfg, string gist, Vector4 gistColor)
+    {
+        ImGui.Dummy(new Vector2(0, 3));
+        var open = !cfg.FoldedSections.Contains(key);
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        var h = ImGui.GetTextLineHeight();
+        var width = W;
+        if (ImGui.InvisibleButton($"##fold{key}", new Vector2(width, h)))
+        {
+            if (open) cfg.FoldedSections.Add(key);
+            else cfg.FoldedSections.Remove(key);
+            foldChanged = true;
+        }
+        var over = ImGui.IsItemHovered();
+        if (over)
+        {
+            ImGui.SetMouseCursor(ImGuiMouseCursor.Hand);
+            Theme.Tooltip(open ? "Click to close this section." : "Click to open this section.");
+        }
+        var color = Theme.U32(over ? Theme.GoldBright : Theme.GoldDim);
+        var mid = new Vector2(p.X + 5, p.Y + h * 0.5f);
+        if (open) dl.AddTriangleFilled(mid + new Vector2(-4, -2), mid + new Vector2(4, -2), mid + new Vector2(0, 3), color);
+        else dl.AddTriangleFilled(mid + new Vector2(-2, -4), mid + new Vector2(3, 0), mid + new Vector2(-2, 4), color);
+        var x = p.X + 14;
+        dl.AddText(new Vector2(x, p.Y), color, title);
+        x += ImGui.CalcTextSize(title).X + 6;
+        if (!open && gist.Length > 0) Theme.ClipText(dl, new Vector2(x + 4, p.Y), p.X + width - x - 4, gist, Theme.U32(gistColor));
+        else dl.AddLine(new Vector2(x, p.Y + h * 0.55f), new Vector2(p.X + width, p.Y + h * 0.55f), Theme.U32(Theme.LineSoft), 1f);
+        return open;
     }
 
     // ------------------------------------------------------------------ blocks
@@ -517,9 +558,9 @@ public sealed class StatusOverlay
     }
 
     /// <summary>What it's doing and why, then the badges that come and go (who's in control, the target, warnings).</summary>
-    private static void Now(Runner runner)
+    private static void Now(Runner runner, Models.Configuration cfg)
     {
-        Section("NOW");
+        if (!Fold("now", "NOW", cfg, StepText(runner), Theme.TextMuted)) return;
         NowCard(runner);
         ImGui.Dummy(new Vector2(0, 1));
         // Two rows kept for them whatever is showing, so the overlay doesn't grow and shrink.
@@ -625,10 +666,11 @@ public sealed class StatusOverlay
     }
 
     /// <summary>The monsters' timed moves on us (blow-ups, enrages, draw-ins, hornets' Final Sting) as countdown bars.</summary>
-    private static void Dangers(Runner runner)
+    private static void Dangers(Runner runner, Models.Configuration cfg)
     {
-        Section("DANGER");
         var timers = runner.SkillTimers.Take(3).ToList();
+        var gist = timers.Count > 0 ? $"{timers[0].Skill} in {timers[0].Left:0} s" : runner.DangerName is { } near ? $"{near} is close" : "";
+        if (!Fold("danger", "DANGER", cfg, gist, Theme.Bad)) return;
         if (timers.Count == 0)
         {
             if (runner.DangerName is { } danger) Line($"A killer is close: {danger}", Theme.Bad);
@@ -701,14 +743,20 @@ public sealed class StatusOverlay
         ImGui.Dummy(new Vector2(W, line * 2 + 2));
     }
 
+    /// <summary>The step without its "Floor N:", which the badge has.</summary>
+    private static string StepText(Runner runner)
+    {
+        var step = System.Text.RegularExpressions.Regex.Replace(runner.Step ?? string.Empty, @"^Floor \d+:\s*", string.Empty);
+        return step.Length > 0 ? char.ToUpperInvariant(step[0]) + step[1..] : step;
+    }
+
     /// <summary>
     /// What's happening, as a card: an icon for what we're doing, the step without its "Floor N:" (the badge has it),
     /// and under it the plan as a small pill (amber when playing it safe) with the reason in muted text.
     /// </summary>
     private static void NowCard(Runner runner)
     {
-        var step = System.Text.RegularExpressions.Regex.Replace(runner.Step ?? string.Empty, @"^Floor \d+:\s*", string.Empty);
-        if (step.Length > 0) step = char.ToUpperInvariant(step[0]) + step[1..];
+        var step = StepText(runner);
         var fighting = GameActions.InCombat;
         var (icon, accent) = runner.Phase == Phase.Boss ? (FontAwesomeIcon.Skull, Theme.Warn)
             : fighting ? (FontAwesomeIcon.FistRaised, Theme.Bad)
@@ -762,10 +810,54 @@ public sealed class StatusOverlay
         ImGui.TextColored(color, text);
     }
 
-    private static void Learning(Runner runner)
+    /// <summary>
+    /// Why we do what we do, in two lines: lit when it's new, then faint. Always there, so the overlay keeps its height.
+    /// </summary>
+    private static void WhyCard(Runner runner)
+    {
+        var latest = runner.Explanations.Latest(DateTime.UtcNow);
+        var text = latest?.Text ?? "When a decision looks odd, the reason shows up here.";
+        var age = latest?.Age ?? TimeSpan.MaxValue;
+        var fresh = age < Explanations.Fresh;
+        var accent = fresh ? Theme.GoldBright : Theme.TextFaint;
+
+        var dl = ImGui.GetWindowDrawList();
+        var p = ImGui.GetCursorScreenPos();
+        var line = ImGui.GetTextLineHeight();
+        var h = line * 2f + 10f;
+        var max = new Vector2(p.X + W, p.Y + h);
+        dl.AddRectFilled(p, max, Theme.U32(Theme.Surface, 0.85f), Theme.Radius);
+        // Brighter as it comes, settling within two seconds.
+        if (fresh) dl.AddRectFilled(p, max, Theme.U32(accent, 0.10f + 0.20f * Math.Max(0f, 1f - (float)age.TotalSeconds / 2f)), Theme.Radius);
+        dl.AddRectFilled(p, new Vector2(p.X + 3, max.Y), Theme.U32(accent, 0.9f), Theme.Radius, ImDrawFlags.RoundCornersLeft);
+
+        ImGui.PushFont(UiBuilder.IconFont);
+        var icon = FontAwesomeIcon.Lightbulb.ToIconString();
+        var size = ImGui.CalcTextSize(icon);
+        dl.AddText(new Vector2(p.X + 10, p.Y + (h - size.Y) * 0.5f), Theme.U32(accent), icon);
+        ImGui.PopFont();
+
+        var x = p.X + 10 + size.X + 8;
+        var width = max.X - x - 6;
+        var (first, second) = TwoLines.Split(text, s => ImGui.CalcTextSize(s).X <= width);
+        var color = Theme.U32(fresh ? Theme.Text : Theme.TextMuted);
+        var y = second.Length > 0 ? p.Y + 5 : p.Y + (h - line) * 0.5f;
+        Theme.ClipText(dl, new Vector2(x, y), width, first, color);
+        if (second.Length > 0) Theme.ClipText(dl, new Vector2(x, y + line), width, second, color);
+        ImGui.Dummy(new Vector2(W, h));
+        if (ImGui.IsItemHovered())
+            Theme.Tooltip($"{text}\n\nThe plugin's own rules, said in plain words as they come up. Settings > Explain decisions in the overlay turns this off.");
+    }
+
+    private static void Learning(Runner runner, Models.Configuration cfg)
     {
         var brain = runner.Brain;
-        Section(EchoAI.Available ? "ECHOAI LEARNING MODEL" : "LEARNING");
+        var risk = EchoAI.Available ? runner.Echo.Risk : null;
+        var open = Fold("echo", EchoAI.Available ? "ECHOAI LEARNING MODEL" : "LEARNING", cfg, risk is { } r ? $"risk {r:P0}" : "",
+            risk >= EchoAI.Serious ? Theme.Bad : Theme.TextMuted);
+        // Closed too: it's about what we do, whoever reads the rest.
+        if (runner.Snap.InPalace && cfg.ExplainInOverlay) WhyCard(runner);
+        if (!open) return;
         if (runner.Snap.InPalace) Echo(runner);
 
         // How the current way of playing has gone in this set, the emergency line, and the title so far.
