@@ -310,7 +310,7 @@ public sealed unsafe partial class Runner
     private System.Collections.Generic.IEnumerable<IBattleNpc> Prey(Vector3 pos)
         => Plugin.ObjectTable.OfType<IBattleNpc>().Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable
             && Vector3.Distance(n.Position, pos) is var d && d < RoomWalkRule.StopAt && !NeverWake(n)
-            && !stuckSkip.Contains(n.GameObjectId) && !roomPrey.Contains(n.GameObjectId) && RoomWalkRule.Found(d, !Walls.SightBlocked(pos, n.Position)));
+            && !stuckSkip.Contains(n.GameObjectId) && !roomPrey.Contains(n.GameObjectId) && RoomWalkRule.Found(d, !Walls.SightBlocked(pos, n.Position), mapRecorder.RoomHidden, Feared(n)));
 
     private void ResetCombatStuck()
     {
