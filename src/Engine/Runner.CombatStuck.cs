@@ -365,6 +365,26 @@ public sealed unsafe partial class Runner
         return true;
     }
 
+    /// <summary>Counted as already waited once the area has landed: two seconds are left for VBM to walk back in.</summary>
+    private static readonly TimeSpan AfterStandingOff = TimeSpan.FromSeconds(4);
+
+    /// <summary>
+    /// VBM leaves an area at the start of its cast. One slowed by Lethargy goes on for up to 13 s, and our own dodge, which
+    /// keeps the way round from starting, only begins near its end.
+    /// </summary>
+    private bool StandingOff(Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
+    {
+        if (Snap.IsBossFloor || Plugin.TargetManager.Target is not IBattleNpc target || target.IsDead) return false;
+        var away = player.Position - target.Position;
+        away.Y = 0;
+        if (away.Length() < 0.5f) return false;
+        var nextToIt = target.Position + Vector3.Normalize(away) * (target.HitboxRadius + 2.5f);
+        return SlowCastRule.StandingOff(Plugin.ObjectTable.OfType<IBattleNpc>()
+            .Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.IsCasting && !KnownMild(n))
+            .Select(n => AreaOf(n) ?? (BlastRadius(n, 0f) is > 0f and var blast ? new DodgeSpot.Zone(n.Position, blast, StayIn: false) : null))
+            .OfType<DodgeSpot.Zone>(), player.Position, nextToIt);
+    }
+
     /// <summary>Each explore tick, in or out of combat. True while walking the way round.</summary>
     private bool UpdateCombatStuck(DateTime now)
     {
@@ -424,6 +444,14 @@ public sealed unsafe partial class Runner
         if (dragHeld)
         {
             combatWatchSince = now;
+            combatWatchPos = player.Position;
+            return false;
+        }
+
+        if (inCombat && StandingOff(player))
+        {
+            unseen.Seen();
+            combatWatchSince = now - AfterStandingOff;
             combatWatchPos = player.Position;
             return false;
         }

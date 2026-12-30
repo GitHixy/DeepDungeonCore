@@ -1,3 +1,7 @@
+using System.Collections.Generic;
+using System.Linq;
+using System.Numerics;
+
 namespace AutoPalace.Engine;
 
 /// <summary>
@@ -14,6 +18,10 @@ public static class SlowCastRule
 
     /// <summary>The same for a wide one, a longer way out.</summary>
     public const float WideLead = 5f;
+
+    /// <summary>Out of an area being cast while the way to the monster leads into it: standing off isn't being stuck.</summary>
+    public static bool StandingOff(IEnumerable<DodgeSpot.Zone> areas, Vector3 at, Vector3 nextToIt)
+        => areas.Any(a => a.Safe(at) && (!a.Safe(nextToIt) || a.Crosses(at, nextToIt)));
 
     public static bool Due(float total, float left, bool wide) => total <= Usual || left <= (wide ? WideLead : Lead);
 }
