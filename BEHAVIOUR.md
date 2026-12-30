@@ -41,7 +41,7 @@ this file changes.
 - Nothing in sight for 8 seconds: a walk to where monsters usually stand, from the maps players share. After that, to rooms not seen yet.
 - Some monsters must never notice us, such as the Dread Beasts of Eureka Orthos. Walks stay clear of them, and pass one only while it looks away. With the open exit past one, even rooms away, we stand back and watch it up to 45 seconds at a time for that moment. Others asleep on every way there are first pulled out from range, one by one, and fought away from it. One that walks toward a fight is never taken with the pack: tanks move away from it too.
 - The Forgiven Doubts of Pilgrim's Traverse 61-64 are invisible until we're close, and notice us from every side. We count them among the monsters asleep all the same: walks go round them, and nobody but tanks fights next to one.
-- The mandragoras an Alteration makes never attack first and die in a hit: nobody goes round them or counts them as guards. They count for the exit like any kill, so up to 70 yalms away they come first, unless another monster sleeps next to them or on the way.
+- The mandragoras an Alteration makes never attack first and die in a hit, so we walk up to them until we can hit them: nobody goes round them or counts them as guards. They count for the exit like any kill, so up to 70 yalms away they come first, unless another monster sleeps next to them or on the way.
 - Monsters that hear: near them we walk instead of running. In a fight as well, from 50% HP, while no monster is casting and we have nothing to get away from. Tanks taking packs don't.
 
 ## 4. Tanks and packs

@@ -27,6 +27,8 @@ public sealed partial class Runner
     private float seekBest = float.MaxValue;
     private int seekFloor;
     private readonly HashSet<ulong> seekSkip = [];
+    private ulong preyWalked;
+    private int preyWalks;
 
     /// <summary>True while walking to the next monster we chose (the rest of the exploring waits).</summary>
     private bool SeekPack(DateTime now, Dalamud.Game.ClientState.Objects.SubKinds.IPlayerCharacter player)
@@ -70,9 +72,15 @@ public sealed partial class Runner
             return false;
         }
         var d = Vector3.Distance(target.Position, player.Position) - target.HitboxRadius;
-        // Close enough to wake it: VBM takes it from here.
-        if (d < AggroReach - 1f)
+        // Close enough to wake it: VBM takes it from here. A mandragora sleeps on, so VBM is told which one it is.
+        if (d < (IsMandragora(target) ? AlterRule.HitFrom(MeleeReach) : AggroReach - 1f))
         {
+            if (IsMandragora(target))
+            {
+                Plugin.TargetManager.Target = target;
+                if (preyWalked != target.GameObjectId) (preyWalked, preyWalks) = (target.GameObjectId, 0);
+                if (++preyWalks >= AlterRule.Walks) seekSkip.Add(target.GameObjectId);
+            }
             EndSeek();
             return false;
         }
