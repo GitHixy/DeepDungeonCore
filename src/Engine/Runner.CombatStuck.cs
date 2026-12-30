@@ -95,7 +95,7 @@ public sealed unsafe partial class Runner
         // With no possible trap around, only VBM's own choice holds us there, and it takes it again after a step aside.
         var held = !TrapSpots().Any(s => GameActions.FlatDistance(s, pos) < 6f);
         if (((stuckRepeats >= 1 || held) && WalkToAnotherMonster(now, pos))
-            || ((stuckRepeats >= 1 || !AnyMonsterNear(pos)) && WalkToAnotherRoom(now, pos)))
+            || ((stuckRepeats >= 1 || held || !AnyMonsterNear(pos)) && WalkToAnotherRoom(now, pos)))
         {
             areaSince = now;
             areaAnchor = pos;
@@ -252,6 +252,9 @@ public sealed unsafe partial class Runner
     }
 
     private bool escapeWalk;
+    /// <summary>The walk under way goes to another room for something to fight.</summary>
+    private bool roomWalk;
+    private readonly System.Collections.Generic.HashSet<ulong> roomPrey = [];
     private int roomsTriedFloor;
     private readonly System.Collections.Generic.HashSet<int> roomsTried = [];
 
@@ -266,7 +269,7 @@ public sealed unsafe partial class Runner
     private bool WalkToAnotherRoom(DateTime now, Vector3 pos)
     {
         if ((Snap.PassageActive && !mapRecorder.RoomHidden) || mapRecorder.Room is not (>= 0 and < 25 and var mine)) return false;
-        if (roomsTriedFloor != floor) { roomsTriedFloor = floor; roomsTried.Clear(); }
+        if (roomsTriedFloor != floor) { roomsTriedFloor = floor; roomsTried.Clear(); roomPrey.Clear(); }
         if (CairnGrid.NextRoom(mapRecorder.Rooms, mine, roomsTried) is not { } room)
         {
             roomsTried.Clear();
@@ -285,12 +288,33 @@ public sealed unsafe partial class Runner
             Halt("combat-walk", false);
             return false;
         }
+        roomWalk = !Snap.PassageActive;
+        // The ones in sight already are what we're leaving.
+        foreach (var seen in Prey(pos).ToList()) roomPrey.Add(seen.GameObjectId);
         Note($"Floor {floor}: nothing left to fight here and the {Dungeon.Current.PassageName} {(Snap.PassageActive ? "not in sight" : "still closed")}, on to room {room}, {CairnGrid.Describe(room, mine)}.");
         return true;
     }
 
+    /// <summary>One to fight in sight on the way to another room: from here on it's the usual pull, one at a time when it has company.</summary>
+    private bool RoomHasPrey(Vector3 pos)
+    {
+        if (!roomWalk || Snap.PassageActive || InKillForm) return false;
+        if (Prey(pos).FirstOrDefault() is not { } prey) return false;
+        // Once for each: one that nobody goes for would stop every walk past it.
+        roomPrey.Add(prey.GameObjectId);
+        Plugin.Log.Info("Floor {Floor}: {Name} in sight {Distance:F0} y away on the way to that room, stopping here to choose the pull.", floor,
+            prey.En(), Vector3.Distance(prey.Position, pos));
+        return true;
+    }
+
+    private System.Collections.Generic.IEnumerable<IBattleNpc> Prey(Vector3 pos)
+        => Plugin.ObjectTable.OfType<IBattleNpc>().Where(n => GameActions.IsEnemy(n) && !n.IsDead && n.CurrentHp > 0 && n.IsTargetable
+            && Vector3.Distance(n.Position, pos) is var d && d < RoomWalkRule.StopAt && !NeverWake(n)
+            && !stuckSkip.Contains(n.GameObjectId) && !roomPrey.Contains(n.GameObjectId) && RoomWalkRule.Found(d, !Walls.SightBlocked(pos, n.Position)));
+
     private void ResetCombatStuck()
     {
+        roomWalk = false;
         areaSince = DateTime.MinValue;
         if (combatWalkUntil != DateTime.MinValue) Halt("combat-walk", false);
         escapeWalk = false;
@@ -359,6 +383,7 @@ public sealed unsafe partial class Runner
             {
                 combatWalkUntil = DateTime.MinValue;
                 escapeWalk = false;
+                roomWalk = false;
                 walkToSee = 0;
                 safeTask = null;
                 roundWalls = null;
@@ -375,6 +400,7 @@ public sealed unsafe partial class Runner
         {
             // Walking to another monster: once something is on us, the fight is VBM's.
             if (escapeWalk && (inCombat || FormPreyInReach(player))) combatWalkUntil = now;
+            if (now < combatWalkUntil && RoomHasPrey(player.Position)) combatWalkUntil = now;
             if (walkToSee != 0 && (Plugin.ObjectTable.SearchById(walkToSee) is not IBattleNpc { IsDead: false } hidden || InSight(player, hidden))) combatWalkUntil = now;
             if (now < combatWalkUntil && (Navmesh.Busy || SafeNavBusy || roundWalls != null || now - combatWalkStarted < TimeSpan.FromSeconds(2)))
             {
@@ -383,6 +409,7 @@ public sealed unsafe partial class Runner
             }
             combatWalkUntil = DateTime.MinValue;
             escapeWalk = false;
+            roomWalk = false;
             walkToSee = 0;
             formPrey = 0;
             if (Navmesh.Busy) Navmesh.Stop();
