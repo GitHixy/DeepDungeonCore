@@ -778,12 +778,8 @@ public sealed unsafe partial class Runner
     private void EmergencyPotion(DateTime now)
     {
         if (!GameActions.InCombat || GameActions.IsDead || GameActions.HpRatio >= InstantPotionRule.Emergency) return;
-        foreach (var potion in Dungeon.Current.EmergencyPotions)
-            if (GameActions.ItemCount(potion.Id) is > 0 and var bag)
-            {
-                DrinkInstant(now, "nearly down", potion, bag);
-                return;
-            }
+        var potion = InstantPotions.Best(Dungeon.Current.EmergencyPotions);
+        if (potion.Id != 0) DrinkInstant(now, "nearly down", potion, GameActions.ItemCount(potion.Id));
     }
 
     /// <summary>Drinks the instant potion if there is one and the game takes it.</summary>

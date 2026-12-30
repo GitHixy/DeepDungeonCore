@@ -181,12 +181,12 @@ public interface IDungeonProfile
     uint InstantPotionItem => 0;
     string InstantPotionName => "";
 
-    /// <summary>Every instant potion worth drinking there, the strongest first: they share one recast.</summary>
+    /// <summary>Every instant potion worth drinking there: they share one recast, and the one that heals most goes first.</summary>
     System.Collections.Generic.IReadOnlyList<(uint Id, string Name)> InstantPotions
         => InstantPotionItem == 0 ? [] : [(InstantPotionItem, InstantPotionName)];
 
     /// <summary>
-    /// Instant potions the dungeon doesn't give, brought along: drunk only when a fight is nearly lost, best first. They
+    /// Instant potions the dungeon doesn't give, brought along: drunk only when a fight is nearly lost. They
     /// share the main-stat potions' cooldown, which come first otherwise.
     /// </summary>
     System.Collections.Generic.IReadOnlyList<(uint Id, string Name)> EmergencyPotions => [];

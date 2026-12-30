@@ -151,8 +151,15 @@ public sealed class DiagnosticsLog
     private static void Append(string path, string line, int megabytes)
     {
         var info = new System.IO.FileInfo(path);
-        if (info.Exists && info.Length > megabytes * 1024L * 1024L)
-            System.IO.File.Move(path, path + ".old", overwrite: true);
+        try
+        {
+            if (info.Exists && info.Length > megabytes * 1024L * 1024L)
+                System.IO.File.Move(path, path + ".old", overwrite: true);
+        }
+        catch (System.IO.IOException)
+        {
+            // Open in another program: it goes on growing until it can be moved, rather than losing lines.
+        }
         System.IO.File.AppendAllText(path, line);
     }
 

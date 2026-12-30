@@ -19,6 +19,9 @@ public static class InstantPotionRule
     /// <summary>Resting where HP doesn't come back by itself: the instant one comes first, when there's one about to be ready.</summary>
     public static bool WaitAtRest(int bag, float readyIn) => bag > 0 && readyIn <= WorthWaiting;
 
+    /// <summary>What a potion gives back: a share of the full HP, up to a cap of its own.</summary>
+    public static float Heals(uint fullHp, int percent, int cap) => System.Math.Min(fullHp * percent / 100f, cap);
+
     /// <summary>The last two wait for half HP; any beyond them are there to be used.</summary>
     public const int Reserve = 2;
 

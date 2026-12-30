@@ -142,7 +142,8 @@ this file changes.
 - A new one never goes over a regen with more than 3 seconds left.
 - Instant potions (Hyper, Super, Max): with ten or more, under 80% HP in a fight. With fewer, later, or under 80% too when EchoAI warns. The last two wait for 50%.
 - Resting with a regen running: no instant potion on top. Where HP doesn't come back by itself (Auto-heal Penalty, Accursed Pox), nothing is waited for but potions: an instant one ready within 15 seconds.
-- Palace of the Dead: a Super-Potion or Max-Potion you brought is drunk under 30% HP in a fight, when its cooldown allows. Main-stat potions share that cooldown and come first on bosses.
+- Of the instant potions you hold, the one that heals you most goes first. Heaven-on-High counts Hyper, Super and Max.
+- Palace of the Dead: a Hyper, Super or Max-Potion you brought is drunk under 30% HP in a fight, when its cooldown allows. Main-stat potions share that cooldown and come first on bosses.
 - Main-stat potions: on bosses, on three or more past floor 50, or when the clock runs late. Not while you hold instant potions, which share the cooldown.
 - Food is eaten when Well Fed has under five minutes left: the one you picked, or the best Vitality food in the bag. A coffer waiting for a pomander to be used goes first.
 

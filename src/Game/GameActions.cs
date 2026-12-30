@@ -284,6 +284,12 @@ public static unsafe class GameActions
         EventFramework.LeaveCurrentContent(false);
     }
 
+    public static bool HoldsHq(uint itemId)
+    {
+        var inv = InventoryManager.Instance();
+        return inv != null && inv->GetInventoryItemCount(itemId, true) > 0;
+    }
+
     public static int ItemCount(uint itemId)
     {
         var inv = InventoryManager.Instance();
