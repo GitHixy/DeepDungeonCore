@@ -30,13 +30,19 @@ public sealed record BossTwister(uint[] Casts, uint Object, System.Numerics.Vect
     /// </summary>
     public const float StayAway = 12f;
 
+    /// <summary>
+    /// Seconds past the cast's end before none in sight means it's gone: until then it may not be there yet. It killed between 1.4
+    /// and 2 seconds after the cast.
+    /// </summary>
+    public const float Appears = 3f;
+
     /// <summary>A twister this near is one VBM can walk us back into.</summary>
     public const float Near = 8f;
 
     /// <summary>Whether to stay where the step ended: VBM goes back to its place next to the boss, past the twister's edge.</summary>
     /// <param name="pastStep">Seconds since the step was over.</param>
-    /// <param name="nearest">How far the nearest twister is. Null with none left.</param>
+    /// <param name="nearest">How far the nearest twister is. Null with none there.</param>
     /// <param name="nextComing">Another one is about to appear where we stand: a new step.</param>
     public static bool Stays(double pastStep, float? nearest, bool nextComing)
-        => !nextComing && nearest is <= Near && pastStep < StayAway - StepEnds;
+        => !nextComing && (nearest is { } yalms ? yalms <= Near && pastStep < StayAway - StepEnds : pastStep < Appears - StepEnds);
 }
