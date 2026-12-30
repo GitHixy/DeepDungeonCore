@@ -28,6 +28,16 @@ public static class StepOutRule
     public static bool Due(float stood, float left, float walk, int areas) => (stood >= Still || areas >= 2) && left <= walk + Spare;
 
     /// <summary>
+    /// Another area lies across the way to cover, and we stand clear of it: we let it land first when the walk still fits after it.
+    /// Forward Barrage took 88% of a paladin's HP (Pilgrim's Traverse 76) on the way back through it, six seconds before
+    /// the blast to hide from.
+    /// </summary>
+    /// <param name="area">Until the area lands.</param>
+    /// <param name="walk">What the walk to cover takes.</param>
+    /// <param name="blast">Until the cast to hide from lands.</param>
+    public static bool LetItLand(float area, float walk, float blast) => area + walk + Spare <= blast;
+
+    /// <summary>
     /// The nearest way out wakes a sleeping monster and ours doesn't. VBM knows nothing of them and takes the nearest, so
     /// ours goes first, while there's time to spare for it.
     /// </summary>

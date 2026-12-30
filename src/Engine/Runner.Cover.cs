@@ -30,6 +30,7 @@ public sealed unsafe partial class Runner
     private long coverTicks;
     private Vector3? hideGoal;
     private bool coverHeld;
+    private ulong waitedOut;
 
     /// <summary>
     /// The movement is ours for as long as this cast is dodged. In cover VBM's walking is paused as well: it would go back
@@ -168,11 +169,22 @@ public sealed unsafe partial class Runner
         }
         if (path == null) { GiveUp(); return; }
 
+        var length = path.Prepend(at).Zip(path, GameActions.FlatDistance).Sum();
+        if (AreaAcross(caster, at, path) is { } area && StepOutRule.LetItLand(CastLeft(area), length / RunSpeed, CastLeft(caster)))
+        {
+            HoldFor(caster, at, now, cover: true);
+            StayPut();
+            if (waitedOut == area.GameObjectId) return;
+            waitedOut = area.GameObjectId;
+            Note($"Floor {floor}: {ActionName(area.CastActionId)} from the {area.En()} is across the way to cover, letting it land first.");
+            return;
+        }
+        waitedOut = 0;
+
         hidePath = [at, .. path];
         hideGoal = dodgeGoal = path[^1];
         dodgeMovedFrom = at;
         dodgeMovedAt = now;
-        var length = hidePath.Zip(path, GameActions.FlatDistance).Sum();
         Note($"Floor {floor}: cover {length:F0} y away, {CastLeft(caster):F0} s left.");
         if (length > 12f) GameActions.Sprint(inFight: true);
         ownBossMoveUntil = now + TimeSpan.FromSeconds(CastLeft(caster));
@@ -200,6 +212,11 @@ public sealed unsafe partial class Runner
             noCover = true;
         }
     }
+
+    /// <summary>The caster of the area we'd walk into on that path, standing clear of it now: the last of them to land.</summary>
+    private IBattleNpc? AreaAcross(IBattleNpc hiddenFrom, Vector3 at, List<Vector3> path)
+        => OtherAreas(hiddenFrom).Where(a => a.Zone.Safe(at) && path.Prepend(at).Zip(path).Any(s => !a.Zone.Safe(s.Second) || a.Zone.Crosses(s.First, s.Second)))
+            .Select(a => a.Caster).MaxBy(CastLeft);
 
     /// <summary>
     /// No way out of a cast that ends once its caster is pulled: that, then. VBM goes quiet for half a second first, its action
