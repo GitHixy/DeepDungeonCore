@@ -37,7 +37,7 @@ public sealed unsafe partial class Runner
         var fighting = GameActions.InCombat;
         var areas = AreasBeingCast();
         var on = areas.Where(a => !a.Zone.Safe(at)).OrderBy(a => CastLeft(a.Caster)).FirstOrDefault().Caster;
-        if (on == null || GameActions.FlatDistance(at, stoodAt) > 0.4f)
+        if (on == null || StepOutRule.GotAway(GameActions.FlatDistance(at, stoodAt)))
         {
             stoodAt = at;
             stoodSince = now;

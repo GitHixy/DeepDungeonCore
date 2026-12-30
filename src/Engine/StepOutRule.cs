@@ -6,8 +6,17 @@ namespace AutoPalace.Engine;
 /// <summary>When to walk out of an area ourselves, with VBM standing in it.</summary>
 public static class StepOutRule
 {
-    /// <summary>Seconds of standing still before it counts as VBM not moving.</summary>
+    /// <summary>Seconds of getting nowhere before it counts as VBM not leaving.</summary>
     public const float Still = 0.6f;
+
+    /// <summary>
+    /// Yalms within which moving is getting nowhere: a walk covers this in a quarter of a second. Shuffling half a yalm to and fro inside
+    /// the monster, two players stayed in Claw and Tail (Pilgrim's Traverse 84-87) until it killed them.
+    /// </summary>
+    public const float Shuffle = 1.5f;
+
+    /// <summary>Whether we have got somewhere since the spot we started counting from.</summary>
+    public static bool GotAway(float moved) => moved > Shuffle;
 
     /// <summary>Seconds to spare on top of the walk: the path takes a moment, and so does turning round.</summary>
     public const float Spare = 1f;
@@ -21,7 +30,7 @@ public static class StepOutRule
 
     /// <summary>VBM keeps hitting while there's time and leaves late on purpose: ours only once the walk is due.</summary>
     /// <remarks>In two areas at once VBM can shuffle about between them: moving isn't leaving there.</remarks>
-    /// <param name="stood">How long we've stood still in it.</param>
+    /// <param name="stood">How long we've been getting nowhere in it.</param>
     /// <param name="left">Until it lands.</param>
     /// <param name="walk">What the walk out takes.</param>
     /// <param name="areas">How many we're standing in.</param>
