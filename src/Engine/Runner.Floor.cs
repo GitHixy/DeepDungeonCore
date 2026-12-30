@@ -1874,7 +1874,7 @@ public sealed unsafe partial class Runner
         // Out of combat isn't enough: right after a Pomander of Raising we're out of combat too, with
         // the boss very much alive. The boss itself must be dead or gone.
         if (bossEngaged && !bossDefeated && outOfCombatSince != DateTime.MinValue && now - outOfCombatSince > TimeSpan.FromSeconds(3)
-            && (BossExitVisible() || !BossStillAlive()))
+            && (ExitMeansDown() || !BossStillAlive()))
         {
             bossDefeated = true;
             Note($"Floor {floor}: boss down.");
@@ -1882,7 +1882,7 @@ public sealed unsafe partial class Runner
             if (SetEnd.Banks(floor)) OnSetCleared(floor);
         }
 
-        if (bossDefeated || BossExitVisible())
+        if (bossDefeated || ExitMeansDown())
         {
             UpdateBossExit(now);
             return;
@@ -1943,7 +1943,7 @@ public sealed unsafe partial class Runner
             // Reloaded after the kill and before the exit showed up, nothing tells us the boss is gone: an arena
             // with nobody in it is done.
             if (noBossSince == DateTime.MinValue) noBossSince = now;
-            if (now - noBossSince > TimeSpan.FromSeconds(8))
+            if (now - noBossSince > SetEnd.EmptyArena(floor))
             {
                 bossDefeated = true;
                 Note($"Floor {floor}: nobody in the arena, the boss must be down already.");
@@ -2039,6 +2039,9 @@ public sealed unsafe partial class Runner
     /// </summary>
     private static bool BossExitVisible()
         => GameActions.Nearest(Dungeon.Current.BossExitObject) is { } exit && GameActions.DistanceTo(exit.Position) < 100f;
+
+    /// <summary>The exit there and the boss done with. Seen from the start on 99, it once had us walk off without the preparation.</summary>
+    private bool ExitMeansDown() => BossExitVisible() && SetEnd.ExitMeansDown(floor, bossEngaged, BossStillAlive());
 
     private void UpdateBossExit(DateTime now)
     {
@@ -2143,7 +2146,7 @@ public sealed unsafe partial class Runner
             Aggro = aggro,
             DangerNear = dangerNear,
             FloorStartDone = floorStartDone,
-            BossBuffsDone = bossBuffsDone || bossDefeated || (Snap.IsBossFloor && !bossEngaged && (BossExitVisible() || NearestEnemy() == null)), // no boss in sight (reload after the kill): nothing to buff for
+            BossBuffsDone = bossBuffsDone || bossDefeated || (Snap.IsBossFloor && !bossEngaged && (ExitMeansDown() || NearestEnemy() == null)), // no boss in sight (reload after the kill): nothing to buff for
             DangerBuffsDone = dangerBuffsDone,
             BossEngaged = bossEngaged,
             RaisingArmed = raisingArmed,

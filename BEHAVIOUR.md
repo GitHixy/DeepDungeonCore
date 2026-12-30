@@ -213,7 +213,7 @@ this file changes.
 - On the exit and until the next floor is loaded, BossMod's walk from room to room is off: it could fail between two floors and stop working until reloaded.
 - Fake exits (Heaven-on-High): a Safety disarms them. Without one, rest to 90-95% HP before stepping on. One that does nothing is left for the other.
 - The last floor has no monsters: we walk to its exit and use it, because the climb only counts then.
-- The last boss of Eureka Orthos and Pilgrim's Traverse is on 99. We never leave from there: the way on to 100 is walked, and its exit used.
+- The last boss of Eureka Orthos and Pilgrim's Traverse is on 99. Its exit can be in sight before the fight: we still prepare for the boss, and use the exit only once it's down. A Barkbalm kept for it that wasn't used before the pull is used in the fight. We never leave from there: the way on to 100 is walked, and its exit used.
 - Between two floors that take long to load, we wait a minute before thinking of leaving the duty.
 - The Final Verse and its Quantum are separate duties, not part of the climb. The solo title doesn't need them, and we never enter them.
 - Palace of the Dead with floor 100 as the goal: the game gives Lonely Explorer for a score past 100, so the run goes on after its boss until it ends. Then no new attempt starts.

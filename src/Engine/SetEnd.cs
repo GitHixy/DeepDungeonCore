@@ -8,6 +8,12 @@ public static class SetEnd
     /// <summary>Leaving the duty from this floor keeps the set. From 99, boss down or not, it would throw it away.</summary>
     public static bool Banks(int floor) => floor > 0 && floor % 10 == 0;
 
+    /// <summary>Whether an exit in sight says the boss is down. Elsewhere it only appears then; on 99 it can stand there before the fight.</summary>
+    public static bool ExitMeansDown(int floor, bool engaged, bool bossAlive) => Banks(floor) || (engaged && !bossAlive);
+
+    /// <summary>How long nobody to fight in the arena means the boss is gone. Longer on 99, where taking it for gone skips the fight's preparation.</summary>
+    public static TimeSpan EmptyArena(int floor) => TimeSpan.FromSeconds(Banks(floor) ? 8 : 30);
+
     /// <summary>
     /// Seconds outside a readable floor before leaving the duty by ourselves. After a floor that kept nothing it may only
     /// be the next one loading, and leaving would throw the set away.
