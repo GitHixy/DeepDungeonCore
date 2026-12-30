@@ -224,6 +224,7 @@ this file changes.
 - Ornamental Leafman (Pilgrim's Traverse, floor 10), whose shrublets enrage: tanks and melee stay in reach of the boss until the last safe moment of an attack. A tank's burst comes back every 60 seconds and the shrublets every 56: once it would come more than 12 seconds after they fall it's kept whole for the next ones, and the Warrior's gauge goes on these. Every other boss: we walk out as soon as the attack is announced.
 - Ogbunabali (Pilgrim's Traverse, floor 50): four seconds in the quicksand kill, whatever our HP. When what is left is just enough to reach the nearest rock, we go straight there and nothing else counts, not even an attack that lands on it.
 - Attacks cast by the boss's helpers that can't be targeted are dodged by VBM alone.
+- A floor without items, with the exit already open: a Serenity waits for the next floor, unless we hold three.
 
 ## 15. Pomanders and stones
 

@@ -73,6 +73,12 @@ public sealed class PomanderContext
     /// </summary>
     public bool CureAmnesia => Amnesia
         && (!Palace.PassageActive || Palace.Count(Pomander.Serenity) >= 2 || (InCombat && (Aggro >= 2 || HpRatio < 0.6f)));
+    /// <summary>
+    /// Whether a floor without items is worth a Serenity now. With the exit open little of the floor is left: it waits
+    /// for the next one, unless the stack is full.
+    /// </summary>
+    public bool LiftItemPenalty(int keepLastUpTo) => ItemPenalty && !InCombat
+        && Palace.Count(Pomander.Serenity) >= (Palace.PassageActive ? 3 : Palace.Floor > keepLastUpTo ? 1 : 2);
     /// <summary>One of the floor enchantments Serenity is worth spending on.</summary>
     public bool BadEnchantment;
     public bool Gloom;
