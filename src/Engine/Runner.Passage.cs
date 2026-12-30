@@ -66,6 +66,7 @@ public sealed partial class Runner
             Plugin.Log.Info("Floor {Floor}: Cairn opened at kill {Quota} (recorded kills {Kills}, enemies at start {Enemies}, "
                             + "{Seconds:F0}s in, effects: {Effects})", floor, needed, record?.Kills ?? 0, passageEnemiesAtStart,
                             FloorTime.TotalSeconds, passageEffects.Length > 0 ? passageEffects : "none");
+            Explain($"The {Dungeon.Current.PassageName} is open: enough kills on this floor.");
         }
         // One step a kill, two kills in one tick jump the stage further: whichever says more.
         else if (p < PassageOpen) passageKills = Math.Max(passageSeen >= 0 ? passageKills + 1 : 0, KillsAtStage(p));

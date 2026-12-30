@@ -242,6 +242,7 @@ public sealed unsafe partial class Runner
         {
             HoldFor(caster, player.Position, now);
             Note($"Floor {floor}: {ActionName(caster.CastActionId)} from the {caster.En()}, {how}.");
+            Explain($"{ActionName(caster.CastActionId)} from {caster.En()}: {how}.");
             // A wide one to run out of (Cry): Sprint, if it's off cooldown.
             if (move.GetOut && HugeGetOut(caster, move) && GameActions.Sprint(inFight: true))
                 Plugin.Log.Debug("Floor {Floor}: sprint out of {Move}", floor, ActionName(caster.CastActionId));

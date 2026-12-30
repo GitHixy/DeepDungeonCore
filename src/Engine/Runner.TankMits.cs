@@ -145,11 +145,13 @@ public sealed unsafe partial class Runner
                 {
                     bigPressed = now;
                     Note($"Floor {floor}: Rampart ({why}).");
+                    Explain($"Rampart: {why}.", "Rampart");
                 }
                 else if ((biggest >= 0.4 || onUs >= 3 || (onUs >= 2 && hp < 0.75f) || hp < 0.5f) && TryTankAction(am, bigMit, player.GameObjectId))
                 {
                     bigPressed = now;
                     Note($"Floor {floor}: {ActionName(bigMit)} ({why}).");
+                    Explain($"{ActionName(bigMit)}: {why}.", "big defensive");
                 }
                 else if (brace && onUs >= 2 && RecastLeft(Rampart) > 1f && RecastLeft(bigMit) > 1f && RaiseInvuln(now))
                     Note($"Floor {floor}: the adds are about to enrage with no defensive left: invulnerability up.");
@@ -306,6 +308,7 @@ public sealed unsafe partial class Runner
             gatherId = 0;
             NoteChoice(Learning.ChoiceTopic.PullIn, fightRecorder.NumberOf(next.GameObjectId));
             Note($"Floor {floor}: {onUs} on us, pulling {next.En()} in too ({Vector3.Distance(next.Position, player.Position):F0} y).");
+            Explain($"{onUs} on us and room for more: pulling {next.En()} in too.");
         }
         else if (now >= gatherUntil.AddMilliseconds(-250))
             Plugin.Log.Debug("Floor {Floor}: couldn't pull {Name} into the pack (status {Status})", floor, next.En(), status);

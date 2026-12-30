@@ -88,6 +88,15 @@ public sealed class StatusOverlay
 
     private readonly Plugin plugin;
     private float contentHeight = 320f;
+    private float footerHeight = 40f;
+
+    /// <summary>What can't be dragged away: the title, the explanations, the buttons and a little of the rest.</summary>
+    private float leastHeight = 320f;
+
+    /// <summary>The window's size last frame, zero before the first.</summary>
+    private Vector2 windowSize;
+    private bool heightDragged;
+
     /// <summary>
     /// Room kept above the buttons, so the overlay doesn't jump as badges and timers come and go: it grows at once, and shrinks only after the content has stayed shorter for a while.
     /// </summary>
@@ -114,9 +123,12 @@ public sealed class StatusOverlay
         using var theme = Theme.Push();
         var vp = ImGui.GetMainViewport();
         ImGui.SetNextWindowPos(new Vector2(vp.Pos.X + vp.Size.X * 0.5f, vp.Pos.Y + 70), ImGuiCond.FirstUseEver, new Vector2(0.5f, 0));
-        // Width: drag the edge (kept between 300 and 1000). Height follows the content (last frame's).
-        ImGui.SetNextWindowSize(new Vector2(Width, contentHeight), ImGuiCond.FirstUseEver);
-        ImGui.SetNextWindowSizeConstraints(new Vector2(300, contentHeight), new Vector2(1000, contentHeight));
+        // Both edges can be dragged. The height follows the content (last frame's) until it's dragged shorter; dragged back to all of it, it
+        // follows again. While an edge is held the size is the mouse's.
+        var held = ImGui.GetIO().WantCaptureMouse && ImGui.IsMouseDown(ImGuiMouseButton.Left);
+        if (windowSize.X <= 0) ImGui.SetNextWindowSize(new Vector2(Width, contentHeight), ImGuiCond.FirstUseEver);
+        else if (!held) ImGui.SetNextWindowSize(new Vector2(windowSize.X, OverlaySize.Height(cfg.OverlayHeight, contentHeight, leastHeight)), ImGuiCond.Always);
+        ImGui.SetNextWindowSizeConstraints(new Vector2(300, Math.Min(leastHeight, contentHeight)), new Vector2(1000, contentHeight));
         ImGui.SetNextWindowBgAlpha(0.9f);
         ImGui.PushStyleVar(ImGuiStyleVar.ItemSpacing, new Vector2(6, 3));
         ImGui.PushStyleVar(ImGuiStyleVar.WindowPadding, new Vector2(12, 10));
@@ -124,11 +136,42 @@ public sealed class StatusOverlay
         {
             // Top to bottom: the fixed badges, the set clock, the Cairn, the job and aetherpool, potions-hoard-floor
             // time, the pomanders, NOW and the badges that come and go, the buffs, the dangerous moves, LEARNING.
+            var size = ImGui.GetWindowSize();
+            if (held && windowSize.X > 0 && Math.Abs(size.Y - windowSize.Y) > 0.5f)
+            {
+                cfg.OverlayHeight = OverlaySize.Dragged(size.Y, contentHeight);
+                heightDragged = true;
+            }
+            else if (!held && heightDragged)
+            {
+                heightDragged = false;
+                plugin.ConfigService.Save();
+            }
+            windowSize = size;
             Header(runner);
             Theme.UpdateBanner(plugin.Updates.NewerVersion, compact: true);
             plugin.BugAnswersWindow.Badge();
-            Body(runner, cfg);
-            var body = ImGui.GetCursorPosY();
+            var shortened = size.Y < contentHeight - 1.5f;
+            float body;
+            var top = ImGui.GetCursorPosY();
+            if (shortened)
+            {
+                // The middle scrolls; the buttons and the explanations stay in sight under it.
+                var room = size.Y - top - footerHeight - ImGui.GetStyle().WindowPadding.Y - ImGui.GetStyle().ItemSpacing.Y;
+                ImGui.BeginChild("##body", new Vector2(0, Math.Max(20f, room)));
+                Body(runner, cfg, whyBelow: true);
+                body = top + ImGui.GetCursorPosY();
+                ImGui.EndChild();
+            }
+            else
+            {
+                Body(runner, cfg, whyBelow: false);
+                body = ImGui.GetCursorPosY();
+            }
+            var footerFrom = ImGui.GetCursorPosY();
+            if (shortened && runner.Snap.InPalace && cfg.ExplainInOverlay) WhyCard(runner);
+            var pinned = ImGui.GetCursorPosY() - footerFrom;
+            body += pinned;
             var now = DateTime.UtcNow;
             if (foldChanged)
             {
@@ -138,17 +181,24 @@ public sealed class StatusOverlay
             if (body >= bodyHeight - 0.5f) { bodyHeight = body; shorterSince = DateTime.MinValue; }
             else if (shorterSince == DateTime.MinValue) shorterSince = now;
             else if ((now - shorterSince).TotalSeconds >= ShrinkAfterSeconds) { bodyHeight = body; shorterSince = DateTime.MinValue; }
-            var gap = bodyHeight - body - ImGui.GetStyle().ItemSpacing.Y;
-            if (gap > 0.5f) ImGui.Dummy(new Vector2(0, gap));
-            else if (bodyHeight > body) ImGui.SetCursorPosY(bodyHeight);
+            if (!shortened)
+            {
+                var gap = bodyHeight - body - ImGui.GetStyle().ItemSpacing.Y;
+                if (gap > 0.5f) ImGui.Dummy(new Vector2(0, gap));
+                else if (bodyHeight > body) ImGui.SetCursorPosY(bodyHeight);
+            }
+            var buttonsFrom = ImGui.GetCursorPosY();
             Footer(runner, cfg);
-            contentHeight = ImGui.GetCursorPosY() + ImGui.GetStyle().WindowPadding.Y;
+            var buttons = ImGui.GetCursorPosY() - buttonsFrom;
+            footerHeight = pinned + buttons;
+            leastHeight = top + (runner.Snap.InPalace && cfg.ExplainInOverlay ? whyHeight : 0f) + buttons + 60f;
+            contentHeight = bodyHeight + buttons + ImGui.GetStyle().WindowPadding.Y;
         }
         ImGui.End();
         ImGui.PopStyleVar(2);
     }
 
-    private static void Body(Runner runner, Models.Configuration cfg)
+    private static void Body(Runner runner, Models.Configuration cfg, bool whyBelow)
     {
         if (runner.Snap.InPalace)
         {
@@ -162,7 +212,7 @@ public sealed class StatusOverlay
             Dangers(runner, cfg);
         }
         else Line(runner.Step, Theme.Text);
-        Learning(runner, cfg);
+        Learning(runner, cfg, whyBelow);
     }
 
     private float besideHeight = 600f;
@@ -183,7 +233,7 @@ public sealed class StatusOverlay
                 | ImGuiWindowFlags.NoNav | ImGuiWindowFlags.NoFocusOnAppearing | ImGuiWindowFlags.NoSavedSettings))
         {
             Header(runner);
-            Body(runner, plugin.Configuration);
+            Body(runner, plugin.Configuration, whyBelow: false);
             Section("LATEST");
             foreach (var (at, text) in runner.Events.TakeLast(6).Reverse())
                 Line($"{at:HH:mm:ss}  {text}", Theme.Text with { W = Math.Clamp(1f - (float)(DateTime.Now - at).TotalSeconds / 60f, 0.4f, 1f) });
@@ -811,15 +861,38 @@ public sealed class StatusOverlay
     }
 
     /// <summary>
-    /// Why we do what we do, in two lines: lit when it's new, then faint. Always there, so the overlay keeps its height.
+    /// Our latest decisions and why: the newest over two lines, the ones before under it with how long ago they were. What still holds is lit,
+    /// the rest faint. Always as tall, however many there are.
     /// </summary>
     private static void WhyCard(Runner runner)
     {
-        var latest = runner.Explanations.Latest(DateTime.UtcNow);
-        var text = latest?.Text ?? "When a decision looks odd, the reason shows up here.";
-        var age = latest?.Age ?? TimeSpan.MaxValue;
-        var fresh = age < Explanations.Fresh;
-        var accent = fresh ? Theme.GoldBright : Theme.TextFaint;
+        var from = ImGui.GetCursorPosY();
+        var now = DateTime.UtcNow;
+        var all = runner.Explanations.Latest;
+        Newest(all.Count > 0 ? all[0] : null, now);
+        for (var i = 1; i < Explanations.Kept; i++)
+        {
+            if (i >= all.Count)
+            {
+                ImGui.Dummy(new Vector2(W, ImGui.GetTextLineHeight() + 4f));
+                continue;
+            }
+            Theme.LessonRow(all[i].Text, Ago(now - all[i].Last), all[i].Live(now), W);
+            if (ImGui.IsItemHovered()) Theme.Tooltip(all[i].Text);
+        }
+        whyHeight = ImGui.GetCursorPosY() - from;
+    }
+
+    private static float whyHeight;
+
+    private static string Ago(TimeSpan age) => age.TotalMinutes < 1 ? $"{age.TotalSeconds:0}s" : age.TotalHours < 1 ? $"{age.TotalMinutes:0}m" : $"{age.TotalHours:0}h";
+
+    private static void Newest(Explanations.Entry? entry, DateTime now)
+    {
+        var text = entry?.Text ?? "What the plugin decides, and why, shows up here.";
+        var live = entry?.Live(now) == true;
+        var age = entry is { } e ? now - e.At : TimeSpan.MaxValue;
+        var accent = live ? Theme.GoldBright : Theme.TextFaint;
 
         var dl = ImGui.GetWindowDrawList();
         var p = ImGui.GetCursorScreenPos();
@@ -828,7 +901,7 @@ public sealed class StatusOverlay
         var max = new Vector2(p.X + W, p.Y + h);
         dl.AddRectFilled(p, max, Theme.U32(Theme.Surface, 0.85f), Theme.Radius);
         // Brighter as it comes, settling within two seconds.
-        if (fresh) dl.AddRectFilled(p, max, Theme.U32(accent, 0.10f + 0.20f * Math.Max(0f, 1f - (float)age.TotalSeconds / 2f)), Theme.Radius);
+        if (live) dl.AddRectFilled(p, max, Theme.U32(accent, 0.10f + 0.20f * Math.Max(0f, 1f - (float)age.TotalSeconds / 2f)), Theme.Radius);
         dl.AddRectFilled(p, new Vector2(p.X + 3, max.Y), Theme.U32(accent, 0.9f), Theme.Radius, ImDrawFlags.RoundCornersLeft);
 
         ImGui.PushFont(UiBuilder.IconFont);
@@ -837,26 +910,31 @@ public sealed class StatusOverlay
         dl.AddText(new Vector2(p.X + 10, p.Y + (h - size.Y) * 0.5f), Theme.U32(accent), icon);
         ImGui.PopFont();
 
+        // Room for the time on the right, lit or not, so the text doesn't break differently once it's over.
+        var ago = live || entry is not { } over ? "" : Ago(now - over.Last);
+        var right = max.X - 6 - ImGui.CalcTextSize("59m").X;
+        if (ago.Length > 0) dl.AddText(new Vector2(max.X - 6 - ImGui.CalcTextSize(ago).X, p.Y + (h - line) * 0.5f), Theme.U32(Theme.TextFaint), ago);
+
         var x = p.X + 10 + size.X + 8;
-        var width = max.X - x - 6;
+        var width = right - x - 6;
         var (first, second) = TwoLines.Split(text, s => ImGui.CalcTextSize(s).X <= width);
-        var color = Theme.U32(fresh ? Theme.Text : Theme.TextMuted);
+        var color = Theme.U32(live ? Theme.Text : Theme.TextMuted);
         var y = second.Length > 0 ? p.Y + 5 : p.Y + (h - line) * 0.5f;
         Theme.ClipText(dl, new Vector2(x, y), width, first, color);
         if (second.Length > 0) Theme.ClipText(dl, new Vector2(x, y + line), width, second, color);
         ImGui.Dummy(new Vector2(W, h));
         if (ImGui.IsItemHovered())
-            Theme.Tooltip($"{text}\n\nThe plugin's own rules, said in plain words as they come up. Settings > Explain decisions in the overlay turns this off.");
+            Theme.Tooltip($"{text}\n\nThe plugin's own rules, said in plain words. Lit: it still holds. Settings > Explain decisions in the overlay turns this off.");
     }
 
-    private static void Learning(Runner runner, Models.Configuration cfg)
+    private static void Learning(Runner runner, Models.Configuration cfg, bool whyBelow)
     {
         var brain = runner.Brain;
         var risk = EchoAI.Available ? runner.Echo.Risk : null;
         var open = Fold("echo", EchoAI.Available ? "ECHOAI LEARNING MODEL" : "LEARNING", cfg, risk is { } r ? $"risk {r:P0}" : "",
             risk >= EchoAI.Serious ? Theme.Bad : Theme.TextMuted);
         // Closed too: it's about what we do, whoever reads the rest.
-        if (runner.Snap.InPalace && cfg.ExplainInOverlay) WhyCard(runner);
+        if (!whyBelow && runner.Snap.InPalace && cfg.ExplainInOverlay) WhyCard(runner);
         if (!open) return;
         if (runner.Snap.InPalace) Echo(runner);
 

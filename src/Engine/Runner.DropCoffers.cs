@@ -249,6 +249,7 @@ public sealed partial class Runner
         dropGoingSince = now;
         dropInteracts = 0;
         Note($"Floor {floor}: a {(IsVotive(left) ? "votive candelabra" : "coffer")} {Vector3.Distance(left.Position, player.Position):F0} y away{(coffersMet.Contains(left.GameObjectId) ? dropFar ? " in a room we were in" : "" : dropFar && !Cleared(left) ? " in another room" : "")} with no monster around, {(IsVotive(left) ? "lighting" : "opening")} it.");
+        Explain($"{(IsVotive(left) ? "Lighting a candelabra" : "Opening a coffer")} {Vector3.Distance(left.Position, player.Position):F0} yalms away: no monster around it.");
         Halt("dropped coffer", true);
         // The walk to the way out would go on, and the one to the coffer never start.
         Navmesh.Stop();

@@ -809,6 +809,7 @@ public sealed unsafe partial class Runner
         if (!GameActions.UseItem(item) && !GameActions.ItemJustUsed(item)) return false;
         lastInstantPotion = now;
         Note($"Floor {floor}: {name} at HP {hp:P0} ({why}, {bag} in the bag).");
+        Explain($"{name} at HP {hp:P0}: {why}.", "potion");
         return true;
     }
 
@@ -851,6 +852,7 @@ public sealed unsafe partial class Runner
         }
         lastPotion = now;
         Note($"Floor {floor}: {Dungeon.Current.PotionName} at HP {GameActions.HpRatio:P0} ({why}).");
+        Explain($"{Dungeon.Current.PotionName} at HP {GameActions.HpRatio:P0}: {why}.", "potion");
         return true;
     }
 
@@ -1761,6 +1763,7 @@ public sealed unsafe partial class Runner
                         cairnWalks++;
                         cairnWalkedAt = now;
                         Note($"Floor {floor}: VBM isn't getting to the {Dungeon.Current.PassageName}, walking there myself (around the traps).");
+                        Explain($"Off to the {Dungeon.Current.PassageName}, around the spots where a trap can be.");
                     }
                 }
             }

@@ -96,6 +96,7 @@ public sealed partial class Runner
             safeOptionalFailed = false;
             Halt("coffer", true);
             Note($"Floor {floor}: a {(coffer.BaseId == Dungeon.Current.GoldCoffer ? "gold" : "silver")} coffer {GameActions.FlatDistance(coffer.Position, cairn.Position):F0} y from the {Dungeon.Current.PassageName}, opening it on the way.");
+            Explain($"A coffer near the {Dungeon.Current.PassageName}: opening it on the way out.");
         }
 
         var d = GameActions.FlatDistance(coffer!.Position, player.Position);

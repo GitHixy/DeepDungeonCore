@@ -232,6 +232,9 @@ public sealed class Configuration
     /// <summary>The overlay's sections folded away by a click on their title.</summary>
     public System.Collections.Generic.HashSet<string> FoldedSections { get; set; } = [];
 
+    /// <summary>The height the overlay was dragged to, in pixels; 0 follows what it shows.</summary>
+    public float OverlayHeight { get; set; }
+
     /// <summary>The overlay's line on why we do what we do.</summary>
     public bool ExplainInOverlay { get; set; } = true;
     /// <summary>The virtual key that starts and ends the cinematic camera; 0 for none.</summary>

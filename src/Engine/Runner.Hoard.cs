@@ -145,6 +145,7 @@ public sealed unsafe partial class Runner
                 return EndHoard();
             }
             Note($"Floor {floor}: Accursed Hoard spotted ({GameActions.DistanceTo(hoard.Position):F0} y), digging it up first.");
+            Explain("The Accursed Hoard is close: digging it up first.");
         }
 
         if (safeOptionalFailed)

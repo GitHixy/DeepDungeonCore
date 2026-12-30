@@ -271,6 +271,7 @@ public sealed unsafe partial class Runner
         lastControlledId = target.GameObjectId;
         controlAsked = (action, castName, now);
         Note($"Floor {floor}: {ActionName(action)} on {target.En()} ({what} {castName}).");
+        Explain($"{ActionName(action)} on {target.En()}: {what} {castName}.");
         return true;
     }
 }
