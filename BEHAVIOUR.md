@@ -112,6 +112,7 @@ this file changes.
 - Pilgrim's Traverse and Heaven-on-High: BossMod no longer spends the interrupt on just any cast. With a Traverse Gnoll in the fight (81-83), interrupt and stun wait for its Maul, whatever else is cast.
 - Passions' Heat (Invoked Succubus, Pilgrim's Traverse 84-86) leaves a debuff that kills whoever moves or acts. It's stunned if possible, or we go behind a wall in reach, where it does nothing, and fight on from there until 2 s before it lands (stuns, interrupts and the invulnerability to the end). Otherwise nothing at all from 2 s before it lands until it's gone: a skill used in the last second kills too. Another area on us: out of it first, or invulnerability.
 - Triple and Quadruple Blow (Invoked Humbaba, Pilgrim's Traverse 86-89) always end with Bellows, a cone in front of it that kills. Ranged jobs walk up to it during the blows: from there, behind it is one step away.
+- Sickly Sneeze (Orthos Goobbue, Eureka Orthos 45-47) kills a tank too and shows no marker. Near its tip we step back out of reach instead of running behind it.
 - Casters and healers have neither, and dodge.
 
 ## 8. Defensives
